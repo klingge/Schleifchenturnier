@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { ScoreDraft } from "./results/result-model";
+import type { ScoreDraft, ScoreTeam } from "./results/result-model";
 
 export function ScoreSelection({
   court,
@@ -30,8 +30,8 @@ export function ScoreSelection({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<0 | 1>(0);
-  const [first, setFirst] = useState<number | null>(null);
+  const [team, setTeam] = useState<ScoreTeam>("teamA");
+  const [draft, setDraft] = useState<ScoreDraft>({ teamA: null, teamB: null });
   const [custom, setCustom] = useState(false);
   const [digits, setDigits] = useState("");
   const [error, setError] = useState("");
@@ -43,19 +43,20 @@ export function ScoreSelection({
     }
     setCustom(false);
     setDigits("");
-    if (step === 0) {
-      setFirst(number);
-      setStep(1);
+    const next = { ...draft, [team]: number };
+    setDraft(next);
+    const other = team === "teamA" ? "teamB" : "teamA";
+    if (next[other] === null) {
+      setTeam(other);
       setError("");
       requestAnimationFrame(() => heading.current?.focus());
       return;
     }
-    if (number === first) {
+    if (next.teamA === next.teamB) {
       setError("Kein Unentschieden möglich. Bitte eine andere Zahl wählen.");
       return;
     }
-    if (first === null) return;
-    onChange({ teamA: first, teamB: number });
+    onChange(next);
     setOpen(false);
   };
   return (
@@ -64,8 +65,8 @@ export function ScoreSelection({
       onOpenChange={(next) => {
         setOpen(next);
         if (next) {
-          setStep(0);
-          setFirst(null);
+          setTeam("teamA");
+          setDraft({ teamA: null, teamB: null });
           setCustom(false);
           setDigits("");
           setError("");
@@ -95,21 +96,32 @@ export function ScoreSelection({
         </DialogHeader>
         <DialogBody>
           <div className="score-selection-teams">
-            <div data-current={step === 0}>
-              <small>Erstes Doppel</small>
-              <strong>{teamA}</strong>
-              <b>{first ?? "–"}</b>
-            </div>
-            <div data-current={step === 1}>
-              <small>Zweites Doppel</small>
-              <strong>{teamB}</strong>
-              <b>–</b>
-            </div>
+            {(["teamA", "teamB"] as const).map((id) => (
+              <Button
+                key={id}
+                variant="outline"
+                className="score-team-choice"
+                aria-pressed={team === id}
+                aria-label={`Spielstand für ${id === "teamA" ? teamA : teamB} wählen`}
+                onClick={() => {
+                  setTeam(id);
+                  setCustom(false);
+                  setDigits("");
+                  setError("");
+                }}
+              >
+                <small>
+                  {id === "teamA" ? "Erstes Doppel" : "Zweites Doppel"}
+                </small>
+                <strong>{id === "teamA" ? teamA : teamB}</strong>
+                <b>{draft[id] ?? "–"}</b>
+              </Button>
+            ))}
           </div>
           <h3 ref={heading} tabIndex={-1}>
-            {step === 0
-              ? "1. Spielstand für das erste Doppel"
-              : "2. Spielstand für das zweite Doppel"}
+            {team === "teamA"
+              ? "Spielstand für das erste Doppel"
+              : "Spielstand für das zweite Doppel"}
           </h3>
           {custom ? (
             <>
@@ -147,7 +159,7 @@ export function ScoreSelection({
           ) : (
             <>
               <div className="score-number-grid">
-                {Array.from({ length: 13 }, (_, n) => (
+                {Array.from({ length: 7 }, (_, n) => (
                   <Button variant="outline" key={n} onClick={() => choose(n)}>
                     {n}
                   </Button>
@@ -171,19 +183,6 @@ export function ScoreSelection({
           )}
         </DialogBody>
         <DialogFooter>
-          {step === 1 && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setStep(0);
-                setFirst(null);
-                setError("");
-                setCustom(false);
-              }}
-            >
-              Erstes Doppel ändern
-            </Button>
-          )}
           <DialogClose asChild>
             <Button variant="outline">Abbrechen</Button>
           </DialogClose>

@@ -149,7 +149,7 @@ export function MatchCard({
   const saving = entry.persistence === "saving";
   const failed = entry.persistence === "failed";
   const saveState = saved
-    ? "Gespeichert"
+    ? "Fertig"
     : failed
       ? "Speichern fehlgeschlagen"
       : saving
@@ -188,7 +188,7 @@ export function MatchCard({
             aria-live="polite"
           >
             {saved ? (
-              <Check aria-hidden="true" />
+              <Check weight="bold" aria-hidden="true" />
             ) : failed ? (
               <WarningCircle aria-hidden="true" />
             ) : saving || canSave ? (

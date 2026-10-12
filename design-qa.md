@@ -6,7 +6,7 @@ Keine offenen P0/P1/P2-Befunde in der lokal geprüften Umsetzung. Die echte Hand
 
 ## Visuelle Referenz und Vergleich
 
-Alle lokalen Belege liegen unter:
+Die Belege zur ersten Platzplan-Umsetzung liegen unter:
 
 `C:/Users/kliin/.codex/visualizations/2026/10/11/01a12b5b-25bf-70f3-b050-e163f49d3354/platzplan-umsetzung-2026-10-12/`
 
@@ -29,7 +29,7 @@ Quelle und Umsetzung wurden jeweils **gemeinsam** im selben Browserbild geprüft
 ## Geprüfte Gestaltungsflächen
 
 - **Schrift:** Geist Variable bleibt erhalten. Klarer Veranstaltungs- und Rundenkontext, zurückhaltendere Platzüberschriften, gut lesbare Spielernamen. Namen umbrechen; die mobile Bestenliste erhält bei geringer Breite eine eigene Ergebniszeile. Die kleinere Überschrift gegenüber dem generierten Mockup erhält Platz für die Bedienung.
-- **Abstände und Aufbau:** 224-Pixel-Seitenleiste ab 1024 Pixeln, darunter dieselbe aufklappbare Navigation. Höchstens zwei Begegnungsspalten mit mindestens 340 Pixeln pro Karte. Runde abschließen und Zeitsteuerung sind gemeinsam oben erreichbar. Felder brauchen mehr Fläche; die dauerhaften Zahlengitter entfallen dafür.
+- **Abstände und Aufbau:** 224-Pixel-Seitenleiste ab 1024 Pixeln, darunter dieselbe aufklappbare Navigation. Seit der kompakten Nachprüfung drei Begegnungsspalten ab 1400 Pixeln; sonst nach verfügbarem Platz zwei oder eine, mit mindestens 340 Pixeln pro Karte außer auf schmalen Handys. Runde abschließen und Zeitsteuerung sind gemeinsam oben erreichbar. Vollständige Felder bleiben erhalten; die dauerhaften Zahlengitter entfallen dafür.
 - **Farben:** Beige, dunkles Vereinsgrün, helle Arbeitsflächen und Terrakotta-Fokus. Styles und Portal-Tokens sind auf die Turnieransichten und ihre markierten Dialoge/Menüs begrenzt. Anmeldung und globale Betreiberverwaltung wurden separat kontrolliert.
 - **Bilder:** Original-Logo, echte generierte Platzbilder in drei Belägen und textile Schleifchen als transparentes Rasterbild. Keine ersetzenden CSS-/SVG-Zeichnungen für diese Bildmotive. Die Feldlinien bleiben innerhalb der Karten sichtbar; öffentlich wird bewusst die vollständige Draufsicht statt der Mockup-Perspektive verwendet. Die Zitronenpflanze ist entfernt.
 - **Texte und Symbole:** Phosphor-Icons, Partner/Gegner/Du eindeutig bezeichnet; das Netz vermittelt die Gegenüberstellung. „Ein Sieg, ein Schleifchen“ und die Sammlung verbinden Schleifchen mit tatsächlichen Spielergebnissen. Keine zusätzliche Punktewährung. Aussetzer sind über die Tasse erreichbar. QR-Code wird im bestehenden Teilnehmerdialog geöffnet.
@@ -52,7 +52,7 @@ Alle Reparaturen wurden im Browser erneut geprüft. Die letzten gemeinsamen Ziel
 ## Funktionen und Zustände
 
 - Vorbereitung, veröffentlicht, laufend, pausiert, Ergebnisphase, abgeschlossene Runde und Turnierende bei 320, 390, 768 und 1440 Pixeln; zusätzlich leere Listen, 60 Teilnehmer, 13 Plätze und lange Namen. Letzte Messungen in `responsive-final.json`; vorherige Zustandsprüfungen in `responsive-states.json`, `list-states.json` und `public-states.json`.
-- Zahlenauswahl 0–12, Gleichstand, weitere Zahlen einschließlich 124, Löschen, Abbrechen, schnelle Folgeänderung, Speicherfehler und Wiederholung. Zwischenpaare werden nicht gespeichert. Frühere Ergebnisse benötigen weiterhin ausdrücklich Speichern. Dialog per Tastatur erreicht und mit Escape geschlossen; Fokus kehrt zurück.
+- Zahlenauswahl 0–6, Gleichstand, weitere Zahlen ab 7 einschließlich 124, Löschen, Abbrechen, freie Teamwahl, schnelle Folgeänderung, Speicherfehler und Wiederholung. Zwischenpaare werden nicht gespeichert. Frühere Ergebnisse benötigen weiterhin ausdrücklich Speichern. Dialog per Tastatur erreicht und mit Escape geschlossen; Fokus kehrt zurück.
 - Aussetzerliste, mobile Navigation, QR-Dialog, Einstellungen, manuelle Aufstellung, Verlauf und Ergebniskorrektur: innere Scrollbreite kontrolliert; Zielgrößen mindestens 44 Pixel.
 - Sammlung mit 0, 5 und 17 Siegen, maximal fünf sichtbaren Schleifchen, vollständiger scrollbarer Herkunftsliste und Ergebniskorrektur. `sammlung-mobile.png` dokumentiert die lange Liste.
 - Skin-Speicherung über echte Worker-Integrationstests: gemeinsamer Standard in einer zweiten Sitzung, bestehende Plätze, öffentliche Daten, getrennte Turniere, ungültige Werte und Konfigurationssperren. Die UI hält den bestätigten Belag während des Speicherns und bei Fehlern bei.
@@ -60,7 +60,7 @@ Alle Reparaturen wurden im Browser erneut geprüft. Die letzten gemeinsamen Ziel
 
 ## Technische Prüfung und verbleibende Grenzen
 
-- Formatprüfung, ESLint, generierte Worker-Typen, TypeScript, 163 Unit-Tests, 91 Worker-Tests und Produktions-Build bestanden.
+- Formatprüfung, ESLint, generierte Worker-Typen, TypeScript, 173 Unit-Tests, 91 Worker-Tests und Produktions-Build bestanden.
 - Additive Migration ausschließlich lokal angewendet; weder produktive Migration noch Deployment ausgeführt.
 - Der Build meldet weiterhin einen JavaScript-Chunk über 500 kB. Das ist eine spätere Optimierungsaufgabe, kein fehlgeschlagener Build.
 - Die echte Handyprüfung mit Betriebssystem, Browser-Zoom, Touch und eingeblendeter Tastatur steht aus. Lokal wurden schmale Viewports und 150 % größere Text-/Bedienflächen geprüft; das ersetzt keine Geräteprüfung.
@@ -71,5 +71,22 @@ Alle Reparaturen wurden im Browser erneut geprüft. Die letzten gemeinsamen Ziel
 Nachprüfung: [P2] Drei Aktionen nach Rundenabschluss drückten bei 768 Pixeln die Überschrift in eine zu schmale Spalte. Runde und Aktionen stehen jetzt bis 1023 Pixeln untereinander. Abschluss und übrige Zustände wurden erneut kontrolliert; Beleg: round-states-final.json und abschluss-tablet.png.
 
 Die Endwertung erlaubt jetzt auch ohne vorherige Namenswahl den Aufruf der eigenen Sammlung und anschließend einen Namenswechsel. Browserprüfung bei allen vier Breiten: endwertung-final.json; Dialog und Auswahl sind durch einen Regressionstest abgesichert.
+
+## Nachprüfung: kompakter Platzplan und freie Teamwahl
+
+Belege dieser Überarbeitung:
+
+`C:/Users/kliin/.codex/visualizations/2026/10/11/01a12b5b-25bf-70f3-b050-e163f49d3354/platzplan-kompakt-2026-10-12/`
+
+- `vorher-nachher.jpg` stellt die tatsächlich gerenderten Verwaltungsansichten gegenüber: gleiche vier Begegnungen und gespeicherte Spielstände bei 1440 CSS-Pixeln. Die Uhrzeiten unterscheiden sich wegen der Aufnahmezeitpunkte; links war die Beispielrunde bereits abgelaufen. Beide Quellaufnahmen haben 1425 Bildpixel Breite durch die Browser-Scrollleiste, im Vergleich werden sie proportional gleich breit dargestellt.
+- Drei Spalten ab 1400 Pixeln, Felder auf Desktop mit 180 statt 220 Pixeln Mindesthöhe und weniger Innenabstand. Vollständige Felder und alle Namen bleiben sichtbar. Sehr lange Namen erhöhen bei Bedarf den Platzbedarf. Grenzen 1024/1399/1400 geprüft: Kartenbreiten etwa 351/538/352 Pixel.
+- Beide Doppel sind zugängliche, per Tastatur bedienbare Teamaktionen. Zweites Team zuerst, Änderung einer bereits gewählten Zahl und Gleichstandkorrektur auf beiden Seiten sind geprüft. Beide Zahlen werden pro Öffnung neu lokal gewählt; nur ein gültiges vollständiges Paar wird übernommen. Bei historischen Korrekturen bleibt ausdrücklich Speichern erforderlich.
+- Aktuell bestätigte Ergebnisse bekommen einen grünen Kopf und ein deutliches Häkchen mit „Fertig“. Die nicht angeheftete Anzeige über den Plätzen zählt dieselben bestätigten Fassungen. Bei einem absichtlich fehlgeschlagenen Änderungsversuch zeigt sie 3 von 4 statt 4 von 4; am betroffenen Platz bleibt Erneut speichern erreichbar (`speicherfehler-desktop.jpg`).
+- Hover, Druckzustand und Fokus sind auf Leitung und ihre Dialoge begrenzt. Der ausgefüllte Tassenbutton hat jetzt einen nachgeprüften Hover-Farbwechsel (`tasse-hover.jpg`). Dialog-Auslöser verändern das `data-slot` ihres Buttons; die Stilregeln berücksichtigen deshalb die Button-Variante direkt.
+- 67 responsive Messungen ohne Seiten-/Dialogüberbreite oder zu kleine sichtbare Bedienflächen: sieben Zustände bei vier Breiten, lange und leere Listen sowie 13 Plätze, Zahlenauswahl/Ziffernfeld bei vergrößerter Schrift, drei Rastergrenzen und abschließende Feldprüfungen. Ergebnisse in `responsive-states.json`, `responsive-large-empty.json`, `dialog-responsive.json`, `breakpoints.json` und `field-containment-final.json`. Absichtlich visuell versteckte Screenreader-Texte werden nicht als sichtbare Überläufe gezählt.
+- Zusätzlicher P2-Befund mit vier sehr langen Namen auf einem Platz: Die feste Feldproportion ließ Namen in den Ergebnisbereich überstehen. Verwaltungsfelder wachsen jetzt mit ihrem Inhalt. Alle vier Breiten wurden anschließend mit ausschließlich langen Namen, 13 Plätzen und normalen Namen erneut geprüft: keine vertikalen Feldüberläufe oder Namen außerhalb ihrer Fläche. Kurze Namen behalten die kompakte Mindesthöhe.
+- Öffentliche Ansicht, Anmeldung und Betreiberübersicht visuell nachgeprüft; keine Änderungen an deren Komponenten, an APIs, Datenbank oder Speicherregeln. Die lokale Vorschau verwendet ausschließlich erfundene Daten und simulierte Speicherantworten.
+
+Trade-off: Drei Plätze geben eine bessere Übersicht, lassen Namen aber früher umbrechen. Der Fortschritt bleibt beim Scrollen zurück, damit keine zusätzliche dauerhafte Leiste Bildschirmfläche belegt; die einzelnen Fertig-Markierungen bleiben an den Karten sichtbar. Eine echte Handyprüfung steht weiterhin aus.
 
 **final result: passed**

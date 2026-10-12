@@ -83,7 +83,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea as UiScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton as UiSkeleton } from "@/components/ui/skeleton";
-import { Progress as UiProgress } from "@/components/ui/progress";
 import { TooltipProvider as UiTooltipProvider } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -113,6 +112,7 @@ import { useTournamentAccent } from "@/features/tournament/useTournamentAccent";
 
 import sgaLogo from "@/assets/sga-logo.png";
 import { RoundRibbon } from "@/features/tournament/Ribbons";
+import { ResultProgress } from "./ResultProgress";
 
 const eventTabs = [
   "dashboard",
@@ -306,7 +306,6 @@ export function EventAdmin({
     lobbyOpen = !configurationLocked,
     resultEntryOpen =
       roundResults.active && !eventPolicy?.archived && !eventPolicy?.finished,
-    completedResults = roundResults.progress.recorded,
     roundCanComplete = roundResults.progress.canComplete;
   const generate = async () => {
     if (generatingRef.current) return;
@@ -871,7 +870,7 @@ export function EventAdmin({
                               variant="outline"
                               className="sitout-trigger"
                             >
-                              <Coffee />
+                              <Coffee weight="fill" aria-hidden="true" />
                               {sittingOutPlayers.length} setzen aus
                             </UiButton>
                           </UiDialogTrigger>
@@ -906,6 +905,12 @@ export function EventAdmin({
                         </UiDialog>
                       )}
                     </div>
+                    {resultEntryOpen && (
+                      <ResultProgress
+                        entries={roundResults.entries}
+                        total={round.matches.length}
+                      />
+                    )}
                     <div className="matches dashboard-matches">
                       {round.matches.map((m, index) => (
                         <MatchCard
@@ -927,35 +932,6 @@ export function EventAdmin({
                   </>
                 )}
               </UiCardContent>
-              {resultEntryOpen && (
-                <UiCardFooter className="control-stage-footer results-progress-footer">
-                  {round && resultEntryOpen && (
-                    <>
-                      <div className="result-progress" aria-live="polite">
-                        <div>
-                          <strong>
-                            {completedResults} von {round.matches.length}{" "}
-                            Ergebnissen erfasst
-                          </strong>
-                          <span>
-                            {roundCanComplete
-                              ? "Alle Ergebnisse sind gespeichert."
-                              : "Alle Plätze vollständig eintragen."}
-                          </span>
-                        </div>
-                        <UiProgress
-                          value={
-                            round.matches.length
-                              ? (completedResults / round.matches.length) * 100
-                              : 0
-                          }
-                          aria-label={`${completedResults} von ${round.matches.length} Ergebnissen erfasst`}
-                        />
-                      </div>
-                    </>
-                  )}
-                </UiCardFooter>
-              )}
             </UiCard>
           )}
           <section className="control-tab-panel">
