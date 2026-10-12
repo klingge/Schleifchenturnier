@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import greenLandscape from "@/assets/court-green-landscape.webp";
 import clayLandscape from "@/assets/court-clay-landscape.webp";
 import hardLandscape from "@/assets/court-hard-landscape.webp";
@@ -27,12 +27,15 @@ export function CourtSurface({
     <div
       className={`court-surface ${portrait ? "is-portrait" : "is-landscape"} ${className}`}
       aria-label={label}
-      style={
-        {
-          backgroundImage: `url(${images[skin]})`,
-        } as CSSProperties
-      }
     >
+      <img
+        className="court-surface-image"
+        src={images[skin]}
+        alt=""
+        aria-hidden="true"
+        width={portrait ? 887 : 1774}
+        height={portrait ? 1774 : 887}
+      />
       {children}
     </div>
   );

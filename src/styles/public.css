@@ -18,7 +18,7 @@
   font-size: 15px;
 }
 .shell-public-header .brand small {
-  font-size: 11px;
+  font-size: 0.875rem;
 }
 body:has(.public-screen) main {
   width: 100%;
@@ -61,7 +61,7 @@ body:has(.public-screen) main {
   align-items: center;
 }
 .public-refresh-status {
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #68716a;
 }
 .public-refresh-status.is-interrupted {
@@ -124,17 +124,18 @@ body:has(.public-screen) main {
   margin-bottom: 12px;
 }
 .public-court-card {
-  padding: 16px;
+  container-type: inline-size;
+  padding: 20px 16px;
   background: #fffdf7;
   border: 1px solid #e0dfd1;
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
 }
 .public-assignment-summary {
   height: auto;
   max-width: none;
   padding: 0;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .public-assignment-court {
   display: flex;
@@ -148,44 +149,50 @@ body:has(.public-screen) main {
   align-items: baseline;
   gap: 6px;
 }
-.public-assignment-court-copy span,
 .public-assignment-court-copy strong {
-  font-size: 20px;
+  font-size: 1.375rem;
   line-height: 1.25;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
-}
-.public-assignment-court-meta svg {
-  width: 22px;
-  height: 22px;
-  color: #20594b;
 }
 .public-court-board {
   width: 100%;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 15%;
-  padding: 8% 11% 20%;
-  border-radius: 12px;
-  min-height: 310px;
+  grid-template-rows:
+    minmax(max-content, 61.2cqw)
+    59.6cqw
+    minmax(max-content, 79.2cqw);
+  border-radius: 14px;
   transform: none;
+}
+.public-court-board > .court-surface-image {
+  grid-area: 1 / 1 / 4 / 2;
 }
 .public-court-team {
   display: flex;
   align-items: center;
   min-width: 0;
   position: relative;
+  grid-area: 1 / 1;
+}
+.public-court-team-opponents {
+  align-self: center;
+  padding-top: 24px;
+}
+.public-court-team-own {
+  grid-area: 3 / 1;
+  align-self: center;
 }
 .public-team-caption {
   position: absolute;
-  top: -12px;
+  top: 0;
   left: 0;
   right: 0;
   text-align: center;
   color: #fffdf7;
   font-weight: 650;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .public-round-clock {
   display: inline-flex;
@@ -201,7 +208,7 @@ body:has(.public-screen) main {
 .public-court-players {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   align-items: center;
 }
@@ -214,12 +221,12 @@ body:has(.public-screen) main {
   gap: 5px;
   padding: 10px 5px;
   background: #fff9ed;
-  border-radius: 9px;
+  border-radius: 12px;
   min-width: 0;
   color: #163d35;
 }
 .public-court-player strong {
-  font-size: 14px;
+  font-size: 1.125rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -227,7 +234,7 @@ body:has(.public-screen) main {
   display: none;
 }
 .public-court-player small {
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #a9442c;
 }
@@ -275,7 +282,7 @@ body:has(.public-screen) main {
   margin: 0;
 }
 .ribbon-collection p {
-  font-size: 13px;
+  font-size: 0.875rem;
   margin: 4px 0;
   color: #68716a;
 }
@@ -341,7 +348,7 @@ body:has(.public-screen) main {
   font-size: 20px;
 }
 .public-rank-panel .title-note {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #68716a;
 }
 .mobile-leaderboard-trigger {
@@ -368,12 +375,12 @@ body:has(.public-screen) main {
 .public-player-picker-heading > span {
   white-space: nowrap;
   color: #68716a;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .public-player-search {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .public-player-search input {
@@ -405,7 +412,7 @@ body:has(.public-screen) main {
 .public-player-list strong {
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: 1rem;
 }
 .public-screen .ranking-player strong,
 .public-dialog .ranking-player strong {
@@ -490,19 +497,7 @@ body:has(.public-screen) main {
     gap: 12px;
   }
   .public-court-card {
-    padding: 12px;
-  }
-  .public-assignment-court-copy span,
-  .public-assignment-court-copy strong {
-    font-size: 19px;
-  }
-  .public-court-board {
-    min-height: 290px;
-    padding: 8% 10% 19%;
-    gap: 13%;
-  }
-  .public-court-player strong {
-    font-size: 14px;
+    padding: 20px 12px;
   }
   .public-court-players {
     gap: 8px;
@@ -530,10 +525,7 @@ body:has(.public-screen) main {
 }
 @media (max-width: 359px) {
   .public-court-player strong {
-    font-size: 13px;
-  }
-  .public-court-board {
-    min-height: 270px;
+    font-size: 1rem;
   }
   .ribbon-preview .ribbon-image {
     width: 38px;

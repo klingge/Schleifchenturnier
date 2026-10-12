@@ -137,7 +137,7 @@ describe("draw feedback", () => {
     ).toBe(false);
     expect(document.querySelector(".draw-feedback")).toBeNull();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(650);
+      await vi.advanceTimersByTimeAsync(360);
     });
     expect(document.querySelector(".is-draw-reveal")).toBeNull();
   });
@@ -220,7 +220,7 @@ describe("draw feedback", () => {
         cards.map((card) => card.querySelector(".court-label b")?.textContent),
       ).toEqual(next.courts.map((court) => court.name));
       expect(cards.map((card) => card.style.animationDelay)).toEqual(
-        next.courts.map((_, index) => `${index * 650}ms`),
+        next.courts.map((_, index) => `${index * 90}ms`),
       );
       expect(
         (
@@ -230,7 +230,7 @@ describe("draw feedback", () => {
         ).disabled,
       ).toBe(false);
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(count * 650 - 1);
+        await vi.advanceTimersByTimeAsync(360 + (count - 1) * 90 - 1);
       });
       expect(document.querySelectorAll(".is-draw-reveal")).toHaveLength(count);
       await act(async () => {

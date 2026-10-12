@@ -103,9 +103,7 @@ export function ScoreSelection({
       <DialogContent className="admin-dialog score-selection viewport-dialog sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Ergebnis · {court}</DialogTitle>
-          <DialogDescription>
-            Beide Spielstände wählen. Abbrechen lässt das Ergebnis unverändert.
-          </DialogDescription>
+          <DialogDescription>Beide Spielstände wählen.</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <div className="score-selection-teams">

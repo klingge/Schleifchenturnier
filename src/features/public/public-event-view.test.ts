@@ -16,10 +16,10 @@ const player = (id: string, display_name: string): Player => ({
 describe("public event orientation", () => {
   it("uses participant-facing labels for every round state", () => {
     expect(getPublicRoundStatus("published")).toBe("Start folgt");
-    expect(getPublicRoundStatus("running")).toBe("Runde läuft");
-    expect(getPublicRoundStatus("paused")).toBe("Runde pausiert");
+    expect(getPublicRoundStatus("running")).toBe("Läuft");
+    expect(getPublicRoundStatus("paused")).toBe("Pausiert");
     expect(getPublicRoundStatus("results")).toBe("Ergebnisse werden erfasst");
-    expect(getPublicRoundStatus("completed")).toBe("Runde abgeschlossen");
+    expect(getPublicRoundStatus("completed")).toBe("Abgeschlossen");
   });
 
   it("sorts names alphabetically and searches without case sensitivity", () => {

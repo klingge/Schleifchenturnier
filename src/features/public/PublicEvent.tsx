@@ -5,7 +5,6 @@ import {
   Coffee,
   ArrowClockwise,
   Check,
-  TennisBall,
   Timer,
   Trophy,
   Users,
@@ -289,16 +288,7 @@ export function PublicEvent() {
         <header className="public-assignment-summary">
           <div className="public-assignment-court">
             <div className="public-assignment-court-copy">
-              <span>Du spielst auf</span>
               <strong>{courtName(match)}</strong>
-            </div>
-            <div className="public-assignment-court-meta">
-              <TennisBall
-                aria-hidden="true"
-                className={cn(
-                  tournamentAccent === "start" && "tournament-start-icon",
-                )}
-              />
             </div>
           </div>
         </header>
@@ -455,7 +445,7 @@ export function PublicEvent() {
                 {refreshing ? "Aktualisiere…" : "Aktualisieren"}
               </span>
               <span className="public-refresh-label-mobile">
-                {refreshing ? "Aktualisiere…" : "Jetzt aktualisieren"}
+                {refreshing ? "Aktualisiere…" : "Aktualisieren"}
               </span>
             </UiButton>
           </div>

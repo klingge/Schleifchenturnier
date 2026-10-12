@@ -226,10 +226,10 @@ describe("public event refresh behavior", () => {
       behavior: "auto",
     });
     for (const [state, text] of [
-      ["running", "Runde läuft"],
-      ["paused", "Runde pausiert"],
+      ["running", "Läuft"],
+      ["paused", "Pausiert"],
       ["results", "Ergebnisse werden erfasst"],
-      ["completed", "Runde abgeschlossen"],
+      ["completed", "Abgeschlossen"],
     ] as const) {
       await refreshWith(nextRound("round", state));
       expect(status()).toHaveLength(1);
@@ -338,13 +338,17 @@ describe("public event refresh behavior", () => {
     expect(document.querySelector(".tournament-start-icon")).toBeNull();
   });
 
-  it("accents the existing court symbol at start without remounting the assignment or moving focus", async () => {
+  it("shows a started round without a decorative court symbol, remounting or moving focus", async () => {
     enableMotion();
     const board = await openAssignment();
     const nameSwitch = screen.getByRole("button", { name: "Name wechseln" });
     nameSwitch.focus();
     await refreshWith(nextRound("round", "running"));
-    expect(board.querySelector(".tournament-start-icon")).toBeTruthy();
+    expect(board.querySelector(".public-assignment-court svg")).toBeNull();
+    expect(
+      board.querySelector(".public-assignment-court-copy span"),
+    ).toBeNull();
+    expect(screen.getByText(/Läuft/)).toBeTruthy();
     expect(document.querySelector(".public-court-card")).toBe(board);
     expect(document.activeElement).toBe(nameSwitch);
     await waitFor(() =>

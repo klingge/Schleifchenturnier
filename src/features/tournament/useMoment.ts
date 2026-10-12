@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export const COURT_REVEAL_MS = 650;
+export const COURT_REVEAL_MS = 360;
+export const COURT_REVEAL_STAGGER_MS = 90;
 
 /** Visual feedback never owns the lifetime of data or an action. */
 export function useMoment() {

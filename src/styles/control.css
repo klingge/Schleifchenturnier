@@ -4,6 +4,8 @@
 .admin-dialog,
 .admin-menu,
 .public-dialog {
+  font-family: "Nunito Sans Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 1rem;
   --primary: #20594b;
   --foreground: #163d35;
   --background: #f7f3ea;
@@ -66,8 +68,25 @@ body:has(.control-page) .shell-event-header {
 .public-dialog button {
   min-height: 44px;
 }
+.shell-public-header {
+  font-family: "Nunito Sans Variable", "Segoe UI", system-ui, sans-serif;
+}
+:where(
+    .control-page,
+    .public-screen,
+    .admin-dialog,
+    .public-dialog,
+    .admin-menu
+  )
+  :is(button, input, select) {
+  font-family: inherit;
+  font-size: 1rem;
+}
 .control-page button,
-.admin-dialog button {
+.admin-dialog button,
+.public-screen button,
+.public-dialog button {
+  font-size: 1rem;
   height: auto;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -151,12 +170,15 @@ body:has(.control-page) .shell-event-header {
   gap: 12px;
 }
 .platzplan-brand img {
+  flex-shrink: 0;
   width: 48px;
   height: 48px;
   border-radius: 50%;
   background: #fffdf7;
 }
 .platzplan-brand span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 3px;
 }
@@ -164,10 +186,13 @@ body:has(.control-page) .shell-event-header {
   font-size: 17px;
 }
 .platzplan-brand small {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #d9e6d5;
 }
 .platzplan-nav-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
   margin-left: auto;
   color: #fffdf7;
 }
@@ -190,7 +215,7 @@ body:has(.control-page) .shell-event-header {
   min-height: 46px;
   padding: 12px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: 1rem;
   background: transparent;
   width: auto;
   text-align: left;
@@ -310,7 +335,7 @@ body:has(.control-page) .shell-event-header {
   height: 24px;
 }
 .clock > span {
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .round-extras {
   display: flex;
@@ -325,16 +350,8 @@ body:has(.control-page) .shell-event-header {
   gap: 10px;
   align-items: center;
 }
-.round-ribbon > span {
-  display: grid;
-  gap: 2px;
-}
-.round-ribbon small {
-  color: #68716a;
-  font-size: 12px;
-}
 .round-ribbon strong {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .ribbon-image {
@@ -375,7 +392,7 @@ body:has(.control-page) .shell-event-header {
   min-width: 0;
   overflow: hidden;
   border: 1px solid #dcded0;
-  border-radius: 16px;
+  border-radius: 20px;
   background: #fffdf7;
   box-shadow: none;
 }
@@ -409,13 +426,14 @@ body:has(.control-page) .shell-event-header {
 }
 .court-label {
   height: auto;
-  margin: 0;
+  margin: 12px 12px 14px;
   max-width: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 12px;
+  border-radius: 12px;
   background: transparent;
   color: #163d35;
   transition: background-color 150ms ease;
@@ -427,14 +445,14 @@ body:has(.control-page) .shell-event-header {
   background: #e2ebda;
 }
 .court-label b {
-  font-size: 17px;
+  font-size: 1.375rem;
   overflow-wrap: anywhere;
 }
 .court-save-status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #68716a;
   text-align: right;
 }
@@ -445,7 +463,7 @@ body:has(.control-page) .shell-event-header {
 }
 .court-save-status.saved {
   color: #20594b;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .court-save-status.saved svg {
@@ -460,33 +478,39 @@ body:has(.control-page) .shell-event-header {
   color: #aa3a24;
 }
 .court-surface {
-  background-size: 120% 120%;
-  background-position: center;
-  background-repeat: no-repeat;
   min-width: 0;
   position: relative;
+  display: grid;
 }
-.court-surface.is-landscape {
-  aspect-ratio: 2.3;
-}
-.court-surface.is-portrait {
-  aspect-ratio: 0.95;
+.court-surface-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  border-radius: inherit;
+  align-self: center;
+  grid-area: 1 / 1;
 }
 .control-page .match-board {
-  width: calc(100% - 24px);
-  aspect-ratio: auto;
+  width: calc(100% - 32px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 31fr) minmax(0, 38fr) minmax(0, 31fr);
   align-items: center;
-  gap: 14%;
-  padding: 12% 10% 16%;
-  margin: 0 12px;
-  border-radius: 12px;
-  min-height: 220px;
+  margin: 0 16px;
+  border-radius: 14px;
+}
+.control-page .match-board > .court-surface-image {
+  grid-area: 1 / 1 / 2 / 4;
+}
+.control-page .score-team {
+  grid-area: 1 / 1;
+}
+.control-page .score-team + .score-team {
+  grid-area: 1 / 3;
 }
 .control-page .team-players {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 .control-page .score-team {
@@ -499,7 +523,7 @@ body:has(.control-page) .shell-event-header {
   justify-content: center;
   text-align: center;
   padding: 8px 6px;
-  border-radius: 9px;
+  border-radius: 12px;
   background: #fff9ed;
   color: #163d35;
   min-width: 0;
@@ -511,8 +535,8 @@ body:has(.control-page) .shell-event-header {
 .control-page .player-name {
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 750;
   line-height: 1.25;
 }
 .court-result-footer {
@@ -520,7 +544,7 @@ body:has(.control-page) .shell-event-header {
   justify-content: center;
   flex-wrap: wrap;
   align-items: center;
-  padding: 12px;
+  padding: 16px;
   gap: 8px;
   margin: 0;
   border: 0;
@@ -573,7 +597,7 @@ body:has(.control-page) .shell-event-header {
   box-shadow: none;
 }
 .score-select-trigger > span {
-  font-size: 12px;
+  font-size: 1rem;
   font-weight: 500;
 }
 .score-selection-teams {
@@ -629,7 +653,7 @@ body:has(.control-page) .shell-event-header {
   gap: 8px;
 }
 .digit-pad button:last-child {
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .digit-output {
   display: block;
@@ -660,7 +684,7 @@ body:has(.control-page) .shell-event-header {
   align-items: center;
   justify-content: space-between;
   gap: 6px 16px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .result-progress-feedback {
   display: inline-flex;
@@ -781,7 +805,7 @@ body:has(.control-page) .shell-event-header {
 }
 .court-skins button {
   padding-inline: 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .court-status-button {
   justify-self: start;
@@ -933,10 +957,6 @@ body:has(.control-page) .shell-event-header {
   .matches.dashboard-matches {
     grid-template-columns: repeat(2, minmax(340px, 1fr));
   }
-  .control-page .match-board {
-    min-height: 180px;
-    padding: 10% 8% 12%;
-  }
 }
 @media (min-width: 1400px) {
   .matches.dashboard-matches {
@@ -976,11 +996,6 @@ body:has(.control-page) .shell-event-header {
   .lobby-actions {
     justify-content: flex-start;
   }
-  .control-page .match-board {
-    min-height: 200px;
-    gap: 12%;
-    padding: 12% 8% 16%;
-  }
   .control-stage [data-slot="card-title"] {
     font-size: 21px;
   }
@@ -988,11 +1003,7 @@ body:has(.control-page) .shell-event-header {
     padding: 12px;
   }
   .court-save-status {
-    font-size: 10px;
     max-width: 120px;
-  }
-  .control-page .player-name {
-    font-size: 12px;
   }
   .participant-add-form,
   .court-add-form {

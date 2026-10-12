@@ -32,10 +32,7 @@ export function RoundRibbon({ round }: { round: Round | null }) {
   return round && ["published", "running", "paused"].includes(round.state) ? (
     <div className="round-ribbon">
       <Ribbon roundNumber={round.round_number} />
-      <span>
-        <small>In dieser Runde</small>
-        <strong>Ein Sieg, ein Schleifchen</strong>
-      </span>
+      <strong>Schleifchen dieser Runde</strong>
     </div>
   ) : null;
 }

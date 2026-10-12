@@ -107,7 +107,11 @@ import { DeleteEventDialog } from "@/features/admin/DeleteEventDialog";
 import { Leaderboard } from "@/features/tournament/Leaderboard";
 import { useRoundResults } from "@/features/admin/results";
 import { ManualRoundEditor } from "./ManualRoundEditor";
-import { COURT_REVEAL_MS, useMoment } from "@/features/tournament/useMoment";
+import {
+  COURT_REVEAL_MS,
+  COURT_REVEAL_STAGGER_MS,
+  useMoment,
+} from "@/features/tournament/useMoment";
 import { useTournamentAccent } from "@/features/tournament/useTournamentAccent";
 
 import sgaLogo from "@/assets/sga-logo.png";
@@ -322,7 +326,9 @@ export function EventAdmin({
       if (next?.event.id === id && next.currentRound?.state === "published")
         drawReveal.play(
           next.currentRound.id,
-          next.currentRound.matches.length * COURT_REVEAL_MS,
+          COURT_REVEAL_MS +
+            Math.max(0, next.currentRound.matches.length - 1) *
+              COURT_REVEAL_STAGGER_MS,
         );
     } catch {
       /* The shared alert displays the error. */
@@ -925,7 +931,7 @@ export function EventAdmin({
                             drawReveal.active === round.id &&
                             round.state === "published"
                           }
-                          revealDelay={index * COURT_REVEAL_MS}
+                          revealDelay={index * COURT_REVEAL_STAGGER_MS}
                         />
                       ))}
                     </div>
