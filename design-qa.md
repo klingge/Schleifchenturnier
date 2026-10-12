@@ -90,3 +90,12 @@ Belege dieser Überarbeitung:
 Trade-off: Drei Plätze geben eine bessere Übersicht, lassen Namen aber früher umbrechen. Der Fortschritt bleibt beim Scrollen zurück, damit keine zusätzliche dauerhafte Leiste Bildschirmfläche belegt; die einzelnen Fertig-Markierungen bleiben an den Karten sichtbar. Eine echte Handyprüfung steht weiterhin aus.
 
 **final result: passed**
+
+## Nachprüfung: ganze leere Platzkarte als Eingabe
+
+- Leere bearbeitbare Platzkarten öffnen den Ergebnisdialog über Kopf, Namen, Feld und freie Fläche. Ein einziger nativer Dialog-Button trägt die erweiterte Klickfläche; keine verschachtelten Buttons oder zusätzlichen Tastaturstopps. Enter und Leertaste öffnen, Escape und Abbrechen schließen; der Fokus kehrt sichtbar zur ganzen Karte zurück.
+- Sobald ein gültiges Zahlenpaar vorliegt, entfällt die große Klickfläche. Nur „Ergebnis bearbeiten“ öffnet den Dialog, auch bei ausstehenden oder fehlgeschlagenen Speicherungen. Die Aktion „Erneut speichern“ bleibt unabhängig. Nicht bearbeitbare Begegnungen sind reine Anzeige. Fertig-Markierung und automatische Speicherung bleiben unverändert.
+- Browserprüfung: alle vier Kartenbereiche öffnen jeweils genau einen Dialog; nach erfolgreicher Eingabe öffnen dieselben Bereiche keinen. Ein simuliertes Scheitern und dessen Wiederholung öffnen ebenfalls keinen Dialog. Die ausdrückliche Bearbeitung funktioniert weiterhin.
+- 320, 390, 768 und 1440 Pixel mit langen Platz- und Spielernamen geprüft: alle Namen innerhalb der Felder, keine Seiten- oder inneren Dialogüberläufe, sichtbare Buttons mindestens 44 Pixel hoch. Die echte Handyprüfung steht weiterhin aus.
+- Formatprüfung, Lint, Worker-Typprüfung, TypeScript, 175 Unit- und 91 Worker-Tests sowie Build bestanden. Die bestehende Warnung zur Größe des Hauptbundles bleibt bestehen. Keine Änderungen an öffentlichen APIs, Datenbank oder Deployment.
+- Belege: `C:/Users/kliin/.codex/visualizations/2026/10/11/01a12b5b-25bf-70f3-b050-e163f49d3354/platzkarte-klickflaeche-2026-10-12/desktop.jpg` zeigt eine fertige und drei leere Karten, mit Tastaturfokus um eine ganze leere Karte; `responsive.json` enthält die Messungen.

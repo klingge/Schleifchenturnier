@@ -167,6 +167,7 @@ export function MatchCard({
     <article
       className={cn(
         "match court-card",
+        result && !canSave && "is-entry-target",
         saved && "is-saved",
         saving && "is-saving",
         failed && "is-save-failed",
@@ -229,6 +230,7 @@ export function MatchCard({
               .join(" & ")}
             value={entry.draft}
             onChange={entry.replace}
+            fullCardTrigger={!canSave}
           />
         ) : (
           <strong className="court-read-score">

@@ -12,7 +12,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { ScoreDraft, ScoreTeam } from "./results/result-model";
+import {
+  validateScore,
+  type ScoreDraft,
+  type ScoreTeam,
+} from "./results/result-model";
 
 export function ScoreSelection({
   court,
@@ -21,6 +25,7 @@ export function ScoreSelection({
   value,
   onChange,
   disabled = false,
+  fullCardTrigger = false,
 }: {
   court: string;
   teamA: string;
@@ -28,7 +33,11 @@ export function ScoreSelection({
   value: ScoreDraft;
   onChange(score: ScoreDraft): void;
   disabled?: boolean;
+  fullCardTrigger?: boolean;
 }) {
+  const hasResult = validateScore(value) === "valid";
+  const action = hasResult ? "bearbeiten" : "eintragen";
+  const expandsToCard = fullCardTrigger && !hasResult && !disabled;
   const [open, setOpen] = useState(false);
   const [team, setTeam] = useState<ScoreTeam>("teamA");
   const [draft, setDraft] = useState<ScoreDraft>({ teamA: null, teamB: null });
@@ -77,14 +86,18 @@ export function ScoreSelection({
         <Button
           variant="outline"
           disabled={disabled}
-          className="score-select-trigger"
-          aria-label={`Spielstand für ${court} wählen`}
+          className={
+            expandsToCard
+              ? "score-select-trigger is-full-card-trigger"
+              : "score-select-trigger"
+          }
+          aria-label={`Ergebnis für ${court} ${action}`}
         >
           <strong>
             {value.teamA ?? "–"} : {value.teamB ?? "–"}
           </strong>
           <PencilSimple aria-hidden="true" />
-          <span>Ergebnis wählen</span>
+          <span>Ergebnis {action}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="admin-dialog score-selection viewport-dialog sm:max-w-lg">

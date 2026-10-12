@@ -370,6 +370,7 @@ body:has(.control-page) .shell-event-header {
   max-width: 1400px;
 }
 .court-card {
+  position: relative;
   padding: 0;
   min-width: 0;
   overflow: hidden;
@@ -377,6 +378,34 @@ body:has(.control-page) .shell-event-header {
   border-radius: 16px;
   background: #fffdf7;
   box-shadow: none;
+}
+.control-page .court-card:hover {
+  transform: none;
+  border-color: #dcded0;
+  box-shadow: none;
+}
+.control-page .court-card.is-entry-target {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .control-page .court-card.is-entry-target:hover {
+    border-color: #20594b;
+  }
+  .control-page .court-card.is-entry-target:hover .court-label {
+    background: #eef1e5;
+  }
+}
+.control-page .court-card.is-entry-target:has(.score-select-trigger:active) {
+  border-color: #20594b;
+}
+.control-page
+  .court-card.is-entry-target:has(.score-select-trigger:active)
+  .court-label {
+  background: #e0e7d6;
+}
+.control-page .court-card:has(.is-full-card-trigger:focus-visible) {
+  outline: 3px solid #b95136;
+  outline-offset: 3px;
 }
 .court-label {
   height: auto;
@@ -525,6 +554,23 @@ body:has(.control-page) .shell-event-header {
 .court-read-score {
   font-size: 23px;
   font-variant-numeric: tabular-nums;
+}
+.control-page .court-card .is-full-card-trigger {
+  position: static;
+  transform: none;
+  translate: none;
+}
+/* One native dialog trigger owns the whole empty card's click area. */
+.control-page .court-card .is-full-card-trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.control-page .court-card .is-full-card-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .score-select-trigger > span {
   font-size: 12px;

@@ -21,7 +21,7 @@ const show = () => {
     />,
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Spielstand für Platz 1 wählen" }),
+    screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
   );
   return save;
 };
@@ -139,7 +139,7 @@ describe("Zahlenauswahl", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(save).not.toHaveBeenCalled();
       fireEvent.click(
-        screen.getByRole("button", { name: "Spielstand für Platz 1 wählen" }),
+        screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
       );
       expect(
         screen.getByRole("button", { name: "Spielstand für Anna & Ben wählen" })

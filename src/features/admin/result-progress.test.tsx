@@ -102,7 +102,7 @@ describe("confirmed result feedback", () => {
     expect(container.querySelector(".court-card.is-saved")).not.toBeNull();
     expect(screen.getByRole("status").textContent).toBe("Fertig");
     expect(
-      screen.getByRole("button", { name: "Spielstand für Platz 1 wählen" }),
+      screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
     ).toBeDefined();
     for (const state of ["dirty", "saving", "failed", "open"] as const) {
       rerender(<MatchCard m={match} players={players} entry={entry(state)} />);
@@ -138,7 +138,7 @@ describe("confirmed result feedback", () => {
       screen.getByRole("button", { name: "Ergebnis aus Runde 1 bearbeiten" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Spielstand für Platz 1 wählen" }),
+      screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
     );
     fireEvent.click(
       screen.getByRole("button", {
@@ -158,5 +158,63 @@ describe("confirmed result feedback", () => {
         },
       ),
     );
+  });
+  it("keeps an empty court available after cancellation without adding nested controls", () => {
+    const openEntry: RoundResultEntry = {
+      ...entry("open"),
+      draft: { teamA: null, teamB: null },
+      validation: "incomplete",
+    };
+    const { container, rerender } = render(
+      <MatchCard m={match} players={players} entry={openEntry} />,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(container.querySelector("button button")).toBeNull();
+    const trigger = screen.getByRole("button", {
+      name: "Ergebnis für Platz 1 eintragen",
+    });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "6" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(openEntry.replace).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    expect(screen.getAllByText("–")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    rerender(
+      <MatchCard
+        m={match}
+        players={players}
+        entry={{ ...openEntry, editable: false }}
+      />,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    fireEvent.click(screen.getByText("Platz 1"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("edits an entered pair only through its trigger, including pending and failed saves", () => {
+    const { rerender } = render(
+      <MatchCard m={match} players={players} entry={entry("saved")} />,
+    );
+    for (const state of ["saved", "dirty", "saving", "failed"] as const) {
+      const currentEntry = entry(state);
+      rerender(<MatchCard m={match} players={players} entry={currentEntry} />);
+      fireEvent.click(screen.getByText("Platz 1"));
+      fireEvent.click(screen.getByText("Anna"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
+      );
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+      if (state === "failed") {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Erneut speichern" }),
+        );
+        expect(currentEntry.replace).toHaveBeenCalledExactlyOnceWith(
+          currentEntry.draft,
+        );
+        expect(screen.queryByRole("dialog")).toBeNull();
+      }
+    }
   });
 });
