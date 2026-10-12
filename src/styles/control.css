@@ -384,7 +384,7 @@ body:has(.control-page) .shell-event-header {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 20px;
-  max-width: 1400px;
+  max-width: none;
 }
 .court-card {
   position: relative;
@@ -426,7 +426,7 @@ body:has(.control-page) .shell-event-header {
 }
 .court-label {
   height: auto;
-  margin: 12px 12px 14px;
+  margin: 12px 12px 10px;
   max-width: none;
   display: flex;
   justify-content: space-between;
@@ -494,7 +494,7 @@ body:has(.control-page) .shell-event-header {
 .control-page .match-board {
   width: calc(100% - 32px);
   display: grid;
-  grid-template-columns: minmax(0, 31fr) minmax(0, 38fr) minmax(0, 31fr);
+  grid-template-columns: minmax(0, 42fr) minmax(0, 16fr) minmax(0, 42fr);
   align-items: center;
   margin: 0 16px;
   border-radius: 14px;
@@ -515,6 +515,7 @@ body:has(.control-page) .shell-event-header {
 }
 .control-page .score-team {
   min-width: 0;
+  padding-inline: 6px;
 }
 .control-page .player-pill {
   display: flex;
@@ -522,7 +523,7 @@ body:has(.control-page) .shell-event-header {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 8px 6px;
+  padding: 6px 4px;
   border-radius: 12px;
   background: #fff9ed;
   color: #163d35;
@@ -544,7 +545,7 @@ body:has(.control-page) .shell-event-header {
   justify-content: center;
   flex-wrap: wrap;
   align-items: center;
-  padding: 16px;
+  padding: 12px 16px;
   gap: 8px;
   margin: 0;
   border: 0;
@@ -573,6 +574,13 @@ body:has(.control-page) .shell-event-header {
   color: #20594b;
   height: auto;
   min-height: 50px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.score-select-trigger > strong,
+.score-select-trigger > svg {
+  flex-shrink: 0;
 }
 .score-select-trigger strong,
 .court-read-score {
@@ -599,6 +607,8 @@ body:has(.control-page) .shell-event-header {
 .score-select-trigger > span {
   font-size: 1rem;
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .score-selection-teams {
   display: grid;
@@ -961,6 +971,12 @@ body:has(.control-page) .shell-event-header {
 @media (min-width: 1400px) {
   .matches.dashboard-matches {
     grid-template-columns: repeat(3, minmax(340px, 1fr));
+  }
+}
+@media (min-width: 1440px) {
+  .matches.dashboard-matches {
+    grid-template-columns: repeat(4, minmax(260px, 1fr));
+    gap: 16px;
   }
 }
 @media (max-width: 1023px) {

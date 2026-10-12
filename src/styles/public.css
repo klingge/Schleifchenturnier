@@ -210,6 +210,7 @@ body:has(.public-screen) main {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   width: 100%;
+  padding-inline: 8px;
   align-items: center;
 }
 .public-court-player {

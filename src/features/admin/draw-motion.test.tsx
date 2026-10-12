@@ -151,8 +151,14 @@ describe("draw feedback", () => {
       expect((button as HTMLButtonElement).disabled).toBe(false),
     );
     vi.mocked(api).mockResolvedValueOnce({}).mockResolvedValueOnce(published);
-    fireEvent.click(button);
-    await screen.findByRole("button", { name: "Erste Runde starten" });
+    // Freeze the short reveal while asserting the successful retry.
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(
+      screen.getByRole("button", { name: "Erste Runde starten" }),
+    ).toBeTruthy();
     expect(document.querySelector(".is-draw-reveal")).toBeTruthy();
   });
   it("publishes immediately with reduced motion", async () => {
