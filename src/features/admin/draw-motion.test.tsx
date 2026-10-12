@@ -271,7 +271,7 @@ describe("draw feedback", () => {
       document.querySelector(".clock-readout .tournament-start-icon"),
     ).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Ergebnisse erfassen" }),
+      screen.getByRole("heading", { name: "Runde 1 · Läuft" }),
     ).toBeTruthy();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(360);

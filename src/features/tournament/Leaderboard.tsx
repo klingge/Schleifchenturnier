@@ -25,7 +25,7 @@ export function Leaderboard({
                 className="win-tally"
                 data-zero={p.wins === 0}
                 role="img"
-                aria-label={`${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}`}
+                aria-label={`${p.wins} Schleifchen für ${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}`}
               >
                 <span className="win-count">{p.wins}</span>
                 <img

@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { Court } from "@/domain/tournament";
 import { CourtManager } from "./TournamentComponents";
@@ -13,6 +14,43 @@ import { CourtManager } from "./TournamentComponents";
 afterEach(cleanup);
 
 describe("Platznamen eingeben", () => {
+  it("keeps the confirmed skin until saving succeeds and disables further choices while saving", async () => {
+    let rejectSave!: (error: Error) => void;
+    const mutate = vi.fn().mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectSave = reject;
+        }),
+    );
+    const courts: Court[] = [
+      { id: "one", name: "Platz 1", position: 1, active: 1, skin: "green" },
+    ];
+    render(<CourtManager eventId="event" courts={courts} mutate={mutate} />);
+    const group = within(
+      screen.getByRole("group", { name: "Belag für Platz 1" }),
+    );
+    fireEvent.click(group.getByRole("button", { name: "Sand" }));
+    expect(screen.getByRole("status").textContent).toBe(
+      "Belag wird gespeichert…",
+    );
+    expect(
+      group.getByRole("button", { name: "Grün" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (group.getByRole("button", { name: "Hartplatz" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(JSON.parse(mutate.mock.calls[0][1].body)).toEqual({ skin: "clay" });
+    rejectSave(new Error("Verbindung unterbrochen"));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(
+      group.getByRole("button", { name: "Grün" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (group.getByRole("button", { name: "Sand" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
   it("focuses the name field on opening and after consecutive saves, retaining a failed name", async () => {
     const mutate = vi
       .fn()

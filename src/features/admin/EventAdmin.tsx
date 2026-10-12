@@ -8,6 +8,11 @@ import {
 import { NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Archive,
+  Coffee,
+  GridFour,
+  List,
+  TennisBall,
+  ClockCounterClockwise,
   ArrowLeft,
   ArrowRight,
   CaretDown,
@@ -60,6 +65,8 @@ import {
   DialogFooter as UiDialogFooter,
   DialogHeader as UiDialogHeader,
   DialogTitle as UiDialogTitle,
+  DialogDescription as UiDialogDescription,
+  DialogTrigger as UiDialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Field as UiField,
@@ -103,6 +110,9 @@ import { useRoundResults } from "@/features/admin/results";
 import { ManualRoundEditor } from "./ManualRoundEditor";
 import { COURT_REVEAL_MS, useMoment } from "@/features/tournament/useMoment";
 import { useTournamentAccent } from "@/features/tournament/useTournamentAccent";
+
+import sgaLogo from "@/assets/sga-logo.png";
+import { RoundRibbon } from "@/features/tournament/Ribbons";
 
 const eventTabs = [
   "dashboard",
@@ -174,6 +184,8 @@ export function EventAdmin({
   const [participantAddOpen, setParticipantAddOpen] = useState(false);
   const [participantAdding, setParticipantAdding] = useState(false);
   const [correctionPlayerId, setCorrectionPlayerId] = useState("");
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const participantNameRef = useRef<HTMLInputElement>(null);
   const roundPolicy = getRoundPolicy(data?.currentRound?.state);
   const eventPolicy = data
@@ -346,6 +358,98 @@ export function EventAdmin({
           activeTab !== "dashboard" && "is-utility-view",
         )}
       >
+        <aside className="platzplan-sidebar">
+          <div className="platzplan-brand">
+            <img
+              src={sgaLogo}
+              alt="SG Arheilgen Tennis"
+              width="64"
+              height="64"
+            />
+            <span>
+              <strong>SG Arheilgen</strong>
+              <small>Schleifchenturnier</small>
+            </span>
+            <UiButton
+              className="platzplan-nav-toggle"
+              size="icon-lg"
+              variant="ghost"
+              aria-label="Navigation öffnen"
+              aria-expanded={navigationOpen}
+              aria-controls="platzplan-navigation"
+              onClick={() => setNavigationOpen((o) => !o)}
+            >
+              <List />
+            </UiButton>
+          </div>
+          <nav
+            id="platzplan-navigation"
+            className={cn("platzplan-navigation", navigationOpen && "is-open")}
+            aria-label="Veranstaltungsbereiche"
+          >
+            <NavLink
+              to={`/admin/events/${id}/dashboard`}
+              onClick={() => setNavigationOpen(false)}
+            >
+              <TennisBall />
+              Runde
+            </NavLink>
+            <NavLink
+              to={`/admin/events/${id}/teilnehmer`}
+              onClick={() => setNavigationOpen(false)}
+            >
+              <Users />
+              Teilnehmer
+            </NavLink>
+            <NavLink
+              to={`/admin/events/${id}/plaetze`}
+              onClick={() => setNavigationOpen(false)}
+            >
+              <GridFour />
+              Plätze
+            </NavLink>
+            <NavLink
+              to={`/admin/events/${id}/bestenliste`}
+              onClick={() => setNavigationOpen(false)}
+            >
+              <Trophy />
+              Bestenliste
+            </NavLink>
+            <UiButton
+              variant="ghost"
+              onClick={() => {
+                setHistoryOpen(true);
+                setNavigationOpen(false);
+              }}
+            >
+              <ClockCounterClockwise />
+              Verlauf
+            </UiButton>
+            <UiButton
+              variant="ghost"
+              onClick={() => {
+                setLifecycleDialog("settings");
+                setNavigationOpen(false);
+              }}
+            >
+              <GearSix />
+              Einstellungen
+            </UiButton>
+            <div className="platzplan-sidebar-footer">
+              <a
+                href={`/event/${data.event.public_slug}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ArrowRight />
+                Öffentliche Ansicht
+              </a>
+              <QR
+                url={`${window.location.origin}/event/${data.event.public_slug}`}
+              />
+            </div>
+          </nav>
+        </aside>
         <UiCard className="control-header">
           <UiCardHeader>
             <UiCardTitle>
@@ -370,15 +474,21 @@ export function EventAdmin({
                   )
                 )}
                 <span>
-                  {eventPolicy?.archived
-                    ? "Archiviert"
-                    : eventPolicy?.finished
-                      ? "Turnier beendet"
-                      : round
-                        ? `Runde ${round.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""}${
-                            round.state === "completed" ? " abgeschlossen" : ""
-                          }`
-                        : "Vorbereitung"}
+                  {activeTab === "dashboard" &&
+                  !eventPolicy?.finished &&
+                  !eventPolicy?.archived
+                    ? `${activePlayers} aktiv · ${activeCourts} Plätze`
+                    : eventPolicy?.archived
+                      ? "Archiviert"
+                      : eventPolicy?.finished
+                        ? "Turnier beendet"
+                        : round
+                          ? `Runde ${round.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""}${
+                              round.state === "completed"
+                                ? " abgeschlossen"
+                                : ""
+                            }`
+                          : "Vorbereitung"}
                 </span>
               </span>
             </UiCardTitle>
@@ -398,9 +508,6 @@ export function EventAdmin({
                           : "Läuft"}
                     </UiBadge>
                   )}
-                <QR
-                  url={`${window.location.origin}/event/${data.event.public_slug}`}
-                />
                 <UiDropdownMenu>
                   <UiDropdownMenuTrigger asChild>
                     <UiButton
@@ -459,19 +566,45 @@ export function EventAdmin({
               </div>
             </UiCardAction>
           </UiCardHeader>
-          <UiCardContent className="control-navigation">
-            <nav className="event-tabs" aria-label="Veranstaltungsbereiche">
-              <NavLink to={`/admin/events/${id}/dashboard`}>Dashboard</NavLink>
-              <NavLink to={`/admin/events/${id}/teilnehmer`}>
-                Teilnehmer
-              </NavLink>
-              <NavLink to={`/admin/events/${id}/plaetze`}>Plätze</NavLink>
-              <NavLink to={`/admin/events/${id}/bestenliste`}>
-                Bestenliste
-              </NavLink>
-            </nav>
-          </UiCardContent>
         </UiCard>
+        <UiDialog open={historyOpen} onOpenChange={setHistoryOpen}>
+          <UiDialogContent className="admin-dialog viewport-dialog history-dialog sm:max-w-2xl">
+            <UiDialogHeader>
+              <UiDialogTitle>Rundenverlauf</UiDialogTitle>
+              <UiDialogDescription>
+                Abgeschlossene Spiele ansehen und Ergebnisse berichtigen.
+              </UiDialogDescription>
+            </UiDialogHeader>
+            <UiDialogBody>
+              {data.rounds.filter((r) => r.state === "completed").length ? (
+                [...data.rounds]
+                  .filter((r) => r.state === "completed")
+                  .reverse()
+                  .map((r) => (
+                    <section key={r.id}>
+                      {r.matches.map((m) => (
+                        <ScoreCorrection
+                          key={m.id}
+                          round={r}
+                          match={m}
+                          players={pm}
+                          playerId=""
+                          mutate={mutate}
+                        />
+                      ))}
+                    </section>
+                  ))
+              ) : (
+                <p>Noch keine abgeschlossenen Runden.</p>
+              )}
+            </UiDialogBody>
+            <UiDialogFooter>
+              <UiDialogClose asChild>
+                <UiButton variant="outline">Schließen</UiButton>
+              </UiDialogClose>
+            </UiDialogFooter>
+          </UiDialogContent>
+        </UiDialog>
         {lifecycleDialog && (
           <EventLifecycleDialog
             event={data.event}
@@ -563,7 +696,7 @@ export function EventAdmin({
                       : round.state === "completed"
                         ? "Aktualisierte Bestenliste"
                         : resultEntryOpen
-                          ? "Ergebnisse erfassen"
+                          ? `Runde ${round.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""} · ${round.state === "paused" ? "Pausiert" : round.state === "results" ? "Ergebnisse" : "Läuft"}`
                           : round.state === "published"
                             ? "Doppel veröffentlicht"
                             : "Runde vorbereiten"}
@@ -580,6 +713,18 @@ export function EventAdmin({
                           : "Die aktuelle Runde ist für die Teilnehmer sichtbar."}
                 </UiCardDescription>
                 <UiCardAction className="stage-actions">
+                  {resultEntryOpen && (
+                    <UiButton
+                      size="lg"
+                      disabled={!roundCanComplete}
+                      onClick={roundResults.completion.run}
+                    >
+                      <Check data-icon="inline-start" />{" "}
+                      {eventPolicy?.finalRound
+                        ? "Runde und Turnier abschließen"
+                        : "Runde abschließen"}
+                    </UiButton>
+                  )}
                   {round?.state === "published" &&
                     !eventPolicy?.archived &&
                     !eventPolicy?.finished &&
@@ -717,24 +862,58 @@ export function EventAdmin({
                 )}
                 {round && roundPolicy.configurationLocked && (
                   <>
-                    {sittingOutPlayers.length > 0 && (
-                      <UiAlert className="sitting-out" role="note">
-                        <UiAlertTitle>Diese Runde pausieren</UiAlertTitle>
-                        <UiAlertDescription>
-                          {sittingOutPlayers.map((player) => (
-                            <UiBadge key={player.id} variant="outline">
-                              <i>{player.emoji}</i>
-                              {player.display_name}
-                            </UiBadge>
-                          ))}
-                        </UiAlertDescription>
-                      </UiAlert>
-                    )}
+                    <div className="round-extras">
+                      <RoundRibbon round={round} />
+                      {sittingOutPlayers.length > 0 && (
+                        <UiDialog>
+                          <UiDialogTrigger asChild>
+                            <UiButton
+                              variant="outline"
+                              className="sitout-trigger"
+                            >
+                              <Coffee />
+                              {sittingOutPlayers.length} setzen aus
+                            </UiButton>
+                          </UiDialogTrigger>
+                          <UiDialogContent className="admin-dialog viewport-dialog sm:max-w-md">
+                            <UiDialogHeader>
+                              <UiDialogTitle>
+                                Pause in Runde {round.round_number}
+                              </UiDialogTitle>
+                              <UiDialogDescription>
+                                Diese Teilnehmer setzen aus, alphabetisch nach
+                                Namen.
+                              </UiDialogDescription>
+                            </UiDialogHeader>
+                            <UiDialogBody>
+                              <ul className="sitout-list">
+                                {[...sittingOutPlayers]
+                                  .sort(comparePlayersByName)
+                                  .map((p) => (
+                                    <li key={p.id}>
+                                      <span>{p.emoji}</span>
+                                      {p.display_name}
+                                    </li>
+                                  ))}
+                              </ul>
+                            </UiDialogBody>
+                            <UiDialogFooter>
+                              <UiDialogClose asChild>
+                                <UiButton variant="outline">Schließen</UiButton>
+                              </UiDialogClose>
+                            </UiDialogFooter>
+                          </UiDialogContent>
+                        </UiDialog>
+                      )}
+                    </div>
                     <div className="matches dashboard-matches">
                       {round.matches.map((m, index) => (
                         <MatchCard
                           key={m.id}
                           m={m}
+                          skin={
+                            data.courts.find((c) => c.id === m.court_id)?.skin
+                          }
                           players={pm}
                           entry={roundResults.entries.get(m.id)!}
                           reveal={
@@ -773,16 +952,6 @@ export function EventAdmin({
                           aria-label={`${completedResults} von ${round.matches.length} Ergebnissen erfasst`}
                         />
                       </div>
-                      <UiButton
-                        size="lg"
-                        disabled={!roundCanComplete}
-                        onClick={roundResults.completion.run}
-                      >
-                        <Check data-icon="inline-start" />{" "}
-                        {eventPolicy?.finalRound
-                          ? "Runde und Turnier abschließen"
-                          : "Runde abschließen"}
-                      </UiButton>
                     </>
                   )}
                 </UiCardFooter>

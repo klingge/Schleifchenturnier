@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   Archive,
+  Coffee,
   ArrowClockwise,
   Check,
   TennisBall,
@@ -28,8 +29,22 @@ import {
   writePublicPlayerSelection,
 } from "@/public-player-selection";
 
+import { CourtSurface } from "@/features/tournament/CourtSurface";
+import { PublicRoundClock } from "./PublicRoundClock";
+import { RibbonCollection, RoundRibbon } from "@/features/tournament/Ribbons";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
 export function PublicEvent() {
   const { slug = "" } = useParams();
+  const [endChooserOpen, setEndChooserOpen] = useState(false);
   const [data, setData] = useState<EventData | null>(null),
     [fatalError, setFatalError] = useState(""),
     [connectionError, setConnectionError] = useState(false),
@@ -241,7 +256,7 @@ export function PublicEvent() {
         )}
       >
         <b>
-          <Timer />
+          <Coffee />
         </b>
         <p className="public-playerline">
           <i>{selectedPlayer.emoji}</i>
@@ -287,10 +302,26 @@ export function PublicEvent() {
             </div>
           </div>
         </header>
-        <div
+        <CourtSurface
+          portrait
+          skin={data.courts.find((c) => c.id === match.court_id)?.skin}
           className="public-court-board"
-          aria-label={`${courtName(match)}: ${p(selected).display_name} und ${partner.display_name} gegen ${opps[0].display_name} und ${opps[1].display_name}`}
+          label={`${courtName(match)}: ${p(selected).display_name} und ${partner.display_name} gegen ${opps[0].display_name} und ${opps[1].display_name}`}
         >
+          <section
+            className="public-court-team public-court-team-opponents"
+            aria-label="Gegner"
+          >
+            <small className="public-team-caption">Gegner</small>
+            <div className="public-court-players">
+              {opps.map((opponent) => (
+                <div className="public-court-player" key={opponent.id}>
+                  <i>{opponent.emoji}</i>
+                  <strong>{opponent.display_name}</strong>
+                </div>
+              ))}
+            </div>
+          </section>
           <section
             className="public-court-team public-court-team-own"
             aria-label="Dein Team"
@@ -308,20 +339,7 @@ export function PublicEvent() {
               </div>
             </div>
           </section>
-          <section
-            className="public-court-team public-court-team-opponents"
-            aria-label="Gegner"
-          >
-            <div className="public-court-players">
-              {opps.map((opponent) => (
-                <div className="public-court-player" key={opponent.id}>
-                  <i>{opponent.emoji}</i>
-                  <strong>{opponent.display_name}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+        </CourtSurface>
       </article>
     );
   }
@@ -339,8 +357,10 @@ export function PublicEvent() {
       className="public-round-status"
       key={`${currentRound?.id ?? "lobby"}:${currentRound?.state ?? "preparing"}`}
     >
-      {currentRound && `Runde ${currentRound.round_number} · `}
+      {currentRound &&
+        `Runde ${currentRound.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""} · `}
       {publicStatus}
+      {currentRound && <PublicRoundClock round={currentRound} />}
     </p>
   );
   const detailPanel = (
@@ -368,9 +388,34 @@ export function PublicEvent() {
             </UiButton>
           </div>
           {roundStatus}
+          <RoundRibbon round={currentRound} />
           <div className="public-detail-transition">{detail}</div>
+          <RibbonCollection
+            rounds={data.rounds}
+            players={data.players}
+            playerId={selectedPlayer.id}
+          />
         </>
       )}
+      <Dialog>
+        <DialogTrigger asChild>
+          <UiButton className="mobile-leaderboard-trigger">
+            <Trophy />
+            Bestenliste
+          </UiButton>
+        </DialogTrigger>
+        <DialogContent className="public-dialog viewport-dialog sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Bestenliste</DialogTitle>
+            <DialogDescription>
+              Schleifchen für Siege und die ergänzende Spieldifferenz.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <Leaderboard players={data.leaderboard} selected={selected} />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </section>
   );
   return (
@@ -431,6 +476,44 @@ export function PublicEvent() {
                 )}
               />
             </div>
+            <div className="public-selected-player">
+              {selectedPlayer && <strong>{selectedPlayer.display_name}</strong>}
+              <Dialog open={endChooserOpen} onOpenChange={setEndChooserOpen}>
+                <DialogTrigger asChild>
+                  <UiButton variant="ghost">
+                    {selectedPlayer
+                      ? "Name wechseln"
+                      : "Eigene Schleifchen ansehen"}
+                  </UiButton>
+                </DialogTrigger>
+                <DialogContent className="public-dialog viewport-dialog sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Deine Schleifchen finden</DialogTitle>
+                    <DialogDescription>
+                      Wähle deinen Namen für deine persönliche Sammlung.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogBody>
+                    <PlayerChooser
+                      embedded
+                      players={data.players}
+                      selected={selected}
+                      onSelect={(playerId) => {
+                        selectPlayer(playerId);
+                        setEndChooserOpen(false);
+                      }}
+                    />
+                  </DialogBody>
+                </DialogContent>
+              </Dialog>
+            </div>
+            {selectedPlayer && (
+              <RibbonCollection
+                rounds={data.rounds}
+                players={data.players}
+                playerId={selectedPlayer.id}
+              />
+            )}
             <Leaderboard players={data.leaderboard} selected={selected} />
           </section>
         ) : !currentRound ? (
@@ -438,12 +521,13 @@ export function PublicEvent() {
         ) : (
           <div className="public">
             {detailPanel}
-            <section className="panel public-rank-panel">
+            <section className="panel public-rank-panel public-desktop-ranking">
               <div className="title">
                 <div>
                   <h2>Bestenliste</h2>
                   <span className="title-note">
-                    Siege · Spieldifferenz aus gewonnenen und verlorenen Spielen
+                    Schleifchen · Spieldifferenz aus gewonnenen und verlorenen
+                    Spielen
                   </span>
                 </div>
                 <Trophy />
@@ -461,10 +545,12 @@ function PlayerChooser({
   players,
   selected,
   onSelect,
+  embedded = false,
 }: {
   players: Player[];
   selected: string;
   onSelect: (id: string) => void;
+  embedded?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const visiblePlayers = useMemo(
@@ -474,13 +560,15 @@ function PlayerChooser({
 
   return (
     <div className="public-player-picker">
-      <div className="public-player-picker-heading">
-        <div>
-          <h2>Wer bist du?</h2>
-          <p>Wähle deinen Namen für deine persönliche Spielzuordnung.</p>
+      {!embedded && (
+        <div className="public-player-picker-heading">
+          <div>
+            <h2>Wer bist du?</h2>
+            <p>Wähle deinen Namen für deine persönliche Spielzuordnung.</p>
+          </div>
+          <span>{players.length} Namen</span>
         </div>
-        <span>{players.length} Namen</span>
-      </div>
+      )}
       <label className="public-player-search" htmlFor="public-player-search">
         <span>Name suchen</span>
         <UiInput

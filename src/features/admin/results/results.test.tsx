@@ -69,6 +69,43 @@ function entry(
 }
 
 describe("useRoundResults", () => {
+  it("atomically replaces a pair, serializes rapid replacements and retries a failed pair", async () => {
+    const first = deferred();
+    const mutate = vi
+      .fn<ResultMutation>()
+      .mockImplementationOnce(() => first.promise)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue();
+    const { result } = renderHook(() =>
+      useRoundResults({
+        round: round("r", [
+          match("match-1", { type: "played", teamA: 6, teamB: 4 }),
+        ]),
+        mutate,
+      }),
+    );
+    act(() => entry(result.current).replace({ teamA: 8, teamB: 2 }));
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(mutate.mock.calls[0][1].body))).toEqual({
+      teamAGames: 8,
+      teamBGames: 2,
+    });
+    act(() => entry(result.current).replace({ teamA: 124, teamB: 12 }));
+    expect(mutate).toHaveBeenCalledTimes(1);
+    await act(async () => first.resolve());
+    await waitFor(() =>
+      expect(entry(result.current).persistence).toBe("failed"),
+    );
+    expect(JSON.parse(String(mutate.mock.calls[1][1].body))).toEqual({
+      teamAGames: 124,
+      teamBGames: 12,
+    });
+    act(() => entry(result.current).replace(entry(result.current).draft));
+    await waitFor(() =>
+      expect(entry(result.current).persistence).toBe("saved"),
+    );
+    expect(mutate).toHaveBeenCalledTimes(3);
+  });
   it.each(["running", "paused", "results"] as const)(
     "opens result entry while the round is %s",
     (state) => {

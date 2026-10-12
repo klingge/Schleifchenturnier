@@ -160,6 +160,61 @@ describe("public event refresh behavior", () => {
     );
   }
 
+  it("keeps the mobile standings reachable before choosing a name and after switching names", async () => {
+    vi.mocked(api).mockResolvedValueOnce(eventData);
+    renderPublicEvent();
+    await screen.findByRole("heading", { name: "Sommerfest" });
+    fireEvent.click(screen.getByRole("button", { name: "Bestenliste" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Bestenliste" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mara" }));
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bestenliste" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Bestenliste" }),
+    ).toBeTruthy();
+  });
+
+  it("lets a first-time visitor find their collection after the tournament has ended and change names", async () => {
+    const round: Round = {
+      ...eventData.currentRound!,
+      state: "completed",
+      matches: eventData.currentRound!.matches.map((m) => ({
+        ...m,
+        team_a_games: 6,
+        team_b_games: 3,
+        result_type: "played",
+      })),
+    };
+    vi.mocked(api).mockResolvedValueOnce({
+      ...eventData,
+      event: { ...eventData.event, finished_at: "2026-10-12T12:00:00Z" },
+      currentRound: round,
+      rounds: [round],
+    });
+    renderPublicEvent();
+    await screen.findByRole("heading", { name: "Turnier beendet" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Eigene Schleifchen ansehen" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Deine Schleifchen finden" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mara" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Deine Schleifchen finden" }),
+    ).toBeNull();
+    expect(screen.getByText("1 gewonnen")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Theo" }));
+    expect(screen.getByText("0 gewonnen")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Turnier beendet" }),
+    ).toBeTruthy();
+  });
+
   it("shows round status once beside the assignment, and moves it back for name selection and final standings", async () => {
     await openAssignment();
     const status = () => document.querySelectorAll(".public-round-status");
@@ -178,7 +233,12 @@ describe("public event refresh behavior", () => {
     ] as const) {
       await refreshWith(nextRound("round", state));
       expect(status()).toHaveLength(1);
-      expect(status()[0].textContent).toBe(`Runde 1 · ${text}`);
+      expect(status()[0].textContent?.startsWith(`Runde 1 · ${text}`)).toBe(
+        true,
+      );
+      expect(status()[0].querySelector('[role="timer"]') !== null).toBe(
+        ["running", "paused"].includes(state),
+      );
       expect(status()[0].closest(".detail")).toBeTruthy();
     }
     fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));

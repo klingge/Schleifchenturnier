@@ -35,6 +35,7 @@ export type RoundResultEntry = Readonly<{
   validation: ResultValidation;
   persistence: ResultPersistence;
   change(team: ScoreTeam, games: number | null): void;
+  replace(score: ScoreDraft): void;
 }>;
 
 export type RoundResults = Readonly<{
@@ -61,6 +62,7 @@ type RoundResultState = {
 };
 
 type RoundResultAction =
+  | { type: "score-replaced"; matchId: string; score: ScoreDraft }
   | { type: "source-changed"; round: Round | null }
   | {
       type: "score-changed";
@@ -128,6 +130,19 @@ function resultReducer(
     return reconcileRound(state, action.round);
   const existing = state.entries[action.matchId];
   if (!existing) return state;
+  if (action.type === "score-replaced")
+    return {
+      ...state,
+      entries: {
+        ...state.entries,
+        [action.matchId]: {
+          ...existing,
+          draft: action.score,
+          failedKey: null,
+          committedInSession: false,
+        },
+      },
+    };
   if (action.type === "score-changed")
     return {
       ...state,
@@ -256,6 +271,8 @@ export function useRoundResults({
         validation: validateScore(entry.draft),
         persistence: entryPersistence(entry),
         change: (team, games) => change(match.id, team, games),
+        replace: (score) =>
+          dispatch({ type: "score-replaced", matchId: match.id, score }),
       });
     }
     return result;

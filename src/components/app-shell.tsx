@@ -41,7 +41,15 @@ export function Shell({
       <a className="skip-link" href="#main-content">
         Zum Inhalt springen
       </a>
-      <header>
+      <header
+        className={
+          eventMenuOwnsLogout
+            ? "shell-event-header"
+            : location.pathname.startsWith("/event/")
+              ? "shell-public-header"
+              : undefined
+        }
+      >
         <a className="brand" href={logout ? "/admin" : "/"}>
           <img
             src={sgaLogo}

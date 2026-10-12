@@ -195,6 +195,14 @@ flowchart LR
 
 Schreibvorgänge werden pro Match serialisiert. Ändert die Turnierleitung einen Spielstand während des Speicherns erneut, bestätigt die Antwort nur den tatsächlich versendeten Snapshot; danach wird der neueste gültige Entwurf gespeichert. Verschiedene Matches dürfen weiterhin parallel speichern. Das interface ist zugleich die Testfläche und wird mit React Testing Library geprüft.
 
+`ScoreSelection.tsx` hält beide Zahlenauswahlen zunächst lokal. Erst ein vollständiges, ungleiches Paar wird mit `replace()` atomar an die Ergebnisführung übergeben. Die Schnellauswahl enthält 0–12; ein anwendungseigenes Ziffernfeld erlaubt weitere nichtnegative ganze Zahlen innerhalb des vorhandenen Zahlentyps. Es gibt keine neue fachliche Obergrenze und kein Texteingabefeld, das die Handytastatur öffnet. Abbrechen schreibt nichts. Laufende Ergebnisse speichern automatisch, frühere Ergebnisse erst nach der bestehenden ausdrücklichen Speicheraktion.
+
+## Platz-Skins und Schleifchen
+
+Migration `0005_court_skins.sql` ergänzt `courts.skin` und `events.last_court_skin`, jeweils mit dem Standard `green` und einem Constraint für `green`, `clay` und `hard`. Dadurch beginnen bestehende Turniere und Plätze mit Grün. Die bestehenden POST-/PATCH-Endpunkte für Plätze akzeptieren optional `skin`. Ohne Angabe erbt ein neuer Platz den zuletzt bestätigten Skin seines Turniers. Änderung und gemerkter Standard werden im selben Batch mit der bisherigen Versionsprüfung geschrieben. Namensänderungen ohne Skin ändern den Standard nicht. Berechtigungen, Konfigurationssperren und Konfliktantworten bleiben erhalten. Beide Event-DTOs liefern die Platzfarbe auch an die öffentliche Darstellung.
+
+`src/domain/ribbons.ts` ordnet jeder Rundennummer eine von zwölf Varianten zu; nach zwölf Runden wiederholt sich die Folge. Neuauslosungen derselben Rundennummer behalten die Variante. Die persönliche Sammlung wird ausschließlich aus bestätigten `played`-Ergebnissen gewonnen; ausstehende Ergebnisse und Gleichstände zählen nicht. Gespeicherte Siege in einer offenen Runde zählen wie in der Bestenliste bereits vor deren Abschluss. Korrekturen verändern die abgeleitete Sammlung beim nächsten bestätigten Abruf. Zusätzliche Datenbankfelder, Endpunkte oder Belohnungsregeln sind hierfür nicht erforderlich.
+
 ## Matchmaking
 
 Die Funktion erhält aktive Spieler, verfügbare Plätze, bisherige Paarungen und einen Seed. Zuerst wird die Kapazität auf volle Vierergruppen begrenzt. Aussetzende werden primär nach der bisher kleinsten Aussetzerzahl ausgewählt; der Seed löst Gleichstände reproduzierbar auf.

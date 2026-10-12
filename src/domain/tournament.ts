@@ -1,4 +1,5 @@
 import type { VisibleRoundState } from "./round-rules";
+import type { CourtSkin } from "./court-skins";
 
 export type Player = {
   id: string;
@@ -16,6 +17,7 @@ export type Court = {
   name: string;
   position: number;
   active: number;
+  skin?: CourtSkin;
 };
 
 export type Match = {
@@ -54,6 +56,7 @@ export type EventRow = {
   planned_round_count: number | null;
   finished_at: string | null;
   revision: number;
+  last_court_skin?: CourtSkin;
 };
 
 export type EventData = {

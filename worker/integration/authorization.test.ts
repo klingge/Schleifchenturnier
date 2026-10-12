@@ -9,6 +9,82 @@ let organizer: Record<string, string>;
 let operator: Record<string, string>;
 let loginCounter = 0;
 
+describe("Platzbeläge", () => {
+  test("defaults legacy courts to green and shares the last confirmed skin across sessions", async () => {
+    expect((await eventData("event-a")).courts[0].skin).toBe("green");
+    const changed = await request("/admin/courts/court-a", "PATCH", {
+      skin: "clay",
+    });
+    expect(changed.status).toBe(200);
+    const secondSession = await signedHeaders({ role: "operator" });
+    const added = await request(
+      "/admin/events/event-a/courts",
+      "POST",
+      { name: "Neuer Platz" },
+      secondSession,
+    );
+    expect(added.status).toBe(201);
+    const result = await added.json<EventData>();
+    expect(result.courts.find((c) => c.name === "Neuer Platz")?.skin).toBe(
+      "clay",
+    );
+    expect(result.event.last_court_skin).toBe("clay");
+    expect((await eventData("event-b")).event.last_court_skin).toBe("green");
+    const publicData = await (
+      await SELF.fetch("https://example.test/api/public/events/public-a")
+    ).json<EventData>();
+    expect(publicData.courts[0].skin).toBe("clay");
+    const hard = await request("/admin/events/event-a/courts", "POST", {
+      name: "Hart",
+      skin: "hard",
+    });
+    expect(hard.status).toBe(201);
+    expect((await eventData("event-a")).event.last_court_skin).toBe("hard");
+  });
+  test("rejects invalid skins and changes while a round or event is locked", async () => {
+    expect(
+      (await request("/admin/courts/court-a", "PATCH", { skin: "purple" }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await request("/admin/events/event-a/courts", "POST", {
+          name: "Falsch",
+          skin: "purple",
+        })
+      ).status,
+    ).toBe(400);
+    await env.DB.prepare(
+      "UPDATE rounds SET state = 'running' WHERE id = 'round-a'",
+    ).run();
+    expect(
+      (await request("/admin/courts/court-a", "PATCH", { skin: "hard" }))
+        .status,
+    ).toBe(409);
+    expect(
+      (
+        await request("/admin/events/event-a/courts", "POST", {
+          name: "Gesperrt",
+          skin: "clay",
+        })
+      ).status,
+    ).toBe(409);
+    expect((await eventData("event-a")).event.last_court_skin).toBe("green");
+    await env.DB.prepare(
+      "UPDATE rounds SET state = 'completed' WHERE id = 'round-a'",
+    ).run();
+    await env.DB.prepare(
+      "UPDATE events SET finished_at = ? WHERE id = 'event-a'",
+    )
+      .bind(timestamp)
+      .run();
+    expect(
+      (await request("/admin/courts/court-a", "PATCH", { skin: "hard" }))
+        .status,
+    ).toBe(409);
+  });
+});
+
 async function signedHeaders(identity: object) {
   const payload = base64Url(
     new TextEncoder().encode(
@@ -507,7 +583,7 @@ test("the key migration preserves existing event data and grants no organizer ac
     await env.MIGRATION_DB.prepare(
       "SELECT * FROM events WHERE id = 'legacy-key-test'",
     ).first(),
-  ).toEqual(before);
+  ).toEqual({ ...before, last_court_skin: "green" });
   expect(
     await env.MIGRATION_DB.prepare(
       "SELECT COUNT(*) AS count FROM organizer_keys",

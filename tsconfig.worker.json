@@ -10,6 +10,7 @@
     "noEmit": true
   },
   "include": [
+    "src/domain/court-skins.ts",
     "worker",
     "worker-configuration.d.ts",
     "src/domain/round-rules.ts",

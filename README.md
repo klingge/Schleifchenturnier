@@ -4,6 +4,8 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 
 > Portfolio-Repository: Der Quellcode ist öffentlich einsehbar, es gibt bewusst keine öffentliche Live-Demo und keine veröffentlichten Zugangsdaten.
 
+![Turnierleitung mit Platzplan und kompakter Ergebnisauswahl](docs/assets/admin-desktop.png)
+
 ![Öffentliche Turnieransicht mit Platzzuweisung und Bestenliste](docs/assets/public-desktop.png)
 
 <p align="center">
@@ -17,6 +19,8 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 - manuelle Rundenaufstellung mit frei gewählten Doppeln, Plätzen und Aussetzenden; veröffentlichte Paarungen sind vor dem Start bearbeitbar
 - deterministisches Matchmaking mit fairer Aussetzerverteilung und Wiederholungsvermeidung
 - responsive Teilnehmeransicht mit persönlicher Platz-, Partner- und Gegnerzuordnung
+- ruhiger Platzplan mit Grün-, Sand- und Hartplatz-Skins sowie einer aus bestätigten Siegen abgeleiteten Schleifchensammlung
+- touchfreundliche Ergebnisauswahl mit großen Zahlenflächen und eigenem Ziffernfeld
 - Worker-API mit validierten Nutzdaten, signierten Sitzungen und CSRF-Schutz
 - serverseitige Trennung von Betreiber- und Organisatorrechten mit Prüfung der Turnierzugehörigkeit
 - relationales D1-Datenmodell mit versionierten SQL-Migrationen und atomaren Schreibvorgängen

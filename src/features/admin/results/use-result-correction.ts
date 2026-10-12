@@ -27,6 +27,7 @@ export type ResultCorrection = Readonly<{
   committed: boolean;
   begin(): void;
   change(team: ScoreTeam, games: number | null): void;
+  replace(score: ScoreDraft): void;
   cancel(): void;
   save(): void;
 }>;
@@ -37,6 +38,7 @@ type CorrectionState = {
 };
 
 type CorrectionAction =
+  | { type: "score-replaced"; score: ScoreDraft }
   | { type: "source-changed"; match: Match }
   | { type: "editing-started" }
   | { type: "editing-cancelled" }
@@ -81,6 +83,16 @@ function correctionReducer(
       entry: {
         ...state.entry,
         draft: state.entry.persisted ?? state.entry.draft,
+        failedKey: null,
+        committedInSession: false,
+      },
+    };
+  if (action.type === "score-replaced")
+    return {
+      ...state,
+      entry: {
+        ...state.entry,
+        draft: action.score,
         failedKey: null,
         committedInSession: false,
       },
@@ -175,6 +187,7 @@ export function useResultCorrection({
     committed: state.entry.committedInSession,
     begin,
     change,
+    replace: (score) => dispatch({ type: "score-replaced", score }),
     cancel,
     save,
   };

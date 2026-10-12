@@ -10,12 +10,17 @@ import {
   Pause,
   PencilSimple,
   Play,
-  Plus,
   TennisBall,
   Timer,
   WarningCircle,
 } from "@phosphor-icons/react";
-import courtPreview from "@/assets/court-preview.png";
+import { CourtSurface } from "@/features/tournament/CourtSurface";
+import { ScoreSelection } from "./ScoreSelection";
+import {
+  courtSkinNames,
+  courtSkins,
+  type CourtSkin,
+} from "@/domain/court-skins";
 
 import {
   Alert as UiAlert,
@@ -69,7 +74,6 @@ import {
   type RoundResultEntry,
 } from "@/features/admin/results";
 
-const scoreValues = [0, 1, 2, 3, 4, 5, 6];
 type EventTab = "dashboard" | "teilnehmer" | "plaetze" | "bestenliste";
 
 export function QR({ url }: { url: string }) {
@@ -129,12 +133,14 @@ export function MatchCard({
   entry,
   reveal = false,
   revealDelay = 0,
+  skin,
 }: {
   m: Match;
   players: Map<string, Player>;
   entry: RoundResultEntry;
   reveal?: boolean;
   revealDelay?: number;
+  skin?: CourtSkin;
 }) {
   const { teamA: a, teamB: b } = entry.draft;
   const result = entry.editable;
@@ -197,20 +203,12 @@ export function MatchCard({
           </span>
         )}
       </header>
-      <div className="match-board court-board-surface">
+      <CourtSurface skin={skin} className="match-board court-board-surface">
         <div className="score-team">
           <div className="team-players">
             {n(m.team_a_player_1_id)}
             {n(m.team_a_player_2_id)}
           </div>
-        </div>
-        <div
-          className="score-versus"
-          aria-label={`Spielstand ${a ?? "-"} zu ${b ?? "-"}`}
-        >
-          <strong>
-            {a ?? "-"}:{b ?? "-"}
-          </strong>
         </div>
         <div className="score-team">
           <div className="team-players">
@@ -218,95 +216,32 @@ export function MatchCard({
             {n(m.team_b_player_2_id)}
           </div>
         </div>
-      </div>
-      {result && (
-        <footer>
-          <ScorePicker
-            label="Team links"
-            value={a}
-            onChange={(games) => entry.change("teamA", games)}
+      </CourtSurface>
+      <footer className="court-result-footer">
+        {result ? (
+          <ScoreSelection
+            court={courtName(m)}
+            teamA={[m.team_a_player_1_id, m.team_a_player_2_id]
+              .map((id) => players.get(id)?.display_name)
+              .join(" & ")}
+            teamB={[m.team_b_player_1_id, m.team_b_player_2_id]
+              .map((id) => players.get(id)?.display_name)
+              .join(" & ")}
+            value={entry.draft}
+            onChange={entry.replace}
           />
-          <b className="score-divider">:</b>
-          <ScorePicker
-            label="Team rechts"
-            value={b}
-            onChange={(games) => entry.change("teamB", games)}
-          />
-        </footer>
-      )}
+        ) : (
+          <strong className="court-read-score">
+            {a ?? "–"} : {b ?? "–"}
+          </strong>
+        )}
+        {failed && (
+          <UiButton variant="ghost" onClick={() => entry.replace(entry.draft)}>
+            Erneut speichern
+          </UiButton>
+        )}
+      </footer>
     </article>
-  );
-}
-
-function ScorePicker({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-}) {
-  const [customOpen, setCustomOpen] = useState((value ?? 0) > 6);
-  useEffect(() => {
-    if ((value ?? 0) > 6) setCustomOpen(true);
-  }, [value]);
-  return (
-    <div
-      className={cn(
-        "score-entry",
-        label.includes("links") && "is-left",
-        label.includes("rechts") && "is-right",
-      )}
-      role="group"
-      aria-label={label}
-    >
-      <div className="score-picker">
-        {scoreValues.map((score) => (
-          <button
-            key={score}
-            type="button"
-            className={
-              value === score ? "score-number selected" : "score-number"
-            }
-            aria-pressed={value === score}
-            onClick={() => onChange(score)}
-          >
-            {score}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={
-            (value ?? 0) > 6 ? "score-number selected" : "score-number"
-          }
-          aria-label={`${label}: mehr als 6 eintragen`}
-          aria-expanded={customOpen}
-          onClick={() => setCustomOpen((open) => !open)}
-        >
-          <Plus weight="bold" />
-        </button>
-      </div>
-      {customOpen && (
-        <UiInput
-          type="number"
-          min="7"
-          inputMode="numeric"
-          placeholder="7+"
-          value={value !== null && value > 6 ? String(value) : ""}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (!next) {
-              onChange(null);
-              return;
-            }
-            const parsed = Number(next);
-            if (!Number.isFinite(parsed)) return;
-            onChange(Math.max(7, Math.floor(parsed)));
-          }}
-        />
-      )}
-    </div>
   );
 }
 
@@ -398,15 +333,17 @@ export function ScoreCorrection({
       </div>
       {editing && (
         <footer>
-          <ScorePicker
-            label="Team links"
-            value={a}
-            onChange={(games) => correction.change("teamA", games)}
-          />
-          <ScorePicker
-            label="Team rechts"
-            value={b}
-            onChange={(games) => correction.change("teamB", games)}
+          <ScoreSelection
+            court={courtName(match)}
+            teamA={[match.team_a_player_1_id, match.team_a_player_2_id]
+              .map((id) => players.get(id)?.display_name)
+              .join(" & ")}
+            teamB={[match.team_b_player_1_id, match.team_b_player_2_id]
+              .map((id) => players.get(id)?.display_name)
+              .join(" & ")}
+            value={correction.draft}
+            onChange={correction.replace}
+            disabled={saving}
           />
           <div className="correction-editor-actions">
             <UiButton disabled={!canSave || saving} onClick={correction.save}>
@@ -714,17 +651,8 @@ export function InitialSetupGuide({
   );
 }
 
-function CourtPreview() {
-  return (
-    <img
-      className="court-preview-image"
-      src={courtPreview}
-      alt=""
-      width="384"
-      height="512"
-      aria-hidden="true"
-    />
-  );
+function CourtPreview({ skin }: { skin?: CourtSkin }) {
+  return <CourtSurface skin={skin} className="court-preview" />;
 }
 
 export function CourtManager({
@@ -745,6 +673,7 @@ export function CourtManager({
   onSetupContinue?: () => void;
 }) {
   const [courtAdding, setCourtAdding] = useState(false);
+  const [savingSkin, setSavingSkin] = useState<string | null>(null);
   const courtNameRef = useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState("");
   const [editingName, setEditingName] = useState("");
@@ -847,7 +776,7 @@ export function CourtManager({
                     setEditingName(court.name);
                   }}
                 >
-                  <CourtPreview />
+                  <CourtPreview skin={court.skin} />
                   <span className="court-card-label">
                     <strong>{court.name}</strong>
                   </span>
@@ -855,11 +784,47 @@ export function CourtManager({
                 </button>
               ) : (
                 <div className="court-open">
-                  <CourtPreview />
+                  <CourtPreview skin={court.skin} />
                   <span className="court-card-label">
                     <strong>{court.name}</strong>
                   </span>
                 </div>
+              )}
+              <div
+                className="court-skins"
+                role="group"
+                aria-label={`Belag für ${court.name}`}
+                aria-busy={savingSkin === court.id}
+              >
+                {courtSkins.map((skin) => (
+                  <UiButton
+                    key={skin}
+                    size="sm"
+                    variant={
+                      (court.skin ?? "green") === skin ? "secondary" : "ghost"
+                    }
+                    aria-pressed={(court.skin ?? "green") === skin}
+                    disabled={!editable || savingSkin !== null}
+                    onClick={async () => {
+                      setSavingSkin(court.id);
+                      try {
+                        await mutate(`/admin/courts/${court.id}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ skin }),
+                        });
+                      } catch {
+                        // The shared mutation handler shows the save error.
+                      } finally {
+                        setSavingSkin(null);
+                      }
+                    }}
+                  >
+                    {courtSkinNames[skin]}
+                  </UiButton>
+                ))}
+              </div>
+              {savingSkin === court.id && (
+                <small role="status">Belag wird gespeichert…</small>
               )}
               {editable ? (
                 <UiButton

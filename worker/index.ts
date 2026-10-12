@@ -53,7 +53,11 @@ const eventInput = z.object({
   plannedRoundCount: plannedRoundCount.default(null),
 });
 const playerInput = z.object({ name: z.string().trim().min(1).max(40) });
-const courtInput = z.object({ name: z.string().trim().min(1).max(40) });
+const courtSkinInput = z.enum(["green", "clay", "hard"]);
+const courtInput = z.object({
+  name: z.string().trim().min(1).max(40),
+  skin: courtSkinInput.optional(),
+});
 const durationMinutes = z.coerce.number().int().min(1).max(240);
 const generateInput = z.object({
   durationMinutes: durationMinutes.optional(),
@@ -399,13 +403,21 @@ admin.post("/events/:id/courts", async (c) => {
   if (duplicate)
     return c.json({ error: "Dieser Platzname ist bereits vergeben." }, 409);
   const timestamp = now();
+  const skin =
+    input.data.skin ??
+    (
+      await c.env.DB.prepare("SELECT last_court_skin FROM events WHERE id = ?")
+        .bind(eventId)
+        .first<{ last_court_skin: string }>()
+    )?.last_court_skin ??
+    "green";
   await mutateEvent(
     c.env.DB,
     configuration.event.id,
     configuration.event.revision,
     [
       c.env.DB.prepare(
-        "INSERT INTO courts (id, event_id, name, position, active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
+        "INSERT INTO courts (id, event_id, name, position, active, created_at, updated_at, skin) VALUES (?, ?, ?, ?, 1, ?, ?, ?)",
       ).bind(
         id(),
         eventId,
@@ -413,7 +425,11 @@ admin.post("/events/:id/courts", async (c) => {
         existing.length + 1,
         timestamp,
         timestamp,
+        skin,
       ),
+      c.env.DB.prepare(
+        "UPDATE events SET last_court_skin = ? WHERE id = ?",
+      ).bind(skin, eventId),
     ],
   );
   return c.json(await loadEvent(c.env.DB, eventId), 201);
@@ -424,8 +440,14 @@ admin.patch("/courts/:id", async (c) => {
     .object({
       name: z.string().trim().min(1).max(40).optional(),
       active: z.boolean().optional(),
+      skin: courtSkinInput.optional(),
     })
-    .refine((value) => value.name !== undefined || value.active !== undefined)
+    .refine(
+      (value) =>
+        value.name !== undefined ||
+        value.active !== undefined ||
+        value.skin !== undefined,
+    )
     .safeParse(await c.req.json().catch(() => ({})));
   if (!input.success)
     return c.json({ error: "Platzdaten sind ungültig." }, 400);
@@ -455,13 +477,21 @@ admin.patch("/courts/:id", async (c) => {
     configuration.event.revision,
     [
       c.env.DB.prepare(
-        "UPDATE courts SET name = COALESCE(?, name), active = COALESCE(?, active), updated_at = ? WHERE id = ?",
+        "UPDATE courts SET name = COALESCE(?, name), active = COALESCE(?, active), updated_at = ?, skin = COALESCE(?, skin) WHERE id = ?",
       ).bind(
         input.data.name ?? null,
         input.data.active === undefined ? null : Number(input.data.active),
         now(),
+        input.data.skin ?? null,
         court.id,
       ),
+      ...(input.data.skin
+        ? [
+            c.env.DB.prepare(
+              "UPDATE events SET last_court_skin = ? WHERE id = ?",
+            ).bind(input.data.skin, court.event_id),
+          ]
+        : []),
     ],
   );
   return c.json(await loadEvent(c.env.DB, court.event_id));

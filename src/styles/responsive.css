@@ -55,11 +55,6 @@
   overflow-y: auto;
 }
 
-.public-selected-player > button {
-  min-width: 44px;
-  min-height: 44px;
-}
-
 [data-slot="dialog-content"] [data-slot="button"],
 [data-slot="alert-dialog-content"] [data-slot="button"] {
   min-width: 44px;
@@ -71,16 +66,6 @@
 }
 
 @media (max-width: 700px) {
-  .dashboard-matches {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dashboard-matches .player-name {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
   .player-status-button {
     min-width: 88px;
     min-height: 44px;
