@@ -28,7 +28,7 @@ import {
   writePublicPlayerSelection,
 } from "@/public-player-selection";
 
-import { CourtSurface } from "@/features/tournament/CourtSurface";
+import { PublicCourt } from "./PublicCourt";
 import { PublicRoundClock } from "./PublicRoundClock";
 import { RibbonCollection, RoundRibbon } from "@/features/tournament/Ribbons";
 import {
@@ -237,10 +237,6 @@ export function PublicEvent() {
         <b>
           <Timer />
         </b>
-        <p className="public-playerline">
-          <i>{selectedPlayer.emoji}</i>
-          <strong>{selectedPlayer.display_name}</strong>
-        </p>
         <h2>Noch keine Paarung</h2>
         <p>Die Turnierleitung bereitet die nächste Runde vor.</p>
       </div>
@@ -257,10 +253,6 @@ export function PublicEvent() {
         <b>
           <Coffee />
         </b>
-        <p className="public-playerline">
-          <i>{selectedPlayer.emoji}</i>
-          <strong>{selectedPlayer.display_name}</strong>
-        </p>
         <h2>Du setzt diese Runde aus</h2>
         <p>Kurz durchatmen. Bei der nächsten Runde wieder reinschauen.</p>
       </div>
@@ -292,44 +284,13 @@ export function PublicEvent() {
             </div>
           </div>
         </header>
-        <CourtSurface
-          portrait
+        <PublicCourt
+          court={courtName(match)}
           skin={data.courts.find((c) => c.id === match.court_id)?.skin}
-          className="public-court-board"
-          label={`${courtName(match)}: ${p(selected).display_name} und ${partner.display_name} gegen ${opps[0].display_name} und ${opps[1].display_name}`}
-        >
-          <section
-            className="public-court-team public-court-team-opponents"
-            aria-label="Gegner"
-          >
-            <small className="public-team-caption">Gegner</small>
-            <div className="public-court-players">
-              {opps.map((opponent) => (
-                <div className="public-court-player" key={opponent.id}>
-                  <i>{opponent.emoji}</i>
-                  <strong>{opponent.display_name}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-          <section
-            className="public-court-team public-court-team-own"
-            aria-label="Dein Team"
-          >
-            <div className="public-court-players">
-              <div className="public-court-player is-partner">
-                <i>{partner.emoji}</i>
-                <strong>{partner.display_name}</strong>
-                <small>Partner</small>
-              </div>
-              <div className="public-court-player is-you">
-                <i>{p(selected).emoji}</i>
-                <strong>{p(selected).display_name}</strong>
-                <small>Du</small>
-              </div>
-            </div>
-          </section>
-        </CourtSurface>
+          own={p(selected)}
+          partner={partner}
+          opponents={opps}
+        />
       </article>
     );
   }
@@ -343,15 +304,17 @@ export function PublicEvent() {
   const selectionPanel = chooserOpen || !selectedPlayer;
   const personalStatus = !selectionPanel && !data.event.finished_at;
   const roundStatus = (
-    <p
+    <div
       className="public-round-status"
       key={`${currentRound?.id ?? "lobby"}:${currentRound?.state ?? "preparing"}`}
     >
-      {currentRound &&
-        `Runde ${currentRound.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""} · `}
-      {publicStatus}
+      <span>
+        {currentRound &&
+          `Runde ${currentRound.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""} · `}
+        {publicStatus}
+      </span>
       {currentRound && <PublicRoundClock round={currentRound} />}
-    </p>
+    </div>
   );
   const detailPanel = (
     <section className="panel detail" ref={detailRef} aria-live="polite">
@@ -372,13 +335,16 @@ export function PublicEvent() {
               type="button"
               variant="ghost"
               size="sm"
+              aria-label="Name wechseln"
               onClick={() => setChooserOpen(true)}
             >
-              Name wechseln
+              Ändern
             </UiButton>
           </div>
-          {roundStatus}
-          <RoundRibbon round={currentRound} />
+          <div className="public-round-band">
+            {roundStatus}
+            <RoundRibbon round={currentRound} />
+          </div>
           <div className="public-detail-transition">{detail}</div>
           <RibbonCollection
             rounds={data.rounds}
@@ -414,40 +380,9 @@ export function PublicEvent() {
         <div className="public-page-bar">
           <div className="public-page-heading">
             <h1>{data.event.name}</h1>
-            {!personalStatus && roundStatus}
-          </div>
-          <div className="public-refresh-dock">
-            <span
-              className={cn(
-                "public-refresh-status",
-                connectionError && "is-interrupted",
-              )}
-              role="status"
-            >
-              <i aria-hidden="true" />
-              {connectionError
-                ? `Aktualisierung unterbrochen${lastUpdatedLabel ? ` · Stand ${lastUpdatedLabel}` : ""}`
-                : "Auto-Update aktiv"}
-            </span>
-            <UiButton
-              className={cn("public-refresh", refreshing && "is-refreshing")}
-              variant="secondary"
-              disabled={refreshing}
-              aria-busy={refreshing}
-              aria-label={refreshing ? "Aktualisierung läuft" : "Aktualisieren"}
-              onClick={() => void refresh()}
-            >
-              <ArrowClockwise
-                className="public-refresh-icon"
-                aria-hidden="true"
-              />
-              <span className="public-refresh-label-desktop">
-                {refreshing ? "Aktualisiere…" : "Aktualisieren"}
-              </span>
-              <span className="public-refresh-label-mobile">
-                {refreshing ? "Aktualisiere…" : "Aktualisieren"}
-              </span>
-            </UiButton>
+            {!personalStatus && (
+              <div className="public-round-band">{roundStatus}</div>
+            )}
           </div>
         </div>
         {data.event.finished_at ? (
@@ -526,6 +461,34 @@ export function PublicEvent() {
             </section>
           </div>
         )}
+        <div className="public-refresh-dock">
+          <span
+            className={cn(
+              "public-refresh-status",
+              connectionError && "is-interrupted",
+            )}
+            role="status"
+          >
+            <i aria-hidden="true" />
+            {connectionError
+              ? `Aktualisierung unterbrochen${lastUpdatedLabel ? ` · Stand ${lastUpdatedLabel}` : ""}`
+              : "Automatisch aktuell"}
+          </span>
+          <UiButton
+            className={cn("public-refresh", refreshing && "is-refreshing")}
+            variant="secondary"
+            disabled={refreshing}
+            aria-busy={refreshing}
+            aria-label={refreshing ? "Aktualisierung läuft" : "Aktualisieren"}
+            onClick={() => void refresh()}
+          >
+            <ArrowClockwise
+              className="public-refresh-icon"
+              aria-hidden="true"
+            />
+            {refreshing ? "Aktualisiere…" : "Aktualisieren"}
+          </UiButton>
+        </div>
       </div>
     </Shell>
   );

@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/nunito-sans";
+@import "@fontsource-variable/outfit";
 @import "./styles/base.css";
 @import "./styles/admin.css";
 @import "./styles/public.css";
