@@ -133,7 +133,8 @@ export function Dashboard() {
                     </small>
                     <small>
                       <TennisBall aria-hidden="true" />
-                      {x.court_count ?? 0} Plätze
+                      {x.court_count ?? 0}{" "}
+                      {x.court_count === 1 ? "Platz" : "Plätze"}
                     </small>
                     <small>
                       <Timer aria-hidden="true" />

@@ -14,6 +14,25 @@ import { CourtManager } from "./TournamentComponents";
 afterEach(cleanup);
 
 describe("Platznamen eingeben", () => {
+  it("explains the name limit when reached and resets the hint after adding", async () => {
+    render(
+      <CourtManager
+        eventId="event"
+        courts={[]}
+        mutate={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Platzname" });
+    const limit = document.getElementById(
+      input.getAttribute("aria-describedby")!,
+    )!;
+    expect(limit.textContent).toBe("Höchstens 40 Zeichen.");
+    fireEvent.change(input, { target: { value: "A".repeat(40) } });
+    expect(limit.textContent).toContain("Zeichenlimit erreicht");
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    await waitFor(() => expect((input as HTMLInputElement).value).toBe(""));
+    expect(limit.textContent).toBe("Höchstens 40 Zeichen.");
+  });
   it("keeps the confirmed skin until saving succeeds and disables further choices while saving", async () => {
     let rejectSave!: (error: Error) => void;
     const mutate = vi.fn().mockImplementation(

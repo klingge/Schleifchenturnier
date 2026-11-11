@@ -213,44 +213,15 @@
 }
 
 /* --------------------------------------------------------------------------
-   Durchblick-style club system
-   The rules below are the final visual layer. They deliberately leave the
-   application structure and all interaction contracts untouched.
+   Shared club surfaces and interaction states.
    -------------------------------------------------------------------------- */
 
 :root {
-  --bg: oklch(97% 0.012 250);
-  --surface: oklch(99% 0.004 250);
-  --surface-raised: oklch(99% 0.004 250);
-  --surface-blue: oklch(93% 0.04 250);
-  --surface-blue-strong: oklch(88% 0.065 250);
-  --ink: oklch(20% 0.04 255);
-  --muted: oklch(43% 0.04 250);
-  --quiet: oklch(58% 0.035 250);
-  --line: oklch(88% 0.025 250);
-  --line-strong: oklch(68% 0.08 250);
-  --primary: oklch(42% 0.15 255);
-  --primary-strong: oklch(30% 0.12 255);
-  --primary-soft: oklch(93% 0.04 250);
-  --shadow-soft: 0 16px 40px oklch(30% 0.08 255 / 0.08);
-  --shadow-popover: 0 18px 48px oklch(25% 0.08 255 / 0.16);
+  --shadow-soft: 0 16px 40px rgb(18 61 53 / 8%);
+  --shadow-popover: 0 18px 48px rgb(18 61 53 / 16%);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-control: 180ms;
   --motion-state: 240ms;
-  --background: var(--surface-raised);
-  --foreground: var(--ink);
-  --card: var(--surface-raised);
-  --card-foreground: var(--ink);
-  --popover: var(--surface-raised);
-  --popover-foreground: var(--ink);
-  --secondary: var(--primary-soft);
-  --secondary-foreground: var(--primary-strong);
-  --accent: var(--primary-soft);
-  --accent-foreground: var(--primary-strong);
-  --muted-foreground: var(--muted);
-  --border: var(--line);
-  --input: var(--line);
-  --ring: var(--primary);
 }
 
 html {
@@ -263,19 +234,13 @@ body {
   min-width: 0;
   overflow-x: clip;
   color: var(--ink);
-  background:
-    radial-gradient(
-      circle at 8% 0%,
-      oklch(93% 0.04 250 / 0.74),
-      transparent 31rem
-    ),
-    var(--bg);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--surface-blue-strong);
+  background: var(--surface-tint-strong);
   color: var(--primary-strong);
 }
 
@@ -288,7 +253,7 @@ input,
 }
 
 :focus-visible {
-  outline-color: var(--primary);
+  outline-color: var(--ring);
 }
 
 #root > header {
@@ -302,7 +267,7 @@ input,
   padding-inline: max(var(--space-5), calc((100vw - 1420px) / 2));
   border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 15%);
   background: color-mix(in oklch, var(--surface-raised), transparent 7%);
-  box-shadow: 0 8px 24px oklch(30% 0.08 255 / 0.04);
+  box-shadow: 0 8px 24px rgb(18 61 53 / 4%);
   backdrop-filter: blur(16px) saturate(120%);
 }
 
@@ -316,7 +281,7 @@ input,
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-raised);
-  box-shadow: 0 5px 14px oklch(30% 0.08 255 / 0.08);
+  box-shadow: 0 5px 14px rgb(18 61 53 / 8%);
 }
 
 .brand strong {
@@ -375,11 +340,11 @@ h3,
   border-color: var(--line);
   border-radius: 16px;
   background: var(--surface-raised);
-  box-shadow: 0 1px 0 oklch(30% 0.06 255 / 0.03);
+  box-shadow: 0 1px 0 rgb(18 61 53 / 3%);
 }
 
 [data-slot="dialog-overlay"] {
-  background: oklch(20% 0.04 255 / 0.2);
+  background: rgb(18 61 53 / 20%);
   backdrop-filter: blur(4px);
 }
 
@@ -443,19 +408,13 @@ main:has(.login) {
   display: grid;
   align-content: center;
   padding: clamp(32px, 6vw, 72px);
-  background:
-    radial-gradient(
-      circle at 80% 14%,
-      oklch(62% 0.14 250 / 0.34),
-      transparent 17rem
-    ),
-    linear-gradient(145deg, var(--primary), var(--primary-strong));
+  background: var(--primary-strong);
 }
 
 .login > section [data-slot="badge"] {
   width: fit-content;
-  border-color: oklch(99% 0.004 250 / 0.28);
-  background: oklch(99% 0.004 250 / 0.14);
+  border-color: rgb(255 253 247 / 28%);
+  background: rgb(255 253 247 / 14%);
   color: var(--surface-raised);
 }
 
@@ -470,12 +429,12 @@ main:has(.login) {
 .login section > p,
 .login-note {
   max-width: 40ch;
-  color: oklch(93% 0.028 250);
+  color: #e7eadc;
 }
 
 .login-note {
   padding-top: var(--space-5);
-  border-top: 1px solid oklch(99% 0.004 250 / 0.2);
+  border-top: 1px solid rgb(255 253 247 / 20%);
   font-size: 0.9rem;
 }
 
@@ -575,7 +534,7 @@ main:has(.login) {
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   background: var(--surface-raised);
-  box-shadow: 0 10px 26px oklch(30% 0.08 255 / 0.08);
+  box-shadow: 0 10px 26px rgb(18 61 53 / 8%);
   transition:
     transform var(--motion-state) var(--ease-out-expo),
     border-color var(--motion-control) var(--ease-out-expo),
@@ -585,7 +544,7 @@ main:has(.login) {
 .match:hover {
   transform: translateY(-2px);
   border-color: var(--primary);
-  box-shadow: 0 16px 34px oklch(30% 0.1 255 / 0.12);
+  box-shadow: 0 16px 34px rgb(18 61 53 / 12%);
 }
 
 .court-label {
@@ -639,7 +598,7 @@ main:has(.login) {
 
 .ranking > li > :is(button, .ranking-row).selected {
   border-color: var(--primary);
-  background: var(--surface-blue);
+  background: var(--surface-tint);
 }
 
 .ranking-stats {

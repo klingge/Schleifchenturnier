@@ -9,6 +9,7 @@ export type Player = {
   wins: number;
   gameDifference: number;
   sitOuts: number;
+  playedMatches: number;
   rank: number;
 };
 

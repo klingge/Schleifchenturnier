@@ -69,6 +69,67 @@ async function manual(data: EventData, matches = [match(data)]) {
 }
 
 describe("manuelle Runden mit D1", () => {
+  test("counts only complete played results, including a running round, without counting corrections twice", async () => {
+    const initial = await fixture();
+    const published = (await (await manual(initial)).json()) as EventData;
+    const round = published.currentRound!;
+    const matchId = round.matches[0].id;
+    const counts = (event: EventData) =>
+      initial.players.map(
+        (player) =>
+          event.leaderboard.find((entry) => entry.id === player.id)!
+            .playedMatches,
+      );
+    expect(counts(published)).toEqual([0, 0, 0, 0, 0, 0]);
+    await ok(`/rounds/${round.id}/action`, { action: "start" });
+    await ok(
+      `/matches/${matchId}/result`,
+      { teamAGames: 6, teamBGames: 4 },
+      "PUT",
+    );
+    const running = await data(initial.event.id);
+    expect(running.currentRound?.state).toBe("running");
+    expect(counts(running)).toEqual([1, 1, 1, 1, 0, 0]);
+    expect(running.players.map((player) => player.playedMatches)).toEqual([
+      1, 1, 1, 1, 0, 0,
+    ]);
+    expect(running.leaderboard.map((player) => player.rank)).toEqual([
+      1, 1, 3, 3, 5, 5,
+    ]);
+    const publicResponse = await SELF.fetch(
+      `https://example.test/api/public/events/${initial.event.public_slug}`,
+    );
+    expect(publicResponse.status).toBe(200);
+    expect(counts(await publicResponse.json<EventData>())).toEqual([
+      1, 1, 1, 1, 0, 0,
+    ]);
+    await ok(`/rounds/${round.id}/complete`, {});
+    await ok(
+      `/matches/${matchId}/result`,
+      { teamAGames: 3, teamBGames: 6 },
+      "PUT",
+    );
+    const corrected = await data(initial.event.id);
+    expect(counts(corrected)).toEqual([1, 1, 1, 1, 0, 0]);
+    expect(
+      corrected.leaderboard.find(
+        (player) => player.id === initial.players[2].id,
+      )?.wins,
+    ).toBe(1);
+
+    // Defensive loading of incomplete legacy data must not manufacture a game.
+    await env.DB.prepare("UPDATE matches SET team_a_games = NULL WHERE id = ?")
+      .bind(matchId)
+      .run();
+    expect(counts(await data(initial.event.id))).toEqual([0, 0, 0, 0, 0, 0]);
+    await env.DB.prepare(
+      "UPDATE matches SET team_a_games = 3, result_type = 'missing' WHERE id = ?",
+    )
+      .bind(matchId)
+      .run();
+    expect(counts(await data(initial.event.id))).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
   test("publishes chosen partners, court snapshot and actual sitting out players", async () => {
     const initial = await fixture();
     const response = (await (await manual(initial)).json()) as EventData;

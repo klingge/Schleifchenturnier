@@ -27,7 +27,6 @@ import {
   AlertDescription as UiAlertDescription,
   AlertTitle as UiAlertTitle,
 } from "@/components/ui/alert";
-import { Badge as UiBadge } from "@/components/ui/badge";
 import { Button as UiButton } from "@/components/ui/button";
 import {
   Card as UiCard,
@@ -52,6 +51,7 @@ import {
   Field as UiField,
   FieldLabel as UiFieldLabel,
 } from "@/components/ui/field";
+import { TextLengthHint } from "@/components/input-hints";
 import { Input as UiInput } from "@/components/ui/input";
 
 import { Skeleton as UiSkeleton } from "@/components/ui/skeleton";
@@ -155,7 +155,7 @@ export function MatchCard({
       : saving
         ? "Speichert…"
         : canSave
-          ? "Speichert automatisch"
+          ? "Noch nicht gespeichert"
           : "Offen";
   const n = (id: string) => (
     <span className="player-pill">
@@ -229,18 +229,13 @@ export function MatchCard({
               .map((id) => players.get(id)?.display_name)
               .join(" & ")}
             value={entry.draft}
-            onChange={entry.replace}
+            onSave={entry.save}
             fullCardTrigger={!canSave}
           />
         ) : (
           <strong className="court-read-score">
             {a ?? "–"} : {b ?? "–"}
           </strong>
-        )}
-        {failed && (
-          <UiButton variant="ghost" onClick={() => entry.replace(entry.draft)}>
-            Erneut speichern
-          </UiButton>
         )}
       </footer>
     </article>
@@ -261,16 +256,10 @@ export function ScoreCorrection({
   mutate: ResultMutation;
 }) {
   const correction = useResultCorrection({ match, mutate });
-  const savedKey =
-    match.team_a_games !== null && match.team_b_games !== null
-      ? match.team_a_games + ":" + match.team_b_games
-      : "";
-  const { teamA: a, teamB: b } = correction.draft;
-  const editing = correction.editing;
-  const saving = correction.persistence === "saving";
-  const failed = correction.persistence === "failed";
-  const canSave =
-    correction.validation === "valid" && correction.persistence !== "saved";
+  const { teamA: a, teamB: b } =
+    correction.persistence === "saved"
+      ? correction.draft
+      : { teamA: match.team_a_games, teamB: match.team_b_games };
   const playerPill = (id: string) => {
     const player = players.get(id);
     return (
@@ -290,35 +279,27 @@ export function ScoreCorrection({
             {courtName(match)}
           </strong>
           <small>
-            {match.result_type === "missing"
-              ? "Als fehlend gewertet"
-              : "Gespeichertes Ergebnis"}
+            {correction.persistence === "failed"
+              ? "Änderung nicht bestätigt"
+              : correction.persistence === "saving"
+                ? "Ergebnis wird gespeichert…"
+                : match.result_type === "missing"
+                  ? "Als fehlend gewertet"
+                  : "Gespeichertes Ergebnis"}
           </small>
         </div>
-        <div className="correction-match-actions">
-          <UiBadge
-            variant={
-              match.result_type === "missing" ? "destructive" : "secondary"
-            }
-          >
-            {correction.committed
-              ? "Aktualisiert"
-              : match.result_type === "missing"
-                ? "0:0"
-                : savedKey}
-          </UiBadge>
-          {!editing && (
-            <UiButton
-              type="button"
-              size="icon-lg"
-              variant="ghost"
-              aria-label={`Ergebnis aus Runde ${round.round_number} bearbeiten`}
-              onClick={correction.begin}
-            >
-              <PencilSimple />
-            </UiButton>
-          )}
-        </div>
+        <ScoreSelection
+          court={courtName(match)}
+          teamA={[match.team_a_player_1_id, match.team_a_player_2_id]
+            .map((id) => players.get(id)?.display_name)
+            .join(" & ")}
+          teamB={[match.team_b_player_1_id, match.team_b_player_2_id]
+            .map((id) => players.get(id)?.display_name)
+            .join(" & ")}
+          value={correction.draft}
+          onSave={correction.save}
+          triggerLabel={`Ergebnis aus Runde ${round.round_number} bearbeiten`}
+        />
       </header>
       <div className="correction-teams">
         <div>
@@ -333,45 +314,7 @@ export function ScoreCorrection({
           {playerPill(match.team_b_player_2_id)}
         </div>
       </div>
-      {editing && (
-        <footer>
-          <ScoreSelection
-            court={courtName(match)}
-            teamA={[match.team_a_player_1_id, match.team_a_player_2_id]
-              .map((id) => players.get(id)?.display_name)
-              .join(" & ")}
-            teamB={[match.team_b_player_1_id, match.team_b_player_2_id]
-              .map((id) => players.get(id)?.display_name)
-              .join(" & ")}
-            value={correction.draft}
-            onChange={correction.replace}
-            disabled={saving}
-          />
-          <div className="correction-editor-actions">
-            <UiButton disabled={!canSave || saving} onClick={correction.save}>
-              <Check data-icon="inline-start" />
-              {saving ? "Speichert\u2026" : "Speichern"}
-            </UiButton>
-            <UiButton
-              type="button"
-              variant="ghost"
-              disabled={saving}
-              onClick={correction.cancel}
-            >
-              Abbrechen
-            </UiButton>
-          </div>
-          <small className={failed ? "save-state failed" : "save-state"}>
-            {failed
-              ? "Speichern fehlgeschlagen. Bitte erneut versuchen."
-              : canSave
-                ? "Bereit zum Speichern"
-                : a === b && a !== null
-                  ? "Kein Unentschieden möglich"
-                  : "Spielstand wählen"}
-          </small>
-        </footer>
-      )}
+      {correction.committed && <p role="status">Ergebnis aktualisiert.</p>}
     </article>
   );
 }
@@ -432,6 +375,7 @@ export function PlayerEditorHeader({
               </UiFieldLabel>
               <UiInput
                 id="player-display-name"
+                aria-describedby="player-display-name-limit"
                 value={name}
                 minLength={1}
                 maxLength={40}
@@ -442,6 +386,10 @@ export function PlayerEditorHeader({
                   setName(event.target.value);
                   setError("");
                 }}
+              />
+              <TextLengthHint
+                id="player-display-name-limit"
+                length={name.length}
               />
             </UiField>
             <div className="player-name-actions">
@@ -674,6 +622,7 @@ export function CourtManager({
   setupReady?: boolean;
   onSetupContinue?: () => void;
 }) {
+  const [courtNameLength, setCourtNameLength] = useState(0);
   const [courtAdding, setCourtAdding] = useState(false);
   const [savingSkin, setSavingSkin] = useState<string | null>(null);
   const courtNameRef = useRef<HTMLInputElement>(null);
@@ -703,6 +652,7 @@ export function CourtManager({
         body: JSON.stringify({ name: new FormData(form).get("name") }),
       });
       form.reset();
+      setCourtNameLength(0);
     } catch {
       // Die Fehlermeldung zeigt mutate an; der eingegebene Name bleibt stehen.
     } finally {
@@ -729,12 +679,18 @@ export function CourtManager({
                 <UiInput
                   ref={courtNameRef}
                   id="court-name"
+                  aria-describedby="court-name-limit"
+                  onChange={(e) => setCourtNameLength(e.target.value.length)}
                   name="name"
                   placeholder="z. B. Halle 1"
                   maxLength={40}
                   disabled={courtAdding || atCourtLimit}
                   aria-busy={courtAdding}
                   required
+                />
+                <TextLengthHint
+                  id="court-name-limit"
+                  length={courtNameLength}
                 />
               </UiField>
               <div className="court-add-actions">
@@ -898,11 +854,16 @@ export function CourtManager({
                   </UiFieldLabel>
                   <UiInput
                     id="court-edit-name"
+                    aria-describedby="court-edit-name-limit"
                     value={editingName}
                     maxLength={40}
                     onChange={(event) => setEditingName(event.target.value)}
                     autoFocus
                     required
+                  />
+                  <TextLengthHint
+                    id="court-edit-name-limit"
+                    length={editingName.length}
                   />
                 </UiField>
               </UiDialogBody>

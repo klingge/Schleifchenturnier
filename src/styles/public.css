@@ -10,7 +10,7 @@ body:has(.shell-public-header) {
   --primary: #20594b;
   --primary-strong: #163d35;
   --primary-soft: #e7ecdf;
-  --muted: #68716a;
+  --muted: #59665e;
 }
 #root > .shell-public-header {
   background: #f7f3ea;
@@ -57,6 +57,7 @@ body:has(.public-screen) main {
   min-width: 0;
 }
 .public-page-heading h1 {
+  max-width: none;
   margin: 0;
   font-size: 1.75rem;
   font-weight: 800;
@@ -111,7 +112,7 @@ body:has(.public-screen) main {
 }
 .public-refresh-status {
   font-size: 0.875rem;
-  color: #68716a;
+  color: #59665e;
 }
 .public-refresh-status.is-interrupted {
   color: #aa3a24;
@@ -178,17 +179,17 @@ body:has(.public-screen) main {
   border-radius: 10px;
 }
 .public-court-card {
-  padding: 12px;
-  background: #fffdf7;
-  border: 1px solid #e0dfd1;
-  border-radius: 20px;
-  overflow: hidden;
+  padding: 24px 16px 16px;
+  background: #fffaf0;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px #284b3610;
 }
 .public-assignment-summary {
   height: auto;
   max-width: none;
-  padding: 0;
-  margin-bottom: 12px;
+  padding: 0 8px;
+  margin-bottom: 20px;
 }
 .public-assignment-court {
   display: flex;
@@ -203,55 +204,118 @@ body:has(.public-screen) main {
   gap: 6px;
 }
 .public-assignment-court-copy strong {
-  font-size: 1.375rem;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 1.75rem;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 .public-court-board {
+  --public-court-surround: #315344;
+  --public-court-surface: #527952;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
   width: 100%;
   display: grid;
-  grid-template-rows:
-    minmax(max-content, 1fr)
-    24px
-    minmax(max-content, 1fr);
-  border-radius: 14px;
-  transform: none;
+  grid-template-rows: minmax(0, 1fr) 32px minmax(0, 1fr);
+  min-height: 300px;
+  border-radius: 16px;
 }
-.public-court-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-width: 0;
-  align-self: center;
+.public-court-board::before {
+  content: "";
+  position: absolute;
+  inset: 0 max(0px, calc(6% - 12px));
+  z-index: -2;
   border-radius: inherit;
-  grid-area: 1 / 1 / 4 / 2;
+  background: var(--public-court-surround);
+}
+.public-court-clay {
+  --public-court-surround: #814735;
+  --public-court-surface: #ae6548;
+}
+.public-court-hard {
+  --public-court-surround: #315651;
+  --public-court-surface: #52857b;
+}
+.public-court-lines {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.public-court-surface {
+  fill: var(--public-court-surface);
+}
+.public-court-markings {
+  stroke: #eee8ca;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.public-net-mesh {
+  stroke: #f8efd7;
+  stroke-width: 0.7;
+  fill: none;
+  opacity: 0.75;
+}
+.public-net-tape {
+  stroke: #fff8e9;
+  stroke-width: 3;
+  fill: none;
+}
+.public-net-posts {
+  stroke: #f5e8c9;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+}
+.public-court-net-strip {
+  min-height: 32px;
+}
+.public-earned-ribbon {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 112px;
+  height: 112px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px #183c3038);
+}
+.public-earned-ribbon .ribbon-image {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-earned-ribbon .ribbon-image {
+    animation: public-ribbon-breathe 4s ease-in-out infinite;
+  }
+  @keyframes public-ribbon-breathe {
+    0%,
+    100% {
+      transform: scale(0.97);
+    }
+    50% {
+      transform: scale(1.03);
+    }
+  }
 }
 .public-court-team {
   display: grid;
-  gap: 4px;
-  align-self: center;
+  align-items: center;
+  align-content: center;
   min-width: 0;
-  grid-area: 1 / 1;
-  padding: 8px 16px;
-}
-.public-court-team-opponents {
-  align-self: center;
+  padding: 24px 6% 44px;
 }
 .public-court-team-own {
-  grid-area: 3 / 1;
-  align-self: center;
-}
-.public-team-caption {
-  justify-self: center;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: #fff9ed;
-  text-align: center;
-  color: #20594b;
-  font-weight: 600;
-  font-size: 0.875rem;
+  padding-top: 44px;
+  padding-bottom: 24px;
 }
 .public-round-clock {
   display: inline-flex;
@@ -270,36 +334,118 @@ body:has(.public-screen) main {
 .public-court-players {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  align-items: stretch;
+  align-items: center;
 }
 .public-court-player {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  text-align: center;
-  gap: 3px;
-  padding: 6px 5px;
-  background: #fff9ed;
-  border-radius: 10px;
+  text-align: left;
+  padding: 10px 8px 12px;
+  background: #f1e6c8;
+  border-radius: 9px;
+  box-shadow: 0 3px 8px #153e3024;
   min-width: 0;
-  color: #163d35;
+  color: #234233;
 }
 .public-court-player strong {
-  font-size: 1.125rem;
-  line-height: 1.25;
+  font-size: 1.1875rem;
+  line-height: 1.18;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .public-court-player small {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: #a9442c;
+  line-height: 1.2;
+  margin-bottom: 6px;
+  font-weight: 400;
+  color: #536044;
 }
-.public-court-player.is-partner small {
-  color: #20594b;
+.public-court-team-own .public-court-player {
+  background: #fff5df;
+}
+.public-court-team-own .is-you {
+  background: #ffe7c8;
+}
+.public-court-player.is-you small {
+  align-self: flex-start;
+  padding: 3px 7px 4px;
+  margin: -15px 0 8px -1px;
+  border-radius: 3px;
+  background: #a9472d;
+  color: #fff9ed;
+  border-bottom: 1px dashed #f1bd9f;
+  transform: rotate(-3deg);
+  transform-origin: 20% 100%;
+}
+@container (max-width: 13rem) {
+  .public-court-players {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .public-court-player:last-child {
+    text-align: right;
+  }
+}
+.public-assignment-result {
+  container-type: inline-size;
+  margin: 24px 8px 8px;
+  padding-top: 20px;
+  border-top: 1px solid #d4d9c9;
+}
+.public-result-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+  font-size: 0.875rem;
+}
+.public-result-score span {
+  overflow-wrap: anywhere;
+}
+.public-result-score strong {
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.public-win-message {
+  margin: 18px 0 0;
+  text-align: center;
+}
+.public-win-message strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #163d35;
+}
+.public-win-message span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: #4f685f;
+}
+@container (max-width: 13rem) {
+  .public-result-score {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .public-result-score strong {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .public-result-score span:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 460px) {
+  .public-court-card {
+    padding: 20px 12px 12px;
+  }
 }
 .public-state {
   padding: 28px 20px;
@@ -334,7 +480,7 @@ body:has(.public-screen) main {
 .ribbon-collection p {
   font-size: 0.875rem;
   margin: 4px 0;
-  color: #68716a;
+  color: #59665e;
 }
 .ribbon-preview {
   display: flex;
@@ -382,7 +528,7 @@ body:has(.public-screen) main {
   overflow-wrap: anywhere;
 }
 .ribbon-list li span {
-  color: #68716a;
+  color: #59665e;
 }
 .public-dialog .ranking,
 .public-screen .ranking {
@@ -418,7 +564,7 @@ body:has(.public-screen) main {
 }
 .public-rank-panel .title-note {
   font-size: 0.875rem;
-  color: #68716a;
+  color: #59665e;
 }
 .mobile-leaderboard-trigger {
   display: none;
@@ -438,12 +584,12 @@ body:has(.public-screen) main {
 }
 .public-player-picker-heading p {
   font-size: 0.875rem;
-  color: #68716a;
+  color: #59665e;
   margin-top: 6px;
 }
 .public-player-picker-heading > span {
   white-space: nowrap;
-  color: #68716a;
+  color: #59665e;
   font-size: 0.875rem;
 }
 .public-player-search {
@@ -550,6 +696,12 @@ body:has(.public-screen) main {
   color: #fffdf7;
 }
 @media (max-width: 767px) {
+  .public-page-heading h1 {
+    font-size: 1.5rem;
+  }
+  .public-screen {
+    gap: 12px;
+  }
   .public-dialog [data-slot="dialog-title"] {
     font-size: 1.15rem;
   }
@@ -593,12 +745,6 @@ body:has(.public-screen) main {
     justify-content: flex-start;
     gap: 12px;
   }
-  .public-court-card {
-    padding: 12px;
-  }
-  .public-court-players {
-    gap: 8px;
-  }
   .public-screen .panel {
     padding: 16px;
   }
@@ -623,9 +769,6 @@ body:has(.public-screen) main {
 @media (max-width: 359px) {
   .public-page-heading h1 {
     font-size: 1.5rem;
-  }
-  .public-court-player strong {
-    font-size: 1rem;
   }
   .ribbon-preview .ribbon-image {
     width: 32px;

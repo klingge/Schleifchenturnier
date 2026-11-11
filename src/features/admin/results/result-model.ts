@@ -81,19 +81,6 @@ export function entryPersistence(state: EntryState): ResultPersistence {
   return draftKey === scoreKey(state.persisted) ? "saved" : "dirty";
 }
 
-export function changeEntry(
-  state: EntryState,
-  team: ScoreTeam,
-  games: number | null,
-): EntryState {
-  const draft = { ...state.draft, [team]: games };
-  return {
-    ...state,
-    draft,
-    committedInSession: false,
-  };
-}
-
 export function beginSave(
   state: EntryState,
   token: number,
@@ -102,6 +89,9 @@ export function beginSave(
   if (state.saving) return state;
   return {
     ...state,
+    draft: snapshot,
+    failedKey: null,
+    committedInSession: false,
     saving: { token, snapshot },
   };
 }

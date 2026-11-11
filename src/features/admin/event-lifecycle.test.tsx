@@ -120,6 +120,37 @@ describe("Turnierplanung und Abschlussdialoge", () => {
     ]);
   });
 
+  it.each(["0", "241", "1.5", ""])(
+    "explains invalid duration %s at the field and preserves the unsaved value",
+    (value) => {
+      const save = vi.fn().mockResolvedValue(undefined);
+      render(
+        <EventLifecycleDialog
+          event={{ ...event, status: "active", finished_at: null }}
+          round={null}
+          mode="settings"
+          onClose={vi.fn()}
+          save={save}
+        />,
+      );
+      const input = screen.getByLabelText("Standard-Rundendauer in Minuten");
+      fireEvent.change(input, { target: { value } });
+      expect(screen.getByRole("alert").textContent).toContain("1 bis 240");
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(
+        (screen.getByRole("button", { name: "Speichern" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(true);
+      expect(save).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: "1" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(
+        (screen.getByRole("button", { name: "Speichern" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    },
+  );
+
   it("defaults to manual ending and exposes a required count only for fixed rounds", () => {
     function Form() {
       const [value, setValue] = useState<number | null>(null);

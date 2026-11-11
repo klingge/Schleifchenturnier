@@ -1,26 +1,26 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  font-family: "Geist Variable", "Segoe UI", system-ui, sans-serif;
+  font-family: "Nunito Sans Variable", "Segoe UI", system-ui, sans-serif;
   font-kerning: normal;
   color: var(--ink);
   background: var(--bg);
-  --bg: oklch(97% 0.012 250);
-  --surface: oklch(99% 0.004 250);
-  --surface-raised: oklch(99% 0.004 250);
-  --surface-blue: oklch(95% 0.035 250);
-  --surface-blue-strong: oklch(88% 0.065 250);
-  --ink: oklch(20% 0.04 255);
-  --muted: oklch(43% 0.04 250);
-  --shad-muted: oklch(96% 0.018 250);
-  --quiet: oklch(60% 0.025 250);
-  --line: oklch(88% 0.025 250);
-  --line-strong: oklch(68% 0.08 250);
-  --primary: oklch(42% 0.15 255);
-  --primary-strong: oklch(30% 0.12 255);
-  --primary-soft: oklch(93% 0.04 250);
-  --court: oklch(48% 0.13 255);
-  --court-deep: oklch(34% 0.11 255);
+  --bg: #f7f3ea;
+  --surface: #fffdf7;
+  --surface-raised: #fffdf7;
+  --surface-tint: #e7eadc;
+  --surface-tint-strong: #d3ddc9;
+  --ink: #163d35;
+  --muted: #59665e;
+  --shad-muted: #ebece0;
+  --quiet: #59665e;
+  --line: #dcded0;
+  --line-strong: #879b86;
+  --primary: #20594b;
+  --primary-strong: #123d35;
+  --primary-soft: #e4eadb;
+  --court: #527952;
+  --court-deep: #315344;
   --clay: oklch(62% 0.12 45);
   --chalk: oklch(98% 0.01 95);
   --danger: oklch(47% 0.19 25);
@@ -39,13 +39,13 @@
   --radius-lg: 16px;
   --layer-sticky: 20;
   --layer-skip-link: 100;
-  --background: var(--surface-raised);
+  --background: var(--bg);
   --foreground: var(--ink);
   --card: var(--surface-raised);
   --card-foreground: var(--ink);
   --popover: var(--surface-raised);
   --popover-foreground: var(--ink);
-  --primary-foreground: oklch(99% 0.004 250);
+  --primary-foreground: #fffdf7;
   --secondary: var(--primary-soft);
   --secondary-foreground: var(--primary-strong);
   --muted-foreground: var(--muted);
@@ -54,7 +54,7 @@
   --destructive: var(--danger);
   --border: var(--line);
   --input: var(--line);
-  --ring: var(--primary);
+  --ring: #b95136;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -344,12 +344,12 @@ label {
 }
 
 .event-open:hover {
-  background: var(--surface-blue);
+  background: var(--surface-tint);
 }
 
 .event-open:focus-visible,
 .ranking > li > button:focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -410,9 +410,9 @@ label {
   border-radius: var(--radius-md);
   background: linear-gradient(
     90deg,
-    oklch(89% 0.025 245),
-    oklch(97% 0.01 245),
-    oklch(89% 0.025 245)
+    var(--line),
+    var(--surface-raised),
+    var(--line)
   );
   background-size: 200%;
   animation: shine 1.2s infinite;
@@ -442,7 +442,7 @@ label {
 }
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Nunito Sans Variable", "Segoe UI", system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

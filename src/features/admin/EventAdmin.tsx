@@ -72,6 +72,7 @@ import {
   Field as UiField,
   FieldLabel as UiFieldLabel,
 } from "@/components/ui/field";
+import { TextLengthHint } from "@/components/input-hints";
 import { Input as UiInput } from "@/components/ui/input";
 import {
   DropdownMenu as UiDropdownMenu,
@@ -186,6 +187,10 @@ export function EventAdmin({
   const [redrawConfirmOpen, setRedrawConfirmOpen] = useState(false);
   const [manualEditorOpen, setManualEditorOpen] = useState(false);
   const [participantAddOpen, setParticipantAddOpen] = useState(false);
+  const [participantNameLength, setParticipantNameLength] = useState(0);
+  useEffect(() => {
+    setParticipantNameLength(0);
+  }, [activeTab]);
   const [participantAdding, setParticipantAdding] = useState(false);
   const [correctionPlayerId, setCorrectionPlayerId] = useState("");
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -349,6 +354,7 @@ export function EventAdmin({
         body: JSON.stringify({ name: new FormData(f).get("name") }),
       });
       f.reset();
+      setParticipantNameLength(0);
     } catch {
       // The shared error alert contains the actionable API message.
     } finally {
@@ -482,7 +488,7 @@ export function EventAdmin({
                   {activeTab === "dashboard" &&
                   !eventPolicy?.finished &&
                   !eventPolicy?.archived
-                    ? `${activePlayers} aktiv · ${activeCourts} Plätze`
+                    ? `${activePlayers} aktiv · ${activeCourts} ${activeCourts === 1 ? "Platz" : "Plätze"}`
                     : eventPolicy?.archived
                       ? "Archiviert"
                       : eventPolicy?.finished
@@ -646,7 +652,7 @@ export function EventAdmin({
                 disabled={generating}
                 onClick={() => void generate()}
               >
-                Neu auslosen
+                Neu auslosen und veröffentlichen
               </UiAlertDialogAction>
             </UiAlertDialogFooter>
           </UiAlertDialogContent>
@@ -774,7 +780,7 @@ export function EventAdmin({
                             <UiDropdownMenuItem
                               onSelect={() => setRedrawConfirmOpen(true)}
                             >
-                              <Shuffle /> Neu auslosen
+                              <Shuffle /> Neu auslosen und veröffentlichen
                             </UiDropdownMenuItem>
                           </UiDropdownMenuContent>
                         </UiDropdownMenu>
@@ -793,8 +799,8 @@ export function EventAdmin({
                         <Shuffle data-icon="inline-start" />
                         <span className="draw-action-label">
                           {round?.state === "completed"
-                            ? "Nächste Runde auslosen"
-                            : "Erste Runde auslosen"}
+                            ? "Nächste Runde auslosen und veröffentlichen"
+                            : "Erste Runde auslosen und veröffentlichen"}
                         </span>
                       </UiButton>
                       <UiButton
@@ -809,6 +815,10 @@ export function EventAdmin({
                         <PencilSimple data-icon="inline-start" />
                         Manuell zusammenstellen
                       </UiButton>
+                      <p className="publication-hint">
+                        Die ausgelosten Doppel sind sofort für die Teilnehmer
+                        sichtbar.
+                      </p>
                     </div>
                   )}
                   {eventPolicy?.canResume && (
@@ -877,7 +887,11 @@ export function EventAdmin({
                               className="sitout-trigger"
                             >
                               <Coffee weight="fill" aria-hidden="true" />
-                              {sittingOutPlayers.length} setzen aus
+                              {sittingOutPlayers.length}{" "}
+                              {sittingOutPlayers.length === 1
+                                ? "setzt"
+                                : "setzen"}{" "}
+                              aus
                             </UiButton>
                           </UiDialogTrigger>
                           <UiDialogContent className="admin-dialog viewport-dialog sm:max-w-md">
@@ -969,7 +983,10 @@ export function EventAdmin({
                         variant={participantAddOpen ? "secondary" : "default"}
                         aria-expanded={participantAddOpen}
                         aria-controls="participant-add-form"
-                        onClick={() => setParticipantAddOpen((open) => !open)}
+                        onClick={() => {
+                          setParticipantAddOpen((open) => !open);
+                          setParticipantNameLength(0);
+                        }}
                       >
                         {participantAddOpen ? (
                           <>
@@ -1018,12 +1035,20 @@ export function EventAdmin({
                         <UiInput
                           ref={participantNameRef}
                           id="participant-name"
+                          aria-describedby="participant-name-limit"
+                          onChange={(e) =>
+                            setParticipantNameLength(e.target.value.length)
+                          }
                           name="name"
                           maxLength={40}
                           placeholder="Vorname oder Spitzname"
                           disabled={participantAdding}
                           aria-busy={participantAdding}
                           required
+                        />
+                        <TextLengthHint
+                          id="participant-name-limit"
+                          length={participantNameLength}
                         />
                       </UiField>
                       <div className="participant-add-actions">

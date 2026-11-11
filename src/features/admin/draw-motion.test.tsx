@@ -22,6 +22,7 @@ const players = ["Anna", "Ben", "Caro", "David"].map((display_name, index) => ({
   wins: 0,
   gameDifference: 0,
   sitOuts: 0,
+  playedMatches: 0,
   rank: index + 1,
 }));
 const lobby: EventData = {
@@ -97,7 +98,9 @@ async function openAdmin(initial = lobby) {
       )}
     />,
   );
-  return await screen.findByRole("button", { name: "Erste Runde auslosen" });
+  return await screen.findByRole("button", {
+    name: "Erste Runde auslosen und veröffentlichen",
+  });
 }
 describe("draw feedback", () => {
   it("starts mixing immediately, stops after 600 ms and reveals confirmed data without waiting", async () => {

@@ -507,6 +507,23 @@ describe("Ersetzen und Sperren", () => {
     ).toBe(409);
   });
 
+  test("revokes an unused key without consuming its tournament assignment", async () => {
+    const key = await newKey("Unbenutzte Sperrprobe");
+    const response = await request(
+      `/admin/keys/${key.organizerKey.id}/revoke`,
+      {},
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    const list = await (
+      await request("/admin/keys", undefined, "GET")
+    ).json<{ keys: OrganizerKeySummary[] }>();
+    const revoked = list.keys.find((item) => item.id === key.organizerKey.id)!;
+    expect(revoked.revoked_at).not.toBeNull();
+    expect(revoked.used_at).toBeNull();
+    expect(revoked.event_id).toBeNull();
+  });
+
   test("revoke is repeatable, blocks re-login and existing sessions, and does not hide the public result", async () => {
     const fixture = await assignedKey();
     for (let i = 0; i < 2; i++)

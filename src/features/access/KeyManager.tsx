@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Copy, Key, Plus } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +36,14 @@ export function KeyManager() {
   const [items, setItems] = useState<OrganizerKey[] | null>(null);
   const [label, setLabel] = useState("");
   const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [checking, setChecking] = useState(false);
   const [pending, setPending] = useState(false);
+  const mutationPending = useRef(false);
+  const [confirmedRevocation, setConfirmedRevocation] = useState<string | null>(
+    null,
+  );
   const [action, setAction] = useState<Action | null>(null);
   const [actionError, setActionError] = useState("");
   // Secrets exist only in this mounted view and are discarded on dialog close.
@@ -39,12 +52,22 @@ export function KeyManager() {
     "idle",
   );
   const load = useCallback(async () => {
+    setChecking(true);
     try {
       const response = await api<{ keys: OrganizerKey[] }>("/admin/keys");
       setItems(response.keys);
+      setListError("");
       setError("");
+      setActionError("");
+      setConfirmedRevocation(null);
+      return true;
     } catch (cause) {
-      setError((cause as Error).message);
+      setListError(
+        `Die Schlüsselliste konnte nicht aktualisiert werden. ${(cause as Error).message}`,
+      );
+      return false;
+    } finally {
+      setChecking(false);
     }
   }, []);
   useEffect(() => {
@@ -52,28 +75,46 @@ export function KeyManager() {
   }, [load]);
   async function generate(e: FormEvent) {
     e.preventDefault();
-    if (pending) return;
+    if (
+      mutationPending.current ||
+      checking ||
+      error ||
+      listError ||
+      actionError
+    )
+      return;
+    mutationPending.current = true;
     setPending(true);
     setError("");
+    setNotice("");
     try {
       const reply = await api<KeyReply>("/admin/keys", {
         method: "POST",
         body: JSON.stringify({ label: label.trim() }),
       });
       setIssued(reply);
+      setItems((current) => [reply.organizerKey, ...(current ?? [])]);
+      setNotice(
+        "Der Schlüssel wurde erzeugt. Bewahre ihn vor dem Schließen sicher auf.",
+      );
       setCopyState("idle");
       setLabel("");
       await load();
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(
+        `Die Schlüsselerstellung konnte nicht bestätigt werden. ${(cause as Error).message}`,
+      );
     } finally {
+      mutationPending.current = false;
       setPending(false);
     }
   }
   async function confirmAction() {
-    if (!action || pending) return;
+    if (!action || mutationPending.current || checking || actionError) return;
+    mutationPending.current = true;
     setPending(true);
     setActionError("");
+    setNotice("");
     try {
       const reply = await api<KeyReply | { ok: true }>(
         `/admin/keys/${action.item.id}/${action.mode}`,
@@ -81,13 +122,30 @@ export function KeyManager() {
       );
       setAction(null);
       if ("key" in reply) {
+        setItems(
+          (current) =>
+            current?.map((item) =>
+              item.id === reply.organizerKey.id ? reply.organizerKey : item,
+            ) ?? null,
+        );
         setIssued(reply);
         setCopyState("idle");
+        setNotice(
+          "Der Schlüssel wurde ersetzt. Bewahre den neuen Schlüssel sicher auf.",
+        );
+      } else {
+        setConfirmedRevocation(action.item.id);
+        setNotice("Der Schlüssel wurde gesperrt.");
       }
       await load();
     } catch (cause) {
-      setActionError((cause as Error).message);
+      const outcome =
+        action.mode === "revoke"
+          ? "Die Sperrung konnte nicht bestätigt werden."
+          : "Der Schlüsselersatz konnte nicht bestätigt werden. Der bisherige Schlüssel kann bereits ungültig sein.";
+      setActionError(`${outcome} ${(cause as Error).message}`);
     } finally {
+      mutationPending.current = false;
       setPending(false);
     }
   }
@@ -102,8 +160,15 @@ export function KeyManager() {
   }
   function openAction(next: Action) {
     setActionError("");
+    setNotice("");
     setAction(next);
   }
+  async function checkStatus() {
+    if (pending || checking) return;
+    if (await load()) setAction(null);
+  }
+  const stale = !!(error || listError || actionError);
+  const controlsDisabled = pending || checking || stale;
   return (
     <div className="overview-page key-management">
       <Button variant="ghost" asChild>
@@ -132,34 +197,43 @@ export function KeyManager() {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               maxLength={100}
-              disabled={pending}
+              disabled={pending || checking}
             />
             <FieldDescription>
               Hilft dir, den Schlüssel später wiederzufinden.
             </FieldDescription>
           </Field>
         </FieldGroup>
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" size="lg" disabled={controlsDisabled}>
           <Plus data-icon="inline-start" />
           {pending ? "Bitte warten…" : "Schlüssel erzeugen"}
         </Button>
       </form>
-      {error && (
+      {notice && <p role="status">{notice}</p>}
+      {(error || listError || (!action && actionError)) && (
         <div className="access-retry">
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>
+              {error || listError || actionError}
+            </AlertDescription>
           </Alert>
           <Button
             variant="outline"
-            onClick={() => void load()}
-            disabled={pending}
+            onClick={() => void checkStatus()}
+            disabled={pending || checking}
           >
-            Liste neu laden
+            {checking ? "Status wird geprüft…" : "Status neu prüfen"}
           </Button>
         </div>
       )}
+      {items !== null && stale && (
+        <p role="status">
+          Die Liste zeigt den zuletzt bestätigten Stand und kann veraltet sein.
+          Prüfe den Status, bevor du weitere Schlüssel änderst.
+        </p>
+      )}
       {items === null ? (
-        !error && <Loading />
+        !listError && <Loading />
       ) : items.length === 0 ? (
         <Empty
           icon={<Key />}
@@ -167,9 +241,15 @@ export function KeyManager() {
           text="Erzeuge einen Schlüssel und gib ihn an das Organisationsteam weiter."
         />
       ) : (
-        <ul className="key-list" aria-label="Turnierschlüssel">
+        <ul
+          className="key-list"
+          aria-label="Turnierschlüssel"
+          aria-busy={checking}
+        >
           {items.map((item) => {
             const deleted = item.used_at !== null && item.event_id === null;
+            const revoked =
+              !!item.revoked_at || item.id === confirmedRevocation;
             return (
               <li className="key-row" key={item.id}>
                 <div className="key-details">
@@ -194,22 +274,14 @@ export function KeyManager() {
                   </small>
                 </div>
                 <div className="key-row-actions">
-                  <Badge
-                    variant={
-                      item.revoked_at || deleted ? "outline" : "secondary"
-                    }
-                  >
-                    {deleted
-                      ? "Deaktiviert"
-                      : item.revoked_at
-                        ? "Gesperrt"
-                        : "Aktiv"}
+                  <Badge variant={revoked || deleted ? "outline" : "secondary"}>
+                    {deleted ? "Deaktiviert" : revoked ? "Gesperrt" : "Aktiv"}
                   </Badge>
                   {!deleted && (
                     <>
                       <Button
                         variant="outline"
-                        disabled={pending}
+                        disabled={controlsDisabled}
                         onClick={() => openAction({ mode: "rotate", item })}
                         aria-label={`Schlüssel für ${item.label || "Ohne Bezeichnung"} ersetzen`}
                       >
@@ -217,7 +289,7 @@ export function KeyManager() {
                       </Button>
                       <Button
                         variant="ghost"
-                        disabled={pending || !!item.revoked_at}
+                        disabled={controlsDisabled || revoked}
                         onClick={() => openAction({ mode: "revoke", item })}
                         aria-label={`Schlüssel für ${item.label || "Ohne Bezeichnung"} sperren`}
                       >
@@ -253,7 +325,10 @@ export function KeyManager() {
           <p>{action?.item.label || "Ohne Bezeichnung"}</p>
           {actionError && (
             <Alert variant="destructive">
-              <AlertDescription>{actionError}</AlertDescription>
+              <AlertDescription>
+                <p>{actionError}</p>
+                {listError && <p>{listError}</p>}
+              </AlertDescription>
             </Alert>
           )}
           <DialogFooter>
@@ -262,18 +337,30 @@ export function KeyManager() {
               disabled={pending}
               onClick={() => setAction(null)}
             >
-              Abbrechen
+              {actionError ? "Zur Liste" : "Abbrechen"}
             </Button>
             <Button
-              variant={action?.mode === "revoke" ? "destructive" : "default"}
-              disabled={pending}
-              onClick={() => void confirmAction()}
+              variant={
+                actionError
+                  ? "default"
+                  : action?.mode === "revoke"
+                    ? "destructive"
+                    : "default"
+              }
+              disabled={pending || checking}
+              onClick={() =>
+                void (actionError ? checkStatus() : confirmAction())
+              }
             >
-              {pending
-                ? "Bitte warten…"
-                : action?.mode === "rotate"
-                  ? "Schlüssel ersetzen"
-                  : "Schlüssel sperren"}
+              {checking
+                ? "Status wird geprüft…"
+                : actionError
+                  ? "Status neu prüfen"
+                  : pending
+                    ? "Bitte warten…"
+                    : action?.mode === "rotate"
+                      ? "Schlüssel ersetzen"
+                      : "Schlüssel sperren"}
             </Button>
           </DialogFooter>
         </DialogContent>

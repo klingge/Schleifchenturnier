@@ -20,11 +20,9 @@
 }
 
 .admin.lobby-open .participants {
-  border-color: oklch(68% 0.11 250);
-  background:
-    linear-gradient(135deg, oklch(100% 0 0 / 0.96), oklch(95% 0.035 250)),
-    var(--surface-raised);
-  box-shadow: 0 12px 28px oklch(30% 0.08 250 / 0.12);
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  box-shadow: 0 12px 28px rgb(18 61 53 / 12%);
 }
 
 .admin.lobby-open .participants .title h2 {
@@ -74,7 +72,7 @@
   padding: var(--space-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  background: var(--surface-blue);
+  background: var(--surface-tint);
 }
 
 .lobby-status img {
@@ -180,8 +178,8 @@
 .admin.lobby-open .players > div {
   min-height: 64px;
   background: oklch(100% 0 0 / 0.84);
-  border-color: oklch(84% 0.045 250);
-  box-shadow: 0 4px 8px oklch(32% 0.08 250 / 0.08);
+  border-color: var(--line);
+  box-shadow: 0 4px 8px rgb(18 61 53 / 8%);
 }
 
 .admin.lobby-open .players > div:not(.slot-empty)::before {
@@ -259,7 +257,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--surface-blue);
+  background: var(--surface-tint);
   color: var(--primary);
   font-weight: 900;
 }
@@ -279,7 +277,7 @@
 
 .ranking > li > :is(button, .ranking-row) {
   width: 100%;
-  border: 1px solid oklch(85% 0.035 250);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background:
     linear-gradient(90deg, var(--surface-raised), oklch(96% 0.02 100)),
@@ -302,9 +300,9 @@
 }
 
 .ranking > li > :is(button, .ranking-row)[data-rank="2"] {
-  border-color: oklch(75% 0.025 250);
+  border-color: var(--line-strong);
   background:
-    linear-gradient(90deg, oklch(96% 0.025 250), var(--surface-raised)),
+    linear-gradient(90deg, var(--primary-soft), var(--surface-raised)),
     var(--surface);
 }
 
@@ -322,12 +320,29 @@
 .ranking > li > button:hover,
 .ranking > li > :is(button, .ranking-row).selected {
   border-color: var(--line-strong);
-  background: var(--surface-blue);
+  background: var(--surface-tint);
 }
 
 .ranking-player {
   display: grid;
+  gap: 2px;
   min-width: 0;
+}
+
+.ranking-explanation {
+  max-width: 65ch;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.played-matches {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .ranking-player strong {
@@ -371,7 +386,7 @@
 
 .game-difference {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -393,8 +408,8 @@
 }
 
 .ranking > li > :is(button, .ranking-row)[data-rank="2"] b {
-  background: oklch(78% 0.025 250);
-  color: oklch(25% 0.035 250);
+  background: #d3ddc9;
+  color: var(--primary-strong);
 }
 
 .ranking > li > :is(button, .ranking-row)[data-rank="3"] b {
@@ -414,7 +429,7 @@
 }
 
 .settings label {
-  background: var(--surface-blue);
+  background: var(--surface-tint);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: var(--space-4);
@@ -435,7 +450,7 @@
 }
 
 .admin.lobby-open .stage {
-  background: oklch(99% 0.004 250 / 0.62);
+  background: rgb(255 253 247 / 62%);
 }
 
 .admin.lobby-open .stage > button {
@@ -460,7 +475,7 @@
   margin: var(--space-4) 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--surface-blue);
+  background: var(--surface-tint);
   padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;

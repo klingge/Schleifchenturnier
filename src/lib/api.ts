@@ -17,30 +17,52 @@ export function clearCsrfToken() {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: {
-      "content-type": "application/json",
-      ...(csrfToken && !["GET", "HEAD"].includes(init.method ?? "GET")
-        ? { "x-csrf-token": csrfToken }
-        : {}),
-      ...init.headers,
-    },
-  });
-  const data = (await response.json()) as T & {
-    error?: string;
-    csrf?: string;
-  };
-  if (data.csrf) setCsrfToken(data.csrf);
-  if (!response.ok) {
-    if (response.status === 401 && path.startsWith("/admin/")) {
-      clearCsrfToken();
-      unauthorizedListeners.forEach((listener) => listener());
-    }
-    throw Object.assign(new Error(data.error || "Anfrage fehlgeschlagen."), {
-      data,
-      status: response.status,
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        ...(csrfToken && !["GET", "HEAD"].includes(init.method ?? "GET")
+          ? { "x-csrf-token": csrfToken }
+          : {}),
+        ...init.headers,
+      },
     });
+  } catch {
+    throw new Error(
+      "Die Verbindung zum Server ist unterbrochen. Bitte prüfe deine Verbindung und versuche es erneut.",
+    );
   }
+  const unauthorized = response.status === 401 && path.startsWith("/admin/");
+  // A confirmed revocation is authoritative even if its response body is broken.
+  if (unauthorized) {
+    clearCsrfToken();
+    unauthorizedListeners.forEach((listener) => listener());
+  }
+  let data: T & { error?: string; csrf?: string };
+  try {
+    data = await response.json();
+  } catch {
+    throw Object.assign(
+      new Error(
+        unauthorized
+          ? "Dein Zugang ist nicht mehr gültig. Bitte melde dich erneut an."
+          : "Die Serverantwort konnte nicht gelesen werden. Bitte prüfe den aktuellen Stand erneut.",
+      ),
+      { status: response.status },
+    );
+  }
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(
+        typeof data?.error === "string" && data.error.trim()
+          ? data.error
+          : "Die Anfrage konnte nicht bestätigt werden. Bitte prüfe den aktuellen Stand erneut.",
+      ),
+      { data, status: response.status },
+    );
+  }
+  if (typeof data?.csrf === "string") setCsrfToken(data.csrf);
   return data;
 }

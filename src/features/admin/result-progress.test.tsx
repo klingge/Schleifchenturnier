@@ -3,7 +3,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ResultProgress } from "./ResultProgress";
 import { MatchCard, ScoreCorrection } from "./TournamentComponents";
-import type { RoundResultEntry } from "./results/use-round-results";
+import {
+  useRoundResults,
+  type RoundResultEntry,
+} from "./results/use-round-results";
 import type { Match, Player, Round } from "@/domain/tournament";
 import { fireEvent, waitFor } from "@testing-library/react";
 
@@ -17,8 +20,7 @@ const entry = (
   editable: true,
   validation: "valid",
   persistence,
-  change: vi.fn(),
-  replace: vi.fn(),
+  save: vi.fn().mockResolvedValue(undefined),
 });
 const match: Match = {
   id: "match",
@@ -44,12 +46,106 @@ const players = new Map<string, Player>(
       wins: 0,
       gameDifference: 0,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 1,
     },
   ]),
 );
 
 describe("confirmed result feedback", () => {
+  it("keeps court entry local, marks only a confirmed save ready and retains a failed draft for retry", async () => {
+    let reject!: (error: Error) => void;
+    const pending = new Promise<void>((_, fail) => {
+      reject = fail;
+    });
+    const mutate = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(undefined);
+    const round: Round = {
+      id: "r",
+      round_number: 1,
+      state: "running",
+      duration_seconds: 1200,
+      expires_at: null,
+      sitting_out_player_ids: [],
+      matches: [
+        {
+          ...match,
+          team_a_games: null,
+          team_b_games: null,
+          result_type: "pending",
+        },
+      ],
+    };
+    function Form() {
+      const results = useRoundResults({ round, mutate });
+      return (
+        <MatchCard
+          m={round.matches[0]}
+          players={players}
+          entry={results.entries.get("match")!}
+        />
+      );
+    }
+    const { container } = render(<Form />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ergebnis für Platz 1 eintragen" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "6" }));
+    fireEvent.click(screen.getByRole("button", { name: "4" }));
+    expect(mutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ergebnis speichern" }));
+    expect(container.querySelector(".is-saving")).not.toBeNull();
+    expect(container.querySelector(".is-saved")).toBeNull();
+    reject(new Error("Verbindung unterbrochen"));
+    await screen.findByText("Verbindung unterbrochen");
+    expect(container.querySelector(".is-saved")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ergebnis speichern" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(container.querySelector(".is-saved")).not.toBeNull();
+    expect(
+      mutate.mock.calls.map(([, request]) => JSON.parse(request.body)),
+    ).toEqual([
+      { teamAGames: 6, teamBGames: 4 },
+      { teamAGames: 6, teamBGames: 4 },
+    ]);
+  });
+
+  it("keeps the last confirmed historical score visible after rejecting a correction", async () => {
+    const mutate = vi
+      .fn()
+      .mockRejectedValue(new Error("Verbindung unterbrochen"));
+    const round: Round = {
+      id: "r",
+      round_number: 1,
+      state: "completed",
+      duration_seconds: 1200,
+      expires_at: null,
+      sitting_out_player_ids: [],
+      matches: [match],
+    };
+    const { container } = render(
+      <ScoreCorrection
+        round={round}
+        match={match}
+        players={players}
+        playerId="p0"
+        mutate={mutate}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ergebnis aus Runde 1 bearbeiten" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "5" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ergebnis speichern" }));
+    await screen.findByText("Verbindung unterbrochen");
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(screen.getByText("Änderung nicht bestätigt")).toBeTruthy();
+    expect(container.querySelector(".correction-teams > b")?.textContent).toBe(
+      "6:4",
+    );
+  });
   it("excludes saving, dirty, failed and open results from the completed count", () => {
     const states = ["saved", "saving", "dirty", "failed", "open"] as const;
     render(
@@ -111,7 +207,7 @@ describe("confirmed result feedback", () => {
     }
     rerender(<MatchCard m={match} players={players} entry={entry("failed")} />);
     expect(
-      screen.getByRole("button", { name: "Erneut speichern" }),
+      screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
     ).toBeDefined();
   });
   it("keeps a historical correction local until its explicit save action", async () => {
@@ -138,17 +234,17 @@ describe("confirmed result feedback", () => {
       screen.getByRole("button", { name: "Ergebnis aus Runde 1 bearbeiten" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Ergebnis für Platz 1 bearbeiten" }),
-    );
-    fireEvent.click(
       screen.getByRole("button", {
         name: "Spielstand für Clara & David wählen",
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "5" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Spielstand für Anna & Ben wählen" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "2" }));
     expect(mutate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ergebnis speichern" }));
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledExactlyOnceWith(
         "/admin/matches/match/result",
@@ -176,7 +272,7 @@ describe("confirmed result feedback", () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: "6" }));
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(openEntry.replace).not.toHaveBeenCalled();
+    expect(openEntry.save).not.toHaveBeenCalled();
     fireEvent.click(trigger);
     expect(screen.getAllByText("–")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
@@ -206,15 +302,6 @@ describe("confirmed result feedback", () => {
       );
       expect(screen.getAllByRole("dialog")).toHaveLength(1);
       fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-      if (state === "failed") {
-        fireEvent.click(
-          screen.getByRole("button", { name: "Erneut speichern" }),
-        );
-        expect(currentEntry.replace).toHaveBeenCalledExactlyOnceWith(
-          currentEntry.draft,
-        );
-        expect(screen.queryByRole("dialog")).toBeNull();
-      }
     }
   });
 });

@@ -81,7 +81,7 @@ async function assembleEvent(db: D1Database, event: DbRow) {
   const stats = new Map(
     players.map((player) => [
       String(player.id),
-      { wins: 0, gameDifference: 0, sitOuts: 0 },
+      { wins: 0, gameDifference: 0, sitOuts: 0, playedMatches: 0 },
     ]),
   );
   for (const item of participation) {
@@ -89,7 +89,12 @@ async function assembleEvent(db: D1Database, event: DbRow) {
       stats.get(String(item.player_id))!.sitOuts += 1;
   }
   for (const match of matches) {
-    if (match.result_type !== "played") continue;
+    if (
+      match.result_type !== "played" ||
+      match.team_a_games === null ||
+      match.team_b_games === null
+    )
+      continue;
     const aGames = Number(match.team_a_games);
     const bGames = Number(match.team_b_games);
     const teamA = [
@@ -100,6 +105,8 @@ async function assembleEvent(db: D1Database, event: DbRow) {
       String(match.team_b_player_1_id),
       String(match.team_b_player_2_id),
     ];
+    for (const playerId of [...teamA, ...teamB])
+      stats.get(playerId)!.playedMatches += 1;
     for (const playerId of teamA)
       stats.get(playerId)!.gameDifference += aGames - bGames;
     for (const playerId of teamB)
@@ -145,7 +152,10 @@ async function assembleEvent(db: D1Database, event: DbRow) {
   }));
   return {
     event,
-    players,
+    players: players.map((player) => ({
+      ...player,
+      playedMatches: stats.get(String(player.id))!.playedMatches,
+    })),
     courts,
     leaderboard,
     rounds: hydratedRounds,

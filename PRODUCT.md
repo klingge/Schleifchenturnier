@@ -24,7 +24,7 @@ The interface should feel practical and event-ready, with enough club identity t
 
 ## Anti-references
 
-Avoid a corporate SaaS dashboard, dark gamer UI, or a childish cartoon-heavy Gartic clone. Avoid tennis-default green as a brand palette; SG Arheilgen Tennis should read as blue and white. The Gartic Phone lobby is a structural reference for the waiting-room topology, player slots, and host-led setup state, not a visual style to copy directly.
+Avoid a corporate SaaS dashboard, dark gamer UI, or a childish cartoon-heavy Gartic clone. All views, including login and global operator administration, use calm green, warm beige, and the real club logo. Tournament views add court surfaces. Nunito Sans connects login and administration; the public view uses Outfit. The Gartic Phone lobby is a structural reference for the waiting-room topology, player slots, and host-led setup state, not a visual style to copy directly.
 
 Avoid decorative card grids, overproduced landing-page sections, vague stock imagery, and playful illustration that makes the tournament controls feel less authoritative.
 
@@ -34,9 +34,9 @@ Make the next tournament action obvious for the organizer.
 
 Treat lobby and waiting states as first-class event moments, not empty placeholders.
 
-Keep player identity quick to scan through names, emoji, rank, active state, and current court.
+Keep player identity quick to scan through names, role, active state, and current court. In the public court, names and explicit labels identify opponents, yourself, and your partner without avatars; rank belongs in the leaderboard, and name selection stays alphabetical.
 
-Use SG Arheilgen identity through the real club logo, blue-white club color, tennis context, and disciplined color rather than ornamental branding.
+Use SG Arheilgen identity through the real club logo, tennis context, and disciplined color rather than ornamental branding. A confirmed win earns the round's real ribbon; scores and ribbons come from confirmed results and remain visible before round completion.
 
 Design for outdoor, social, time-pressured use: large touch targets, explicit states, resilient German copy, and strong contrast.
 

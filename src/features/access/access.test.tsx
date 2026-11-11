@@ -118,6 +118,42 @@ afterEach(() => {
 });
 
 describe("Zugang und rollenbezogene Oberfläche", () => {
+  it("explains the single-tournament key and the creation form's duration and name limits", async () => {
+    open();
+    await screen.findByText(/genau ein Turnier anlegen/);
+    cleanup();
+    session = {
+      authenticated: true,
+      role: "organizer",
+      eventId: null,
+      csrf: "new-csrf",
+    };
+    open();
+    const name = await screen.findByLabelText("Name");
+    fireEvent.change(name, { target: { value: "N".repeat(100) } });
+    expect(
+      screen.getByText(/Zeichenlimit erreicht: höchstens 100/),
+    ).toBeTruthy();
+    const duration = screen.getByLabelText("Rundendauer in Minuten");
+    fireEvent.change(duration, { target: { value: "0" } });
+    expect(screen.getByRole("alert").textContent).toContain("1 bis 240");
+    fireEvent.click(screen.getByRole("button", { name: "Turnier erstellen" }));
+    expect(
+      fetchMock.mock.calls.some(
+        ([path, init]) =>
+          path === "/api/admin/events" && init?.method === "POST",
+      ),
+    ).toBe(false);
+    fireEvent.change(duration, { target: { value: "240" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Turnier erstellen",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
   it("uses key login by default and opens the assigned tournament without requesting global data", async () => {
     const normal = handler;
     handler = (path, init) => {
@@ -397,6 +433,20 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     expect(screen.getByText("Vereinsturnier")).toBeTruthy();
     expect(screen.queryByLabelText("Turnierschlüssel")).toBeNull();
   });
+  it("removes protected data when a confirmed HTTP 401 has no readable JSON body", async () => {
+    session = organizer;
+    open("/admin/events/own/dashboard");
+    await screen.findByText("Vereinsturnier");
+    handler = () => new Response("Access denied", { status: 401 });
+    await act(async () => {
+      await api("/admin/events/own").catch(() => {});
+    });
+    await screen.findByLabelText("Turnierschlüssel");
+    expect(screen.queryByText("Vereinsturnier")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "nicht mehr gültig",
+    );
+  });
   it("does not check an admin session before loading a public event", async () => {
     handler = (path) =>
       path === "/api/public/events/demo"
@@ -489,7 +539,9 @@ describe("Schlüsselverwaltung", () => {
         screen
           .getAllByRole("alert", { hidden: true })
           .some((alert) =>
-            alert.textContent?.includes("Liste nicht erreichbar"),
+            alert.textContent?.includes(
+              "Schlüsselliste konnte nicht aktualisiert",
+            ),
           ),
       ).toBe(true),
     );
@@ -545,6 +597,204 @@ describe("Schlüsselverwaltung", () => {
         expect(await screen.findByDisplayValue(rawKey)).toBeTruthy();
     },
   );
+  it("checks the status after an unconfirmed revocation without resending it", async () => {
+    let attempted = false;
+    let statusChecks = 0;
+    const normal = handler;
+    handler = (path, init) => {
+      if (path === "/api/admin/keys/key-id/revoke") {
+        attempted = true;
+        return new Response("Error: internal error", { status: 502 });
+      }
+      if (path === "/api/admin/keys" && attempted) {
+        if (++statusChecks === 1) return new Response(null, { status: 503 });
+        return response({
+          keys: [{ ...key, revoked_at: "2026-10-23T12:00:00Z" }],
+        });
+      }
+      return normal(path, init);
+    };
+    await openKeys();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Schlüssel für TC Testverein sperren",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Schlüssel sperren?",
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Schlüssel sperren" }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Bitte warten…" }),
+    );
+    await within(dialog).findByText(/Sperrung konnte nicht bestätigt werden/);
+    expect(
+      within(dialog).queryByRole("button", { name: "Schlüssel sperren" }),
+    ).toBeNull();
+    expect(
+      screen.getByText(/Liste zeigt den zuletzt bestätigten Stand/),
+    ).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Schlüssel für TC Testverein ersetzen",
+          hidden: true,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Status neu prüfen" }),
+    );
+    await within(dialog).findByText(
+      /Schlüsselliste konnte nicht aktualisiert werden/,
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Status neu prüfen" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Gesperrt")).toBeTruthy();
+    expect(screen.queryByText(/kann veraltet sein/)).toBeNull();
+    expect(
+      fetchMock.mock.calls.filter(([path]) => String(path).endsWith("/revoke")),
+    ).toHaveLength(1);
+  });
+
+  it("retains an unconfirmed action after closing its dialog until a successful status check", async () => {
+    const normal = handler;
+    let attempted = false;
+    handler = (path, init) => {
+      if (path === "/api/admin/keys/key-id/rotate") {
+        attempted = true;
+        throw new TypeError("Failed to fetch");
+      }
+      if (path === "/api/admin/keys" && attempted)
+        return new Response(null, { status: 503 });
+      return normal(path, init);
+    };
+    await openKeys();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Schlüssel für TC Testverein ersetzen",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Schlüssel ersetzen?",
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Schlüssel ersetzen" }),
+    );
+    await within(dialog).findByText(
+      /Schlüsselersatz konnte nicht bestätigt werden/,
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zur Liste" }));
+    await screen.findByText(/bisherige Schlüssel kann bereits ungültig sein/);
+    fireEvent.click(screen.getByRole("button", { name: "Status neu prüfen" }));
+    await screen.findByText(/Schlüsselliste konnte nicht aktualisiert werden/);
+    expect(
+      screen.getByText(/Liste zeigt den zuletzt bestätigten Stand/),
+    ).toBeTruthy();
+    handler = normal;
+    fireEvent.click(screen.getByRole("button", { name: "Status neu prüfen" }));
+    await waitFor(() =>
+      expect(screen.queryByText(/kann veraltet sein/)).toBeNull(),
+    );
+    expect(
+      fetchMock.mock.calls.filter(([path]) => String(path).endsWith("/rotate")),
+    ).toHaveLength(1);
+  });
+
+  it.each(["rotate", "revoke"] as const)(
+    "preserves a confirmed %s when refreshing the list fails",
+    async (mode) => {
+      let changed = false;
+      const normal = handler;
+      handler = (path, init) => {
+        if (path === `/api/admin/keys/key-id/${mode}`) {
+          changed = true;
+          return response(
+            mode === "revoke"
+              ? { ok: true }
+              : {
+                  key: rawKey,
+                  organizerKey: { ...key, version: 2 },
+                },
+          );
+        }
+        if (path === "/api/admin/keys" && changed)
+          throw new TypeError("Failed to fetch");
+        return normal(path, init);
+      };
+      await openKeys();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: `Schlüssel für TC Testverein ${mode === "revoke" ? "sperren" : "ersetzen"}`,
+        }),
+      );
+      const dialog = await screen.findByRole("dialog", {
+        name: mode === "revoke" ? "Schlüssel sperren?" : "Schlüssel ersetzen?",
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: mode === "revoke" ? "Schlüssel sperren" : "Schlüssel ersetzen",
+        }),
+      );
+      await screen.findByText(
+        /Schlüsselliste konnte nicht aktualisiert werden/,
+        { exact: false },
+        { timeout: 1000 },
+      );
+      if (mode === "revoke") {
+        expect(screen.getByText("Der Schlüssel wurde gesperrt.")).toBeTruthy();
+        expect(screen.getByText("Gesperrt")).toBeTruthy();
+        expect(screen.queryByText("Aktiv")).toBeNull();
+      } else {
+        expect(screen.getByDisplayValue(rawKey)).toBeTruthy();
+        expect(screen.getByText(/Der Schlüssel wurde ersetzt/)).toBeTruthy();
+      }
+      expect(
+        screen.queryByText(
+          /Sperrung konnte nicht bestätigt|Schlüsselersatz konnte nicht bestätigt/,
+        ),
+      ).toBeNull();
+      expect(screen.getByText(/kann veraltet sein/)).toBeTruthy();
+      expect(
+        fetchMock.mock.calls.filter(([path]) =>
+          String(path).endsWith(`/${mode}`),
+        ),
+      ).toHaveLength(1);
+    },
+  );
+
+  it("offers an initial-list retry without pretending there are no keys", async () => {
+    session = operator;
+    const normal = handler;
+    handler = (path, init) =>
+      path === "/api/admin/keys"
+        ? new Response(null, { status: 503 })
+        : normal(path, init);
+    open("/admin/keys");
+    await screen.findByText(/Schlüsselliste konnte nicht aktualisiert werden/);
+    expect(screen.queryByText("Noch keine Turnierschlüssel")).toBeNull();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Schlüssel erzeugen",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    handler = normal;
+    fireEvent.click(screen.getByRole("button", { name: "Status neu prüfen" }));
+    await screen.findByText("TC Testverein");
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Schlüssel erzeugen",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
   it("offers replacement for blocked keys but no reactivation for a deleted tournament", async () => {
     handler = () =>
       response({

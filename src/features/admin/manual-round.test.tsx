@@ -25,6 +25,7 @@ const players = ["Anna", "Ben", "Caro", "David", "Eda", "Fritz"].map(
     wins: 0,
     gameDifference: 0,
     sitOuts: 0,
+    playedMatches: 0,
     rank: index + 1,
   }),
 );

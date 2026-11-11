@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { EventData, Round } from "@/domain/tournament";
@@ -36,6 +37,7 @@ const eventData: EventData = {
       wins: 1,
       gameDifference: 3,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 1,
     },
     {
@@ -46,6 +48,7 @@ const eventData: EventData = {
       wins: 0,
       gameDifference: -1,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 2,
     },
     {
@@ -56,6 +59,7 @@ const eventData: EventData = {
       wins: 0,
       gameDifference: -1,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 2,
     },
     {
@@ -66,6 +70,7 @@ const eventData: EventData = {
       wins: 0,
       gameDifference: -1,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 2,
     },
   ],
@@ -159,6 +164,58 @@ describe("public event refresh behavior", () => {
       ).toBe(false),
     );
   }
+
+  it("shows the winning round ribbon immediately, preserves it on refresh, and removes it after a result correction", async () => {
+    const board = await openAssignment();
+    const scored = (a: number | null, b: number | null): EventData => ({
+      ...eventData,
+      currentRound: {
+        ...eventData.currentRound!,
+        round_number: 3,
+        state: "running",
+        matches: [
+          {
+            ...eventData.currentRound!.matches[0],
+            team_a_games: a,
+            team_b_games: b,
+          },
+        ],
+      },
+    });
+    expect(board.querySelector(".public-earned-ribbon")).toBeNull();
+    await refreshWith(scored(6, null));
+    expect(board.querySelector(".public-earned-ribbon")).toBeNull();
+    await refreshWith(scored(6, 4));
+    const ribbon = within(board as HTMLElement).getByRole("img", {
+      name: "Sonnengelb-Schleifchen · Runde 3",
+    });
+    expect(
+      within(board as HTMLElement).getByRole("group", {
+        name: "Dein Doppel 6, Gegner 4, Ergebnis bestätigt",
+      }),
+    ).toBeTruthy();
+    await refreshWith(scored(6, 4));
+    expect(
+      within(board as HTMLElement).getByRole("img", {
+        name: "Sonnengelb-Schleifchen · Runde 3",
+      }),
+    ).toBe(ribbon);
+    await refreshWith(scored(4, 6));
+    expect(board.querySelector(".public-earned-ribbon")).toBeNull();
+    expect(
+      within(board as HTMLElement).getByRole("group", {
+        name: "Dein Doppel 4, Gegner 6, Ergebnis bestätigt",
+      }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Theo" }));
+    expect(document.querySelector(".public-earned-ribbon")).toBeTruthy();
+    expect(
+      screen.getByRole("group", {
+        name: "Dein Doppel 6, Gegner 4, Ergebnis bestätigt",
+      }),
+    ).toBeTruthy();
+  });
 
   it("keeps the mobile standings reachable before choosing a name and after switching names", async () => {
     vi.mocked(api).mockResolvedValueOnce(eventData);

@@ -1,3 +1,5 @@
+import { TextLengthHint, DurationHint } from "@/components/input-hints";
+import { validRoundDuration } from "@/domain/event-rules";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -21,11 +23,14 @@ export function CreateEventForm({
 }) {
   const nav = useNavigate();
   const [count, setCount] = useState<number | null>(null);
+  const [duration, setDuration] = useState(20);
+  const [nameLength, setNameLength] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending || !validRoundPlan(count)) return;
+    if (pending || !validRoundPlan(count) || !validRoundDuration(duration))
+      return;
     const fields = new FormData(e.currentTarget);
     setPending(true);
     onPending?.(true);
@@ -69,10 +74,17 @@ export function CreateEventForm({
           <FieldLabel htmlFor="new-event-name">Name</FieldLabel>
           <Input
             id="new-event-name"
+            aria-describedby="new-event-name-limit"
+            onChange={(e) => setNameLength(e.target.value.length)}
             name="name"
             required
             maxLength={100}
             disabled={pending}
+          />
+          <TextLengthHint
+            id="new-event-name-limit"
+            length={nameLength}
+            limit={100}
           />
         </Field>
         <Field>
@@ -83,12 +95,16 @@ export function CreateEventForm({
             id="new-event-duration"
             name="durationMinutes"
             type="number"
-            defaultValue="20"
+            value={Number.isNaN(duration) ? "" : duration}
+            onChange={(e) => setDuration(e.target.valueAsNumber)}
+            aria-invalid={!validRoundDuration(duration)}
+            aria-describedby="new-event-duration-hint"
             min="1"
             max="240"
             required
             disabled={pending}
           />
+          <DurationHint id="new-event-duration-hint" value={duration} />
         </Field>
         <RoundPlanFields value={count} onChange={setCount} disabled={pending} />
       </FieldGroup>
@@ -99,7 +115,12 @@ export function CreateEventForm({
       )}
       <div className="access-form-actions">
         {cancel?.(pending)}
-        <Button type="submit" disabled={pending || !validRoundPlan(count)}>
+        <Button
+          type="submit"
+          disabled={
+            pending || !validRoundPlan(count) || !validRoundDuration(duration)
+          }
+        >
           {pending ? "Wird erstellt…" : "Turnier erstellen"}
         </Button>
       </div>

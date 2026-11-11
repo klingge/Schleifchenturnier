@@ -11,19 +11,16 @@ import type { Round } from "@/domain/tournament";
 import { getRoundPolicy } from "@/domain/round-rules";
 import {
   beginSave,
-  changeEntry,
   createEntryState,
   entryPersistence,
   finishSave,
   persistedPlayedScore,
   reconcileEntry,
-  scoreKey,
   validateScore,
   type EntryState,
   type ResultPersistence,
   type ResultValidation,
   type ScoreDraft,
-  type ScoreTeam,
 } from "./result-model";
 
 export type ResultMutation = (path: string, init: RequestInit) => Promise<void>;
@@ -34,8 +31,7 @@ export type RoundResultEntry = Readonly<{
   editable: boolean;
   validation: ResultValidation;
   persistence: ResultPersistence;
-  change(team: ScoreTeam, games: number | null): void;
-  replace(score: ScoreDraft): void;
+  save(score: ScoreDraft): Promise<void>;
 }>;
 
 export type RoundResults = Readonly<{
@@ -62,14 +58,7 @@ type RoundResultState = {
 };
 
 type RoundResultAction =
-  | { type: "score-replaced"; matchId: string; score: ScoreDraft }
   | { type: "source-changed"; round: Round | null }
-  | {
-      type: "score-changed";
-      matchId: string;
-      team: ScoreTeam;
-      games: number | null;
-    }
   | {
       type: "save-started";
       matchId: string;
@@ -130,27 +119,6 @@ function resultReducer(
     return reconcileRound(state, action.round);
   const existing = state.entries[action.matchId];
   if (!existing) return state;
-  if (action.type === "score-replaced")
-    return {
-      ...state,
-      entries: {
-        ...state.entries,
-        [action.matchId]: {
-          ...existing,
-          draft: action.score,
-          failedKey: null,
-          committedInSession: false,
-        },
-      },
-    };
-  if (action.type === "score-changed")
-    return {
-      ...state,
-      entries: {
-        ...state.entries,
-        [action.matchId]: changeEntry(existing, action.team, action.games),
-      },
-    };
   if (action.generation !== state.generation) return state;
   const entry =
     action.type === "save-started"
@@ -196,64 +164,58 @@ export function useRoundResults({
   const policy = getRoundPolicy(round?.state);
   const active = policy.resultAccess === "entry";
 
-  useEffect(() => {
-    if (!active || !round || state.roundId !== round.id) return;
-    for (const entry of Object.values(state.entries)) {
+  const save = useCallback(
+    async (matchId: string, snapshot: ScoreDraft) => {
       if (
-        validateScore(entry.draft) !== "valid" ||
-        entryPersistence(entry) !== "dirty" ||
-        entry.saving
+        !active ||
+        !round ||
+        state.roundId !== round.id ||
+        validateScore(snapshot) !== "valid"
       )
-        continue;
-      const draftKey = scoreKey(entry.draft);
-      if (draftKey === null || entry.failedKey === draftKey) continue;
-      const requestKey = state.generation + ":" + entry.matchId;
-      if (inFlight.current.has(requestKey)) continue;
+        throw new Error(
+          "Dieses Ergebnis kann gerade nicht gespeichert werden.",
+        );
+      const entry = state.entries[matchId];
+      if (!entry)
+        throw new Error(
+          "Die Begegnung ist nicht mehr verfügbar. Bitte lade die Runde neu.",
+        );
+      const requestKey = state.generation + ":" + matchId;
+      if (inFlight.current.has(requestKey))
+        throw new Error("Das Ergebnis wird bereits gespeichert.");
       inFlight.current.add(requestKey);
       const token = ++saveToken.current;
-      const snapshot = entry.draft;
       const generation = state.generation;
-      dispatch({
-        type: "save-started",
-        matchId: entry.matchId,
-        token,
-        snapshot,
-        generation,
-      });
-      void mutate("/admin/matches/" + entry.matchId + "/result", {
-        method: "PUT",
-        body: JSON.stringify({
-          teamAGames: snapshot.teamA,
-          teamBGames: snapshot.teamB,
-        }),
-      })
-        .then(() => {
-          inFlight.current.delete(requestKey);
-          dispatch({
-            type: "save-finished",
-            matchId: entry.matchId,
-            token,
-            succeeded: true,
-            generation,
-          });
-        })
-        .catch(() => {
-          inFlight.current.delete(requestKey);
-          dispatch({
-            type: "save-finished",
-            matchId: entry.matchId,
-            token,
-            succeeded: false,
-            generation,
-          });
+      dispatch({ type: "save-started", matchId, token, snapshot, generation });
+      try {
+        await mutate("/admin/matches/" + matchId + "/result", {
+          method: "PUT",
+          body: JSON.stringify({
+            teamAGames: snapshot.teamA,
+            teamBGames: snapshot.teamB,
+          }),
         });
-    }
-  }, [active, mutate, round, state]);
-
-  const change = useCallback(
-    (matchId: string, team: ScoreTeam, games: number | null) =>
-      dispatch({ type: "score-changed", matchId, team, games }),
-    [],
+        dispatch({
+          type: "save-finished",
+          matchId,
+          token,
+          succeeded: true,
+          generation,
+        });
+      } catch (cause) {
+        dispatch({
+          type: "save-finished",
+          matchId,
+          token,
+          succeeded: false,
+          generation,
+        });
+        throw cause;
+      } finally {
+        inFlight.current.delete(requestKey);
+      }
+    },
+    [active, mutate, round, state],
   );
 
   const entries = useMemo(() => {
@@ -270,13 +232,11 @@ export function useRoundResults({
         editable: active,
         validation: validateScore(entry.draft),
         persistence: entryPersistence(entry),
-        change: (team, games) => change(match.id, team, games),
-        replace: (score) =>
-          dispatch({ type: "score-replaced", matchId: match.id, score }),
+        save: (score) => save(match.id, score),
       });
     }
     return result;
-  }, [active, change, round, state.entries, state.roundId]);
+  }, [active, save, round, state.entries, state.roundId]);
 
   const progress = useMemo(() => {
     const matches = round?.matches ?? [];

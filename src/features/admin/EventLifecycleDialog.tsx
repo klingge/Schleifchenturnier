@@ -1,3 +1,5 @@
+import { DurationHint } from "@/components/input-hints";
+import { validRoundDuration } from "@/domain/event-rules";
 import { useRef, useState } from "react";
 import { Minus, Plus } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -60,8 +62,7 @@ export function EventLifecycleDialog({
   const valid =
     mode === "finish" ||
     mode === "archive" ||
-    ((mode === "resume" ||
-      (Number.isInteger(duration) && duration >= 1 && duration <= 240)) &&
+    ((mode === "resume" || validRoundDuration(duration)) &&
       ((!policy.canPlan && mode === "settings") ||
         validRoundPlan(count, completed)));
   const title =
@@ -150,6 +151,8 @@ export function EventLifecycleDialog({
                       </Button>
                       <Input
                         id="default-round-duration"
+                        aria-invalid={!validRoundDuration(duration)}
+                        aria-describedby="default-round-duration-hint"
                         className="duration-stepper-input"
                         type="number"
                         min={1}
@@ -176,6 +179,10 @@ export function EventLifecycleDialog({
                         <Plus />
                       </Button>
                     </div>
+                    <DurationHint
+                      id="default-round-duration-hint"
+                      value={duration}
+                    />
                   </Field>
                 )}
                 {mode === "settings" && !policy.canPlan ? (

@@ -102,7 +102,8 @@ export function Login({
               />
               {!operator && (
                 <FieldDescription id="key-login-help">
-                  Dein Schlüssel öffnet dein Turnier – auch auf weiteren
+                  Mit deinem Schlüssel kannst du genau ein Turnier anlegen.
+                  Danach bleibt er euer gemeinsamer Zugang – auch auf weiteren
                   Geräten.
                 </FieldDescription>
               )}

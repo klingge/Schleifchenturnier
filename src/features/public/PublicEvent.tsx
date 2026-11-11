@@ -15,6 +15,7 @@ import { Empty, Loading, Shell } from "@/components/app-shell";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { courtName, type EventData, type Player } from "@/domain/tournament";
+import { ribbonIndex, ribbonNames, wonRibbons } from "@/domain/ribbons";
 import { Leaderboard } from "@/features/tournament/Leaderboard";
 import { COURT_REVEAL_MS, useMoment } from "@/features/tournament/useMoment";
 import { useTournamentAccent } from "@/features/tournament/useTournamentAccent";
@@ -269,6 +270,17 @@ export function PublicEvent() {
         (a ? ids.slice(0, 2) : ids.slice(2)).find((x) => x !== selected)!,
       ),
       opps = (a ? ids.slice(2) : ids.slice(0, 2)).map(p);
+    const won = currentRound
+      ? wonRibbons([currentRound], selected).find(
+          (win) => win.matchId === match.id,
+        )
+      : undefined;
+    const ownScore = a ? match.team_a_games : match.team_b_games;
+    const opponentScore = a ? match.team_b_games : match.team_a_games;
+    const hasResult =
+      match.result_type === "played" &&
+      ownScore !== null &&
+      opponentScore !== null;
     detail = (
       <article
         className={cn(
@@ -290,7 +302,32 @@ export function PublicEvent() {
           own={p(selected)}
           partner={partner}
           opponents={opps}
+          wonRoundNumber={won?.roundNumber}
         />
+        {hasResult && (
+          <div className="public-assignment-result">
+            <div
+              className="public-result-score"
+              role="group"
+              aria-label={`Dein Doppel ${ownScore}, Gegner ${opponentScore}, Ergebnis bestätigt`}
+            >
+              <span>Euer Doppel</span>
+              <strong>
+                {ownScore} : {opponentScore}
+              </strong>
+              <span>Gegner</span>
+            </div>
+            {won && (
+              <p className="public-win-message">
+                <strong>Euer Schleifchen!</strong>
+                <span>
+                  {ribbonNames[ribbonIndex(won.roundNumber)]} · Für euren Sieg
+                  in Runde {won.roundNumber}.
+                </span>
+              </p>
+            )}
+          </div>
+        )}
       </article>
     );
   }
