@@ -54,7 +54,11 @@ describe("ribbon", () => {
       for (const reel of [0, 0.5, 1]) {
         const band = layoutBand(count, position, reel, 600);
         expect(band.rows).toHaveLength(count);
-        expect(band.front + band.back + band.seam).not.toMatch(/NaN|Infinity/);
+        // A single malformed command makes browsers drop the rest of a path.
+        const p = "-?\\d+\\.\\d -?\\d+\\.\\d";
+        const command = new RegExp(`M${p}|L${p}|Q${p} ${p}|Z`, "g");
+        for (const path of [band.front, band.back, band.seam])
+          expect(path.replace(command, "")).toBe("");
       }
     const { rows } = layoutBand(count, count - 1, 0, 844);
     expect(rows.at(-1)!.bigOpacity).toBe(1);
