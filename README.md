@@ -59,7 +59,7 @@ Der Zugang verwendet einen Schlüssel pro Turnier. Organisatoren melden sich unt
 
 ## Schnellstart
 
-Voraussetzungen: Node.js 22 oder neuer und npm.
+Voraussetzungen: Node.js 22.19 oder neuer und npm.
 
 ```powershell
 npm install
