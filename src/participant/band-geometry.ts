@@ -5,7 +5,7 @@ export const STEP = 110;
 const SLANT = 10;
 const GAP = 14;
 const SMALL = 48;
-const BIG = 180;
+const BIG = 196;
 /** Above this line the ribbon folds into the pile below the bow. */
 const PILE = 148;
 /** Satin bends softly where it folds; only cut ends stay pointed. */
@@ -269,7 +269,7 @@ export function layoutBand(
       clamp(((bottom - top) / heights[i] - 0.7) * 5) *
       clamp((height - 210 - middle) / 20);
     return {
-      top: middle - 95,
+      top: middle - BIG / 2,
       scale: heights[i] / BIG,
       bigOpacity: clamp((weights[i] - 0.42) / 0.25) * visible,
       smallOpacity: clamp((0.42 - weights[i]) / 0.25) * visible,

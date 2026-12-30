@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { STAGE_WIDTH } from "./band-geometry";
 
-/** Below this height the band has no room between bow and spool. */
-const MIN_HEIGHT = 560;
+/** Below this height the big round would run into the taper at the spool. */
+const MIN_HEIGHT = 612;
 const MAX_SCALE = 1.25;
 
 export function fitStage(width: number, height: number) {
