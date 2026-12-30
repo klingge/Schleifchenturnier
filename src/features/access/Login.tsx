@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LockKey } from "@phosphor-icons/react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -61,14 +60,10 @@ export function Login({
     <Shell>
       <div className="login">
         <section>
-          <Badge variant="secondary">Turnierleitung</Badge>
-          <h1>SGA Schleifchen&shy;turnier</h1>
+          <h1>Turnierleitung</h1>
           <p>
             Spieler eintragen, Doppel auslosen oder selbst zusammenstellen und
             Ergebnisse direkt festhalten.
-          </p>
-          <p className="login-note">
-            Eine zentrale Oberfläche für den gesamten Turniertag.
           </p>
         </section>
         <form className="panel" onSubmit={submit}>

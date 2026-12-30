@@ -226,7 +226,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     open("/admin/events/own/dashboard");
     fireEvent.pointerDown(
       await screen.findByRole("button", {
-        name: "Veranstaltungsaktionen öffnen",
+        name: "Mehr Veranstaltungsaktionen öffnen",
       }),
       { button: 0, ctrlKey: false },
     );
@@ -245,7 +245,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       open("/admin/events/own/dashboard");
       fireEvent.pointerDown(
         await screen.findByRole("button", {
-          name: "Veranstaltungsaktionen öffnen",
+          name: "Mehr Veranstaltungsaktionen öffnen",
         }),
         { button: 0, ctrlKey: false },
       );
@@ -280,7 +280,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     open("/admin/events/own/dashboard");
     fireEvent.pointerDown(
       await screen.findByRole("button", {
-        name: "Veranstaltungsaktionen öffnen",
+        name: "Mehr Veranstaltungsaktionen öffnen",
       }),
       { button: 0, ctrlKey: false },
     );

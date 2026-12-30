@@ -24,11 +24,9 @@ import {
   PencilSimple,
   Pause,
   Play,
-  Plus,
   Shuffle,
   Trophy,
   Users,
-  X,
 } from "@phosphor-icons/react";
 
 import {
@@ -186,7 +184,6 @@ export function EventAdmin({
   }, [activeTab, id, data, drawReveal.active, drawReveal.stop]);
   const [redrawConfirmOpen, setRedrawConfirmOpen] = useState(false);
   const [manualEditorOpen, setManualEditorOpen] = useState(false);
-  const [participantAddOpen, setParticipantAddOpen] = useState(false);
   const [participantNameLength, setParticipantNameLength] = useState(0);
   useEffect(() => {
     setParticipantNameLength(0);
@@ -244,14 +241,13 @@ export function EventAdmin({
       return;
     }
   }, [data, defaultTab, id, nav, requestedTab]);
+  const refocusParticipant = useRef(false);
   useEffect(() => {
-    if (activeTab !== "teilnehmer" || configurationLocked) {
-      setParticipantAddOpen(false);
-      return;
-    }
-    if (participantAddOpen && !participantAdding)
+    if (!participantAdding && refocusParticipant.current) {
       participantNameRef.current?.focus();
-  }, [activeTab, configurationLocked, participantAddOpen, participantAdding]);
+      refocusParticipant.current = false;
+    }
+  }, [participantAdding]);
   if (!data)
     return error ? (
       <UiAlert variant="destructive">
@@ -343,10 +339,30 @@ export function EventAdmin({
       setGenerating(false);
     }
   };
+  const lockReason =
+    eventPolicy?.finished || eventPolicy?.archived
+      ? "Das Turnier ist geschlossen."
+      : "Änderungen sind nach dem Rundenabschluss wieder möglich.";
+  const roundLabel =
+    round &&
+    `Runde ${round.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""}`;
+  const completeButton = roundCanComplete && (
+    <UiButton
+      size="lg"
+      disabled={!roundResults.completion.allowed}
+      onClick={roundResults.completion.run}
+    >
+      <Check data-icon="inline-start" />{" "}
+      {eventPolicy?.finalRound
+        ? "Runde und Turnier abschließen"
+        : "Runde abschließen"}
+    </UiButton>
+  );
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (participantAdding) return;
     const f = e.currentTarget;
+    refocusParticipant.current = true;
     setParticipantAdding(true);
     try {
       await mutate(`/admin/events/${id}/players`, {
@@ -379,7 +395,7 @@ export function EventAdmin({
             />
             <span>
               <strong>SG Arheilgen</strong>
-              <small>Schleifchenturnier</small>
+              <small>Schleifchen&shy;turnier</small>
             </span>
             <UiButton
               className="platzplan-nav-toggle"
@@ -453,7 +469,7 @@ export function EventAdmin({
                 rel="noreferrer"
               >
                 <ArrowRight />
-                Öffentliche Ansicht
+                Teilnehmerseite öffnen
               </a>
               <QR
                 url={`${window.location.origin}/event/${data.event.public_slug}`}
@@ -494,7 +510,7 @@ export function EventAdmin({
                       : eventPolicy?.finished
                         ? "Turnier beendet"
                         : round
-                          ? `Runde ${round.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""}${
+                          ? `${roundLabel}${
                               round.state === "completed"
                                 ? " abgeschlossen"
                                 : ""
@@ -525,9 +541,10 @@ export function EventAdmin({
                       className="event-actions-trigger"
                       variant="ghost"
                       size="icon-lg"
-                      aria-label="Veranstaltungsaktionen öffnen"
+                      aria-label="Mehr Veranstaltungsaktionen öffnen"
                     >
                       <DotsThreeVertical />
+                      <span>Mehr</span>
                     </UiButton>
                   </UiDropdownMenuTrigger>
                   <UiDropdownMenuContent
@@ -592,7 +609,8 @@ export function EventAdmin({
                   .filter((r) => r.state === "completed")
                   .reverse()
                   .map((r) => (
-                    <section key={r.id}>
+                    <section key={r.id} className="history-round">
+                      <h3>Runde {r.round_number}</h3>
                       {r.matches.map((m) => (
                         <ScoreCorrection
                           key={m.id}
@@ -694,6 +712,7 @@ export function EventAdmin({
             <UiCard
               className={cn(
                 "control-stage",
+                resultEntryOpen && "is-scoring",
                 lobbyOpen && "is-draw-stage",
                 round?.state === "completed" && "is-recap-stage",
               )}
@@ -707,35 +726,23 @@ export function EventAdmin({
                       : round.state === "completed"
                         ? "Aktualisierte Bestenliste"
                         : resultEntryOpen
-                          ? `Runde ${round.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""} · ${round.state === "paused" ? "Pausiert" : round.state === "results" ? "Ergebnisse" : "Läuft"}`
+                          ? `${roundLabel} · ${round.state === "paused" ? "Pausiert" : round.state === "results" ? "Ergebnisse" : "Läuft"}`
                           : round.state === "published"
-                            ? "Doppel veröffentlicht"
+                            ? `${roundLabel} · Doppel veröffentlicht`
                             : "Runde vorbereiten"}
                 </UiCardTitle>
-                <UiCardDescription>
-                  {eventPolicy?.finished
-                    ? "Das Turnier ist beendet. Ergebnisse können weiterhin berichtigt werden."
-                    : !round
-                      ? "Wer spielt in der ersten Runde zusammen?"
-                      : round.state === "completed"
-                        ? `Runde ${round.round_number} ist abgeschlossen.`
-                        : resultEntryOpen
-                          ? "Ergebnisse können eingetragen werden, sobald ein Platz fertig ist."
+                {!resultEntryOpen && (
+                  <UiCardDescription>
+                    {eventPolicy?.finished
+                      ? "Das Turnier ist beendet. Ergebnisse können weiterhin berichtigt werden."
+                      : !round
+                        ? "Wer spielt in der ersten Runde zusammen?"
+                        : round.state === "completed"
+                          ? `Runde ${round.round_number} ist abgeschlossen.`
                           : "Die aktuelle Runde ist für die Teilnehmer sichtbar."}
-                </UiCardDescription>
+                  </UiCardDescription>
+                )}
                 <UiCardAction className="stage-actions">
-                  {resultEntryOpen && (
-                    <UiButton
-                      size="lg"
-                      disabled={!roundCanComplete}
-                      onClick={roundResults.completion.run}
-                    >
-                      <Check data-icon="inline-start" />{" "}
-                      {eventPolicy?.finalRound
-                        ? "Runde und Turnier abschließen"
-                        : "Runde abschließen"}
-                    </UiButton>
-                  )}
                   {round?.state === "published" &&
                     !eventPolicy?.archived &&
                     !eventPolicy?.finished &&
@@ -829,16 +836,6 @@ export function EventAdmin({
                       <Play data-icon="inline-start" /> Turnier fortsetzen
                     </UiButton>
                   )}
-                  {round &&
-                    !eventPolicy?.archived &&
-                    !eventPolicy?.finished &&
-                    roundPolicy.clock !== "hidden" && (
-                      <Clock
-                        round={round}
-                        mutate={mutate}
-                        startAccent={tournamentAccent === "start"}
-                      />
-                    )}
                   {eventPolicy?.canFinish && (
                     <UiButton
                       className="finish-action"
@@ -878,7 +875,17 @@ export function EventAdmin({
                 {round && roundPolicy.configurationLocked && (
                   <>
                     <div className="round-extras">
-                      <RoundRibbon round={round} />
+                      {round &&
+                        !eventPolicy?.archived &&
+                        !eventPolicy?.finished &&
+                        roundPolicy.clock !== "hidden" && (
+                          <Clock
+                            round={round}
+                            mutate={mutate}
+                            startAccent={tournamentAccent === "start"}
+                          />
+                        )}
+                      {!resultEntryOpen && <RoundRibbon round={round} />}
                       {sittingOutPlayers.length > 0 && (
                         <UiDialog>
                           <UiDialogTrigger asChild>
@@ -929,7 +936,10 @@ export function EventAdmin({
                       <ResultProgress
                         entries={roundResults.entries}
                         total={round.matches.length}
-                      />
+                        roundNumber={round.round_number}
+                      >
+                        {completeButton}
+                      </ResultProgress>
                     )}
                     <div className="matches dashboard-matches">
                       {round.matches.map((m, index) => (
@@ -949,6 +959,11 @@ export function EventAdmin({
                         />
                       ))}
                     </div>
+                    {resultEntryOpen &&
+                      round.matches.length > 2 &&
+                      completeButton && (
+                        <div className="round-end-action">{completeButton}</div>
+                      )}
                   </>
                 )}
               </UiCardContent>
@@ -961,6 +976,7 @@ export function EventAdmin({
                 courts={data.courts}
                 mutate={mutate}
                 editable={!configurationLocked}
+                lockReason={lockReason}
                 showSetupAction={initialSetup}
                 setupReady={initialSetupReady}
                 onSetupContinue={() => nav(`/admin/events/${id}/dashboard`)}
@@ -975,55 +991,20 @@ export function EventAdmin({
                       {activePlayers} von {participantCount} aktiv
                     </UiCardDescription>
                   )}
-                  {!configurationLocked && (
-                    <UiCardAction>
-                      <UiButton
-                        className="participant-add-trigger"
-                        type="button"
-                        variant={participantAddOpen ? "secondary" : "default"}
-                        aria-expanded={participantAddOpen}
-                        aria-controls="participant-add-form"
-                        onClick={() => {
-                          setParticipantAddOpen((open) => !open);
-                          setParticipantNameLength(0);
-                        }}
-                      >
-                        {participantAddOpen ? (
-                          <>
-                            <X data-icon="inline-start" /> Schließen
-                          </>
-                        ) : (
-                          <>
-                            <Plus data-icon="inline-start" /> Hinzufügen
-                          </>
-                        )}
-                      </UiButton>
-                    </UiCardAction>
-                  )}
                 </UiCardHeader>
                 <UiCardContent>
                   {configurationLocked && (
                     <UiAlert className="configuration-lock" role="status">
                       <LockKey />
                       <UiAlertTitle>Teilnehmer im Lesemodus</UiAlertTitle>
-                      <UiAlertDescription>
-                        {eventPolicy?.finished || eventPolicy?.archived
-                          ? "Das Turnier ist geschlossen."
-                          : "Änderungen sind nach dem Rundenabschluss wieder möglich."}
-                      </UiAlertDescription>
+                      <UiAlertDescription>{lockReason}</UiAlertDescription>
                     </UiAlert>
                   )}
-                  {!configurationLocked && participantAddOpen && (
+                  {!configurationLocked && (
                     <form
                       id="participant-add-form"
                       className="participant-add-form"
                       onSubmit={add}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape" && !participantAdding) {
-                          event.preventDefault();
-                          setParticipantAddOpen(false);
-                        }
-                      }}
                     >
                       <UiField>
                         <UiFieldLabel
@@ -1052,14 +1033,6 @@ export function EventAdmin({
                         />
                       </UiField>
                       <div className="participant-add-actions">
-                        <UiButton
-                          type="button"
-                          variant="outline"
-                          disabled={participantAdding}
-                          onClick={() => setParticipantAddOpen(false)}
-                        >
-                          Abbrechen
-                        </UiButton>
                         <UiButton type="submit" disabled={participantAdding}>
                           {participantAdding
                             ? "Wird hinzugefügt…"
@@ -1155,7 +1128,7 @@ export function EventAdmin({
                     <p className="participant-empty">
                       {configurationLocked
                         ? "Noch keine Teilnehmer eingetragen."
-                        : "Noch keine Teilnehmer. Über „+ Hinzufügen“ geht es los."}
+                        : "Noch keine Teilnehmer."}
                     </p>
                   )}
                 </UiCardContent>

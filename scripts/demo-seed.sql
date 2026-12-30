@@ -6,7 +6,7 @@ INSERT INTO events (
   id, public_slug, name, event_date, default_round_duration_seconds,
   default_court_count, status, created_at, updated_at
 ) VALUES (
-  'portfolio-demo-event', 'sommerfest-demo', 'SGA Sommerfest 2026',
+  'portfolio-demo-event', 'sommerfest-demo', 'Schleifchenturnier 2026',
   '2026-08-15', 900, 3, 'active',
   '2026-08-15T08:00:00.000Z', '2026-08-15T09:30:00.000Z'
 );

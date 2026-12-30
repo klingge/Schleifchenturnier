@@ -25,6 +25,7 @@ export function ScoreSelection({
   value,
   onSave,
   triggerLabel,
+  compact = false,
   disabled = false,
   fullCardTrigger = false,
 }: {
@@ -34,6 +35,7 @@ export function ScoreSelection({
   value: ScoreDraft;
   onSave(score: ScoreDraft): Promise<void>;
   triggerLabel?: string;
+  compact?: boolean;
   disabled?: boolean;
   fullCardTrigger?: boolean;
 }) {
@@ -110,17 +112,21 @@ export function ScoreSelection({
           variant="outline"
           disabled={disabled}
           className={
-            expandsToCard
-              ? "score-select-trigger is-full-card-trigger"
-              : "score-select-trigger"
+            compact
+              ? "history-edit"
+              : expandsToCard
+                ? "score-select-trigger is-full-card-trigger"
+                : "score-select-trigger"
           }
           aria-label={triggerLabel ?? `Ergebnis für ${court} ${action}`}
         >
-          <strong>
-            {value.teamA ?? "–"} : {value.teamB ?? "–"}
-          </strong>
+          {!compact && (
+            <strong>
+              {value.teamA ?? "–"} : {value.teamB ?? "–"}
+            </strong>
+          )}
           <PencilSimple aria-hidden="true" />
-          <span>Ergebnis {action}</span>
+          <span>{compact ? "Bearbeiten" : `Ergebnis ${action}`}</span>
         </Button>
       </DialogTrigger>
       <DialogContent

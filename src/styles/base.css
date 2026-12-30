@@ -5,20 +5,21 @@
   font-kerning: normal;
   color: var(--ink);
   background: var(--bg);
-  --bg: #f7f3ea;
-  --surface: #fffdf7;
-  --surface-raised: #fffdf7;
-  --surface-tint: #e7eadc;
-  --surface-tint-strong: #d3ddc9;
-  --ink: #163d35;
-  --muted: #59665e;
-  --shad-muted: #ebece0;
-  --quiet: #59665e;
-  --line: #dcded0;
-  --line-strong: #879b86;
-  --primary: #20594b;
-  --primary-strong: #123d35;
-  --primary-soft: #e4eadb;
+  --club-blue: #009ed6;
+  --primary: #006b9b;
+  --primary-strong: #004a71;
+  --primary-soft: #dff3fc;
+  --bg: #f1f6fa;
+  --surface: #ffffff;
+  --surface-raised: var(--surface);
+  --surface-tint: #e8f1f7;
+  --surface-tint-strong: #c4e6f7;
+  --ink: #171d26;
+  --muted: #47596b;
+  --shad-muted: var(--surface-tint);
+  --quiet: var(--muted);
+  --line: #cbd9e3;
+  --line-strong: #70869a;
   --court: #527952;
   --court-deep: #315344;
   --clay: oklch(62% 0.12 45);
@@ -45,7 +46,7 @@
   --card-foreground: var(--ink);
   --popover: var(--surface-raised);
   --popover-foreground: var(--ink);
-  --primary-foreground: #fffdf7;
+  --primary-foreground: var(--surface);
   --secondary: var(--primary-soft);
   --secondary-foreground: var(--primary-strong);
   --muted-foreground: var(--muted);
@@ -53,8 +54,8 @@
   --accent-foreground: var(--primary-strong);
   --destructive: var(--danger);
   --border: var(--line);
-  --input: var(--line);
-  --ring: #b95136;
+  --input: var(--line-strong);
+  --ring: var(--primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -69,6 +70,16 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+::selection {
+  color: var(--ink);
+  background: var(--surface-tint-strong);
+}
+
+input,
+textarea {
+  caret-color: var(--primary);
 }
 
 * {
@@ -260,13 +271,6 @@ label {
   gap: var(--space-2);
   font-weight: 750;
   font-size: 0.88rem;
-}
-
-.login-note {
-  margin: var(--space-5) 0 0;
-  color: var(--primary-strong);
-  font-size: 0.92rem;
-  font-weight: 750;
 }
 
 .form {

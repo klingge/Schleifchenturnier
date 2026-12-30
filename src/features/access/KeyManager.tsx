@@ -309,7 +309,7 @@ export function KeyManager() {
           if (!open && !pending) setAction(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere">
           <DialogHeader>
             <DialogTitle>
               {action?.mode === "rotate"
@@ -374,7 +374,7 @@ export function KeyManager() {
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere">
           <DialogHeader>
             <DialogTitle>Dein Turnierschlüssel</DialogTitle>
             <DialogDescription>

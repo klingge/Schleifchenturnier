@@ -187,7 +187,7 @@ export function EventLifecycleDialog({
                 )}
                 {mode === "settings" && !policy.canPlan ? (
                   <div className="round-plan-summary">
-                    <span>Turnierdauer</span>
+                    <span>Turnierende</span>
                     <strong>
                       {event.planned_round_count === null
                         ? "Selbst beenden"

@@ -217,8 +217,8 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --shadow-soft: 0 16px 40px rgb(18 61 53 / 8%);
-  --shadow-popover: 0 18px 48px rgb(18 61 53 / 16%);
+  --shadow-soft: 0 16px 40px rgb(0 42 71 / 8%);
+  --shadow-popover: 0 18px 48px rgb(0 42 71 / 16%);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-control: 180ms;
   --motion-state: 240ms;
@@ -267,7 +267,7 @@ input,
   padding-inline: max(var(--space-5), calc((100vw - 1420px) / 2));
   border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 15%);
   background: color-mix(in oklch, var(--surface-raised), transparent 7%);
-  box-shadow: 0 8px 24px rgb(18 61 53 / 4%);
+  box-shadow: 0 8px 24px rgb(0 42 71 / 4%);
   backdrop-filter: blur(16px) saturate(120%);
 }
 
@@ -281,7 +281,7 @@ input,
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-raised);
-  box-shadow: 0 5px 14px rgb(18 61 53 / 8%);
+  box-shadow: 0 5px 14px rgb(0 42 71 / 8%);
 }
 
 .brand strong {
@@ -340,11 +340,11 @@ h3,
   border-color: var(--line);
   border-radius: 16px;
   background: var(--surface-raised);
-  box-shadow: 0 1px 0 rgb(18 61 53 / 3%);
+  box-shadow: 0 1px 0 rgb(0 42 71 / 3%);
 }
 
 [data-slot="dialog-overlay"] {
-  background: rgb(18 61 53 / 20%);
+  background: rgb(0 42 71 / 20%);
   backdrop-filter: blur(4px);
 }
 
@@ -397,7 +397,6 @@ main:has(.login) {
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line-strong);
   border-radius: 16px;
   background: var(--surface-raised);
   box-shadow: var(--shadow-soft);
@@ -411,31 +410,18 @@ main:has(.login) {
   background: var(--primary-strong);
 }
 
-.login > section [data-slot="badge"] {
-  width: fit-content;
-  border-color: rgb(255 253 247 / 28%);
-  background: rgb(255 253 247 / 14%);
-  color: var(--surface-raised);
-}
-
 .login section > h1 {
-  max-width: 11ch;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   margin-block: var(--space-5) var(--space-4);
   color: var(--surface-raised);
-  font-size: clamp(2.7rem, 6vw, 4.75rem);
+  font-size: clamp(2rem, 4vw, 3.75rem);
   line-height: 0.92;
 }
 
-.login section > p,
-.login-note {
+.login section > p {
   max-width: 40ch;
-  color: #e7eadc;
-}
-
-.login-note {
-  padding-top: var(--space-5);
-  border-top: 1px solid rgb(255 253 247 / 20%);
-  font-size: 0.9rem;
+  color: var(--surface-tint);
 }
 
 .login form.panel {
@@ -534,7 +520,7 @@ main:has(.login) {
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   background: var(--surface-raised);
-  box-shadow: 0 10px 26px rgb(18 61 53 / 8%);
+  box-shadow: 0 10px 26px rgb(0 42 71 / 8%);
   transition:
     transform var(--motion-state) var(--ease-out-expo),
     border-color var(--motion-control) var(--ease-out-expo),
@@ -544,7 +530,7 @@ main:has(.login) {
 .match:hover {
   transform: translateY(-2px);
   border-color: var(--primary);
-  box-shadow: 0 16px 34px rgb(18 61 53 / 12%);
+  box-shadow: 0 16px 34px rgb(0 42 71 / 12%);
 }
 
 .court-label {
@@ -661,20 +647,28 @@ main:has(.login) {
 /* Responsive behavior */
 
 @media (max-width: 900px) {
+  main:has(.login) {
+    padding-block: var(--space-4);
+  }
+
   .login {
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
   }
 
   .login > section {
-    min-height: 310px;
-    padding: var(--space-6);
+    min-height: 0;
+    padding: var(--space-5);
   }
 
   .login section > h1 {
-    font-size: clamp(2.7rem, 10vw, 4.2rem);
+    margin-block: 12px;
+    font-size: clamp(2rem, 7vw, 3rem);
+    line-height: 1.05;
   }
 
   .login form.panel {
+    padding: var(--space-5);
     max-width: 600px;
   }
 }
@@ -743,7 +737,7 @@ main:has(.login) {
   }
 
   .login section > h1 {
-    font-size: 2.8rem;
+    font-size: 2rem;
   }
 
   .overview-page .heading {

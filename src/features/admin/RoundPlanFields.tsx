@@ -22,7 +22,7 @@ export function RoundPlanFields({
   return (
     <>
       <Field data-disabled={disabled}>
-        <FieldLabel id={`${id}-label`}>Turnierdauer</FieldLabel>
+        <FieldLabel id={`${id}-label`}>Turnierende</FieldLabel>
         <ToggleGroup
           type="single"
           variant="outline"

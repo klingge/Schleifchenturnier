@@ -3,15 +3,20 @@ import {
   ArrowClockwise,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { Ribbon } from "@/features/tournament/Ribbons";
 import { Progress } from "@/components/ui/progress";
 import type { RoundResultEntry } from "./results/use-round-results";
 
 export function ResultProgress({
   entries,
   total,
+  roundNumber,
+  children,
 }: {
   entries: ReadonlyMap<string, RoundResultEntry>;
   total: number;
+  roundNumber?: number;
+  children?: React.ReactNode;
 }) {
   const results = [...entries.values()];
   const recorded = results.filter(
@@ -30,7 +35,10 @@ export function ResultProgress({
   return (
     <div className="result-progress" data-complete={complete}>
       <div className="result-progress-summary" role="status" aria-live="polite">
-        <strong>{label}</strong>
+        <strong>
+          {roundNumber && <Ribbon roundNumber={roundNumber} />}
+          {label}
+        </strong>
         {failed ? (
           <span className="result-progress-feedback failed">
             <WarningCircle aria-hidden="true" />
@@ -54,6 +62,7 @@ export function ResultProgress({
         aria-valuetext={label}
         aria-label="Gespeicherte Ergebnisse dieser Runde"
       />
+      {children}
     </div>
   );
 }

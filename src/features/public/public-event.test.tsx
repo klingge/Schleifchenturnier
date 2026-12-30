@@ -272,7 +272,7 @@ describe("public event refresh behavior", () => {
     ).toBeTruthy();
   });
 
-  it("shows round status once beside the assignment, and moves it back for name selection and final standings", async () => {
+  it("shows round status once for selection or assignment and removes it for final standings", async () => {
     await openAssignment();
     const status = () => document.querySelectorAll(".public-round-status");
     expect(status()).toHaveLength(1);
@@ -312,8 +312,14 @@ describe("public event refresh behavior", () => {
       ...nextRound("round", "completed"),
       event: { ...eventData.event, finished_at: "2026-10-10T12:00:00Z" },
     });
-    expect(status()).toHaveLength(1);
-    expect(status()[0].closest(".public-page-heading")).toBeTruthy();
+    expect(status()).toHaveLength(0);
+    expect(screen.getByText("Endwertung")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Turnier beendet" }),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText(eventData.event.name, { exact: false }),
+    ).toHaveLength(1);
   });
 
   it("reveals a new round once without remounting names or replaying unchanged data", async () => {

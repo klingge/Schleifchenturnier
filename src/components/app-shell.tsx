@@ -59,7 +59,7 @@ export function Shell({
             fetchPriority="high"
           />
           <span>
-            <strong>SGA Schleifchenturnier</strong>
+            <strong>Schleifchenturnier</strong>
             <small>SG Arheilgen Tennis</small>
           </span>
         </a>

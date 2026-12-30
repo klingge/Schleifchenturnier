@@ -1,3 +1,12 @@
+.login :is(input, button),
+.login-switch,
+.overview-actions > :is(button, a),
+.key-row-actions button,
+.key-create :is(input, button) {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
 .login-switch {
   color: var(--primary);
   font-size: 0.9rem;

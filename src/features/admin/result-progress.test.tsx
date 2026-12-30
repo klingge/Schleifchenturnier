@@ -135,16 +135,21 @@ describe("confirmed result feedback", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Ergebnis aus Runde 1 bearbeiten" }),
+      screen.getByRole("button", {
+        name: /Ergebnis aus Runde 1 bearbeiten · Platz 1/,
+      }),
     );
     fireEvent.click(screen.getByRole("button", { name: "5" }));
     fireEvent.click(screen.getByRole("button", { name: "Ergebnis speichern" }));
     await screen.findByText("Verbindung unterbrochen");
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     expect(screen.getByText("Änderung nicht bestätigt")).toBeTruthy();
-    expect(container.querySelector(".correction-teams > b")?.textContent).toBe(
-      "6:4",
-    );
+    expect(
+      Array.from(
+        container.querySelectorAll(".correction-teams > b"),
+        (node) => node.textContent,
+      ),
+    ).toEqual(["6", "4"]);
   });
   it("excludes saving, dirty, failed and open results from the completed count", () => {
     const states = ["saved", "saving", "dirty", "failed", "open"] as const;
@@ -231,7 +236,9 @@ describe("confirmed result feedback", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Ergebnis aus Runde 1 bearbeiten" }),
+      screen.getByRole("button", {
+        name: /Ergebnis aus Runde 1 bearbeiten · Platz 1/,
+      }),
     );
     fireEvent.click(
       screen.getByRole("button", {

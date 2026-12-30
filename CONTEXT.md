@@ -1,4 +1,4 @@
-# SGA-Sommerfest-Turnier
+# Schleifchenturnier
 
 Dieses Projekt koordiniert ein zeitgesteuertes Tennis-Doppelturnier vom Aufbau bis zur abgeschlossenen Wertung.
 

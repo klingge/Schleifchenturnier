@@ -148,9 +148,11 @@ describe("Platznamen eingeben", () => {
         courts={courts}
         mutate={vi.fn()}
         editable={false}
+        lockReason="Das Turnier ist geschlossen."
       />,
     );
 
+    expect(screen.getByText("Das Turnier ist geschlossen.")).toBeTruthy();
     expect(screen.getByText("Aus")).toBeTruthy();
     expect(screen.queryByText("Aktiv")).toBeNull();
   });

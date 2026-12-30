@@ -30,7 +30,6 @@ import {
 import { Button as UiButton } from "@/components/ui/button";
 import {
   Card as UiCard,
-  CardAction as UiCardAction,
   CardContent as UiCardContent,
   CardDescription as UiCardDescription,
   CardFooter as UiCardFooter,
@@ -95,12 +94,12 @@ export function QR({ url }: { url: string }) {
     >
       <UiDialogTrigger asChild>
         <UiButton variant="outline">
-          <LinkIcon data-icon="inline-start" /> Teilnehmeransicht
+          <LinkIcon data-icon="inline-start" /> QR-Code &amp; Link teilen
         </UiButton>
       </UiDialogTrigger>
       <UiDialogContent className="admin-dialog viewport-dialog sm:max-w-md">
         <UiDialogHeader>
-          <UiDialogTitle>Teilnehmeransicht</UiDialogTitle>
+          <UiDialogTitle>QR-Code &amp; Link teilen</UiDialogTitle>
         </UiDialogHeader>
         <UiDialogBody className="qr">
           {img ? (
@@ -260,35 +259,30 @@ export function ScoreCorrection({
     correction.persistence === "saved"
       ? correction.draft
       : { teamA: match.team_a_games, teamB: match.team_b_games };
-  const playerPill = (id: string) => {
-    const player = players.get(id);
-    return (
-      <span className={id === playerId ? "selected-player" : ""}>
-        <i>{player?.emoji}</i>
-        {player?.display_name}
-      </span>
-    );
-  };
+  const playerName = (id: string) => (
+    <span className={id === playerId ? "selected-player" : undefined}>
+      {players.get(id)?.display_name}
+    </span>
+  );
   return (
     <article className="score-correction">
       <header>
         <div>
           <strong>
-            Runde {round.round_number}
-            {" \u00b7 "}
+            {playerId && `Runde ${round.round_number} · `}
             {courtName(match)}
           </strong>
-          <small>
-            {correction.persistence === "failed"
-              ? "Änderung nicht bestätigt"
-              : correction.persistence === "saving"
-                ? "Ergebnis wird gespeichert…"
-                : match.result_type === "missing"
-                  ? "Als fehlend gewertet"
-                  : "Gespeichertes Ergebnis"}
-          </small>
+          {correction.persistence === "failed" ? (
+            <small>Änderung nicht bestätigt</small>
+          ) : correction.persistence === "saving" ? (
+            <small>Ergebnis wird gespeichert…</small>
+          ) : match.result_type === "missing" &&
+            correction.persistence !== "saved" ? (
+            <small>Als fehlend gewertet</small>
+          ) : null}
         </div>
         <ScoreSelection
+          compact
           court={courtName(match)}
           teamA={[match.team_a_player_1_id, match.team_a_player_2_id]
             .map((id) => players.get(id)?.display_name)
@@ -298,21 +292,20 @@ export function ScoreCorrection({
             .join(" & ")}
           value={correction.draft}
           onSave={correction.save}
-          triggerLabel={`Ergebnis aus Runde ${round.round_number} bearbeiten`}
+          triggerLabel={`Ergebnis aus Runde ${round.round_number} bearbeiten · ${courtName(match)}`}
         />
       </header>
       <div className="correction-teams">
         <div>
-          {playerPill(match.team_a_player_1_id)}
-          {playerPill(match.team_a_player_2_id)}
+          {playerName(match.team_a_player_1_id)} &amp;{" "}
+          {playerName(match.team_a_player_2_id)}
         </div>
-        <b>
-          {a ?? "-"}:{b ?? "-"}
-        </b>
+        <b>{a ?? "–"}</b>
         <div>
-          {playerPill(match.team_b_player_1_id)}
-          {playerPill(match.team_b_player_2_id)}
+          {playerName(match.team_b_player_1_id)} &amp;{" "}
+          {playerName(match.team_b_player_2_id)}
         </div>
+        <b>{b ?? "–"}</b>
       </div>
       {correction.committed && <p role="status">Ergebnis aktualisiert.</p>}
     </article>
@@ -610,6 +603,7 @@ export function CourtManager({
   courts,
   mutate,
   editable = true,
+  lockReason,
   showSetupAction = false,
   setupReady = false,
   onSetupContinue,
@@ -618,6 +612,7 @@ export function CourtManager({
   courts: Court[];
   mutate: (path: string, init: RequestInit) => Promise<void>;
   editable?: boolean;
+  lockReason?: string;
   showSetupAction?: boolean;
   setupReady?: boolean;
   onSetupContinue?: () => void;
@@ -669,47 +664,41 @@ export function CourtManager({
             {activeCount} von {courts.length} aktiv
           </UiCardDescription>
         )}
-        <UiCardAction className="court-add-toolbar">
-          {editable && (
-            <form className="court-add-form" onSubmit={addCourt}>
-              <UiField>
-                <UiFieldLabel className="sr-only" htmlFor="court-name">
-                  Platzname
-                </UiFieldLabel>
-                <UiInput
-                  ref={courtNameRef}
-                  id="court-name"
-                  aria-describedby="court-name-limit"
-                  onChange={(e) => setCourtNameLength(e.target.value.length)}
-                  name="name"
-                  placeholder="z. B. Halle 1"
-                  maxLength={40}
-                  disabled={courtAdding || atCourtLimit}
-                  aria-busy={courtAdding}
-                  required
-                />
-                <TextLengthHint
-                  id="court-name-limit"
-                  length={courtNameLength}
-                />
-              </UiField>
-              <div className="court-add-actions">
-                <UiButton type="submit" disabled={courtAdding || atCourtLimit}>
-                  {courtAdding ? "Wird hinzugefügt…" : "Hinzufügen"}
-                </UiButton>
-              </div>
-            </form>
-          )}
-        </UiCardAction>
       </UiCardHeader>
       <UiCardContent>
+        {editable && (
+          <form className="court-add-form" onSubmit={addCourt}>
+            <UiField>
+              <UiFieldLabel className="sr-only" htmlFor="court-name">
+                Platzname
+              </UiFieldLabel>
+              <UiInput
+                ref={courtNameRef}
+                id="court-name"
+                aria-describedby="court-name-limit"
+                onChange={(e) => setCourtNameLength(e.target.value.length)}
+                name="name"
+                placeholder="z. B. Halle 1"
+                maxLength={40}
+                disabled={courtAdding || atCourtLimit}
+                aria-busy={courtAdding}
+                required
+              />
+              <TextLengthHint id="court-name-limit" length={courtNameLength} />
+            </UiField>
+            <div className="court-add-actions">
+              <UiButton type="submit" disabled={courtAdding || atCourtLimit}>
+                {courtAdding ? "Wird hinzugefügt…" : "Hinzufügen"}
+              </UiButton>
+            </div>
+          </form>
+        )}
+
         {!editable && (
           <UiAlert className="configuration-lock" role="status">
             <LockKey />
             <UiAlertTitle>Plätze im Lesemodus</UiAlertTitle>
-            <UiAlertDescription>
-              Änderungen sind nach dem Rundenabschluss wieder möglich.
-            </UiAlertDescription>
+            <UiAlertDescription>{lockReason}</UiAlertDescription>
           </UiAlert>
         )}
         {courts.length > 0 && activeCount === 0 && (
@@ -738,7 +727,10 @@ export function CourtManager({
                   <span className="court-card-label">
                     <strong>{court.name}</strong>
                   </span>
-                  <PencilSimple aria-hidden="true" />
+                  <span className="court-rename">
+                    <PencilSimple aria-hidden="true" />
+                    <span>Umbenennen</span>
+                  </span>
                 </button>
               ) : (
                 <div className="court-open">
@@ -822,7 +814,7 @@ export function CourtManager({
       {showSetupAction && (
         <UiCardFooter className="setup-continue">
           <UiButton size="lg" disabled={!setupReady} onClick={onSetupContinue}>
-            Weiter zum Dashboard <ArrowRight data-icon="inline-end" />
+            Erste Runde vorbereiten <ArrowRight data-icon="inline-end" />
           </UiButton>
         </UiCardFooter>
       )}

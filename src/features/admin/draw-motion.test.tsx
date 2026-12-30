@@ -258,6 +258,9 @@ describe("draw feedback", () => {
     await act(async () => {
       fireEvent.click(button);
     });
+    expect(
+      screen.getByRole("heading", { name: "Runde 1 · Doppel veröffentlicht" }),
+    ).toBeTruthy();
     const cards = Array.from(document.querySelectorAll(".match"));
     expect(document.querySelectorAll(".is-draw-reveal")).toHaveLength(4);
     const running: EventData = {
@@ -275,6 +278,9 @@ describe("draw feedback", () => {
       );
     });
     expect(document.querySelector(".is-draw-reveal")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Runde abschließen" }),
+    ).toBeNull();
     expect(Array.from(document.querySelectorAll(".match"))).toEqual(cards);
     expect(
       document.querySelector(".clock-readout .tournament-start-icon"),

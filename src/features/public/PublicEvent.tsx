@@ -417,7 +417,7 @@ export function PublicEvent() {
         <div className="public-page-bar">
           <div className="public-page-heading">
             <h1>{data.event.name}</h1>
-            {!personalStatus && (
+            {!personalStatus && !data.event.finished_at && (
               <div className="public-round-band">{roundStatus}</div>
             )}
           </div>
@@ -427,9 +427,7 @@ export function PublicEvent() {
             <div className="title">
               <div>
                 <h2>Turnier beendet</h2>
-                <span className="title-note">
-                  Endwertung · {data.event.name}
-                </span>
+                <span className="title-note">Endwertung</span>
               </div>
               <Trophy
                 aria-hidden="true"
