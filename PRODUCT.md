@@ -6,13 +6,13 @@ product
 
 ## Users
 
-The organizer runs a German tennis doubles tournament from a laptop or tablet during the SGA Sommerfest. They need one authoritative control surface for registration, matchmaking, round timing, results, and event history while people are waiting nearby.
+The organizer runs a German tennis doubles tournament from a laptop or tablet. They need one authoritative control surface for registration, matchmaking, round timing, results, and event history while people are waiting nearby.
 
 Participants use a public read-only view on their phones through a QR code. They are usually standing around the club grounds, checking their current court, partner, opponents, and leaderboard without needing an account or app installation.
 
 ## Product Purpose
 
-SGA Sommerfest coordinates a timed tennis doubles tournament for SG Arheilgen. It replaces manual pairing and announcements with a reliable organizer interface and a simple participant view.
+Schleifchenturnier coordinates a timed tennis doubles tournament for SG Arheilgen. It replaces manual pairing and announcements with a reliable organizer interface and a simple participant view.
 
 Success means the organizer can run the event without technical help, players can quickly understand whether they are waiting or playing, and every round stays fair, visible, and easy to recover after refreshes or failed requests.
 
@@ -24,7 +24,7 @@ The interface should feel practical and event-ready, with enough club identity t
 
 ## Anti-references
 
-Avoid a corporate SaaS dashboard, dark gamer UI, or a childish cartoon-heavy Gartic clone. Avoid tennis-default green as a brand palette; SG Arheilgen Tennis should read as blue and white. The Gartic Phone lobby is a structural reference for the waiting-room topology, player slots, and host-led setup state, not a visual style to copy directly.
+Avoid a corporate SaaS dashboard, dark gamer UI, or a childish cartoon-heavy Gartic clone. All views, including login and global operator administration, use SGA blue, white, anthracite and the real club logo. Prioritize phones and tablets for participants and organizers. The three selectable court surfaces retain their own colors. Nunito Sans connects login and administration. The public view uses Outfit. The Gartic Phone lobby is a structural reference for the waiting-room topology, player slots, and host-led setup state.
 
 Avoid decorative card grids, overproduced landing-page sections, vague stock imagery, and playful illustration that makes the tournament controls feel less authoritative.
 
@@ -34,9 +34,9 @@ Make the next tournament action obvious for the organizer.
 
 Treat lobby and waiting states as first-class event moments, not empty placeholders.
 
-Keep player identity quick to scan through names, emoji, rank, active state, and current court.
+Keep player identity quick to scan through names, role, active state, and current court. In the public court, names and explicit labels identify opponents, yourself, and your partner without avatars; rank belongs in the leaderboard, and name selection stays alphabetical.
 
-Use SG Arheilgen identity through the real club logo, blue-white club color, tennis context, and disciplined color rather than ornamental branding.
+Use SG Arheilgen identity through the real club logo, tennis context, and disciplined color rather than ornamental branding. A confirmed win earns the round's real ribbon; winners and ribbons come from confirmed results and remain visible before round completion.
 
 Design for outdoor, social, time-pressured use: large touch targets, explicit states, resilient German copy, and strong contrast.
 

@@ -8,13 +8,13 @@ const germanNameCollator = new Intl.Collator("de", {
 export function getPublicRoundStatus(state?: Round["state"]) {
   switch (state) {
     case "running":
-      return "Runde läuft";
+      return "Läuft";
     case "paused":
-      return "Runde pausiert";
+      return "Pausiert";
     case "results":
       return "Ergebnisse werden erfasst";
     case "completed":
-      return "Runde abgeschlossen";
+      return "Abgeschlossen";
     case "published":
     default:
       return "Start folgt";

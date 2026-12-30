@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { Court } from "@/domain/tournament";
 import { CourtManager } from "./TournamentComponents";
@@ -13,6 +14,62 @@ import { CourtManager } from "./TournamentComponents";
 afterEach(cleanup);
 
 describe("Platznamen eingeben", () => {
+  it("explains the name limit when reached and resets the hint after adding", async () => {
+    render(
+      <CourtManager
+        eventId="event"
+        courts={[]}
+        mutate={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Platzname" });
+    const limit = document.getElementById(
+      input.getAttribute("aria-describedby")!,
+    )!;
+    expect(limit.textContent).toBe("Höchstens 40 Zeichen.");
+    fireEvent.change(input, { target: { value: "A".repeat(40) } });
+    expect(limit.textContent).toContain("Zeichenlimit erreicht");
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    await waitFor(() => expect((input as HTMLInputElement).value).toBe(""));
+    expect(limit.textContent).toBe("Höchstens 40 Zeichen.");
+  });
+  it("keeps the confirmed skin until saving succeeds and disables further choices while saving", async () => {
+    let rejectSave!: (error: Error) => void;
+    const mutate = vi.fn().mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectSave = reject;
+        }),
+    );
+    const courts: Court[] = [
+      { id: "one", name: "Platz 1", position: 1, active: 1, skin: "green" },
+    ];
+    render(<CourtManager eventId="event" courts={courts} mutate={mutate} />);
+    const group = within(
+      screen.getByRole("group", { name: "Belag für Platz 1" }),
+    );
+    fireEvent.click(group.getByRole("button", { name: "Sand" }));
+    expect(screen.getByRole("status").textContent).toBe(
+      "Belag wird gespeichert…",
+    );
+    expect(
+      group.getByRole("button", { name: "Grün" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (group.getByRole("button", { name: "Hartplatz" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(JSON.parse(mutate.mock.calls[0][1].body)).toEqual({ skin: "clay" });
+    rejectSave(new Error("Verbindung unterbrochen"));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(
+      group.getByRole("button", { name: "Grün" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (group.getByRole("button", { name: "Sand" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
   it("focuses the name field on opening and after consecutive saves, retaining a failed name", async () => {
     const mutate = vi
       .fn()
@@ -91,9 +148,11 @@ describe("Platznamen eingeben", () => {
         courts={courts}
         mutate={vi.fn()}
         editable={false}
+        lockReason="Das Turnier ist geschlossen."
       />,
     );
 
+    expect(screen.getByText("Das Turnier ist geschlossen.")).toBeTruthy();
     expect(screen.getByText("Aus")).toBeTruthy();
     expect(screen.queryByText("Aktiv")).toBeNull();
   });

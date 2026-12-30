@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   Archive,
+  Coffee,
   ArrowClockwise,
   Check,
-  TennisBall,
   Timer,
   Trophy,
   Users,
@@ -14,7 +14,13 @@ import { Input as UiInput } from "@/components/ui/input";
 import { Empty, Loading, Shell } from "@/components/app-shell";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { courtName, type EventData, type Player } from "@/domain/tournament";
+import {
+  confirmedWinner,
+  courtName,
+  type EventData,
+  type Player,
+} from "@/domain/tournament";
+import { ribbonIndex, ribbonNames, wonRibbons } from "@/domain/ribbons";
 import { Leaderboard } from "@/features/tournament/Leaderboard";
 import { COURT_REVEAL_MS, useMoment } from "@/features/tournament/useMoment";
 import { useTournamentAccent } from "@/features/tournament/useTournamentAccent";
@@ -28,8 +34,22 @@ import {
   writePublicPlayerSelection,
 } from "@/public-player-selection";
 
+import { PublicCourt } from "./PublicCourt";
+import { PublicRoundClock } from "./PublicRoundClock";
+import { RibbonCollection, RoundRibbon } from "@/features/tournament/Ribbons";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
 export function PublicEvent() {
   const { slug = "" } = useParams();
+  const [endChooserOpen, setEndChooserOpen] = useState(false);
   const [data, setData] = useState<EventData | null>(null),
     [fatalError, setFatalError] = useState(""),
     [connectionError, setConnectionError] = useState(false),
@@ -167,7 +187,7 @@ export function PublicEvent() {
     assignmentReveal.stop,
   ]);
   useEffect(() => {
-    if (!selected || !scrollAfterSelectionRef.current) return;
+    if (chooserOpen || !selected || !scrollAfterSelectionRef.current) return;
     scrollAfterSelectionRef.current = false;
     detailRef.current?.scrollIntoView({
       block: "start",
@@ -175,7 +195,7 @@ export function PublicEvent() {
         ? "auto"
         : "smooth",
     });
-  }, [selected]);
+  }, [selected, chooserOpen]);
   const match = useMemo(
     () =>
       data?.currentRound?.matches.find((m) =>
@@ -223,10 +243,6 @@ export function PublicEvent() {
         <b>
           <Timer />
         </b>
-        <p className="public-playerline">
-          <i>{selectedPlayer.emoji}</i>
-          <strong>{selectedPlayer.display_name}</strong>
-        </p>
         <h2>Noch keine Paarung</h2>
         <p>Die Turnierleitung bereitet die nächste Runde vor.</p>
       </div>
@@ -241,12 +257,8 @@ export function PublicEvent() {
         )}
       >
         <b>
-          <Timer />
+          <Coffee />
         </b>
-        <p className="public-playerline">
-          <i>{selectedPlayer.emoji}</i>
-          <strong>{selectedPlayer.display_name}</strong>
-        </p>
         <h2>Du setzt diese Runde aus</h2>
         <p>Kurz durchatmen. Bei der nächsten Runde wieder reinschauen.</p>
       </div>
@@ -263,6 +275,12 @@ export function PublicEvent() {
         (a ? ids.slice(0, 2) : ids.slice(2)).find((x) => x !== selected)!,
       ),
       opps = (a ? ids.slice(2) : ids.slice(0, 2)).map(p);
+    const won = currentRound
+      ? wonRibbons([currentRound], selected).find(
+          (win) => win.matchId === match.id,
+        )
+      : undefined;
+    const winner = confirmedWinner(match);
     detail = (
       <article
         className={cn(
@@ -274,54 +292,34 @@ export function PublicEvent() {
         <header className="public-assignment-summary">
           <div className="public-assignment-court">
             <div className="public-assignment-court-copy">
-              <span>Du spielst auf</span>
               <strong>{courtName(match)}</strong>
-            </div>
-            <div className="public-assignment-court-meta">
-              <TennisBall
-                aria-hidden="true"
-                className={cn(
-                  tournamentAccent === "start" && "tournament-start-icon",
-                )}
-              />
             </div>
           </div>
         </header>
-        <div
-          className="public-court-board"
-          aria-label={`${courtName(match)}: ${p(selected).display_name} und ${partner.display_name} gegen ${opps[0].display_name} und ${opps[1].display_name}`}
-        >
-          <section
-            className="public-court-team public-court-team-own"
-            aria-label="Dein Team"
-          >
-            <div className="public-court-players">
-              <div className="public-court-player is-partner">
-                <i>{partner.emoji}</i>
-                <strong>{partner.display_name}</strong>
-                <small>Partner</small>
-              </div>
-              <div className="public-court-player is-you">
-                <i>{p(selected).emoji}</i>
-                <strong>{p(selected).display_name}</strong>
-                <small>Du</small>
-              </div>
-            </div>
-          </section>
-          <section
-            className="public-court-team public-court-team-opponents"
-            aria-label="Gegner"
-          >
-            <div className="public-court-players">
-              {opps.map((opponent) => (
-                <div className="public-court-player" key={opponent.id}>
-                  <i>{opponent.emoji}</i>
-                  <strong>{opponent.display_name}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+        <PublicCourt
+          court={courtName(match)}
+          skin={data.courts.find((c) => c.id === match.court_id)?.skin}
+          own={p(selected)}
+          partner={partner}
+          opponents={opps}
+          wonRoundNumber={won?.roundNumber}
+        />
+        {winner && (
+          <div className="public-assignment-result">
+            <p className="public-result-outcome">
+              {won ? "Ihr habt gewonnen" : "Die Gegner haben gewonnen"}
+            </p>
+            {won && (
+              <p className="public-win-message">
+                <strong>Euer Schleifchen!</strong>
+                <span>
+                  {ribbonNames[ribbonIndex(won.roundNumber)]} · Für euren Sieg
+                  in Runde {won.roundNumber}.
+                </span>
+              </p>
+            )}
+          </div>
+        )}
       </article>
     );
   }
@@ -333,6 +331,20 @@ export function PublicEvent() {
       }).format(lastUpdatedAt)
     : "";
   const selectionPanel = chooserOpen || !selectedPlayer;
+  const personalStatus = !selectionPanel && !data.event.finished_at;
+  const roundStatus = (
+    <div
+      className="public-round-status"
+      key={`${currentRound?.id ?? "lobby"}:${currentRound?.state ?? "preparing"}`}
+    >
+      <span>
+        {currentRound &&
+          `Runde ${currentRound.round_number}${data.event.planned_round_count !== null ? ` von ${data.event.planned_round_count}` : ""} · `}
+        {publicStatus}
+      </span>
+      {currentRound && <PublicRoundClock round={currentRound} />}
+    </div>
+  );
   const detailPanel = (
     <section className="panel detail" ref={detailRef} aria-live="polite">
       {selectionPanel ? (
@@ -352,14 +364,43 @@ export function PublicEvent() {
               type="button"
               variant="ghost"
               size="sm"
+              aria-label="Name wechseln"
               onClick={() => setChooserOpen(true)}
             >
-              Name wechseln
+              Ändern
             </UiButton>
           </div>
+          <div className="public-round-band">
+            {roundStatus}
+            <RoundRibbon round={currentRound} />
+          </div>
           <div className="public-detail-transition">{detail}</div>
+          <RibbonCollection
+            rounds={data.rounds}
+            players={data.players}
+            playerId={selectedPlayer.id}
+          />
         </>
       )}
+      <Dialog>
+        <DialogTrigger asChild>
+          <UiButton className="mobile-leaderboard-trigger">
+            <Trophy />
+            Bestenliste
+          </UiButton>
+        </DialogTrigger>
+        <DialogContent className="public-dialog viewport-dialog sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Bestenliste</DialogTitle>
+            <DialogDescription>
+              Ein Schleifchen für jeden Sieg.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <Leaderboard players={data.leaderboard} selected={selected} />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </section>
   );
   return (
@@ -368,46 +409,9 @@ export function PublicEvent() {
         <div className="public-page-bar">
           <div className="public-page-heading">
             <h1>{data.event.name}</h1>
-            <p
-              className="public-round-status"
-              key={`${currentRound?.id ?? "lobby"}:${currentRound?.state ?? "preparing"}`}
-            >
-              {currentRound && `Runde ${currentRound.round_number} · `}
-              {publicStatus}
-            </p>
-          </div>
-          <div className="public-refresh-dock">
-            <span
-              className={cn(
-                "public-refresh-status",
-                connectionError && "is-interrupted",
-              )}
-              role="status"
-            >
-              <i aria-hidden="true" />
-              {connectionError
-                ? `Aktualisierung unterbrochen${lastUpdatedLabel ? ` · Stand ${lastUpdatedLabel}` : ""}`
-                : "Auto-Update aktiv"}
-            </span>
-            <UiButton
-              className={cn("public-refresh", refreshing && "is-refreshing")}
-              variant="secondary"
-              disabled={refreshing}
-              aria-busy={refreshing}
-              aria-label={refreshing ? "Aktualisierung läuft" : "Aktualisieren"}
-              onClick={() => void refresh()}
-            >
-              <ArrowClockwise
-                className="public-refresh-icon"
-                aria-hidden="true"
-              />
-              <span className="public-refresh-label-desktop">
-                {refreshing ? "Aktualisiere…" : "Aktualisieren"}
-              </span>
-              <span className="public-refresh-label-mobile">
-                {refreshing ? "Aktualisiere…" : "Jetzt aktualisieren"}
-              </span>
-            </UiButton>
+            {!personalStatus && !data.event.finished_at && (
+              <div className="public-round-band">{roundStatus}</div>
+            )}
           </div>
         </div>
         {data.event.finished_at ? (
@@ -415,9 +419,7 @@ export function PublicEvent() {
             <div className="title">
               <div>
                 <h2>Turnier beendet</h2>
-                <span className="title-note">
-                  Endwertung · {data.event.name}
-                </span>
+                <span className="title-note">Endwertung</span>
               </div>
               <Trophy
                 aria-hidden="true"
@@ -426,6 +428,44 @@ export function PublicEvent() {
                 )}
               />
             </div>
+            <div className="public-selected-player">
+              {selectedPlayer && <strong>{selectedPlayer.display_name}</strong>}
+              <Dialog open={endChooserOpen} onOpenChange={setEndChooserOpen}>
+                <DialogTrigger asChild>
+                  <UiButton variant="ghost">
+                    {selectedPlayer
+                      ? "Name wechseln"
+                      : "Eigene Schleifchen ansehen"}
+                  </UiButton>
+                </DialogTrigger>
+                <DialogContent className="public-dialog viewport-dialog sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Deine Schleifchen finden</DialogTitle>
+                    <DialogDescription>
+                      Wähle deinen Namen für deine persönliche Sammlung.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogBody>
+                    <PlayerChooser
+                      embedded
+                      players={data.players}
+                      selected={selected}
+                      onSelect={(playerId) => {
+                        selectPlayer(playerId);
+                        setEndChooserOpen(false);
+                      }}
+                    />
+                  </DialogBody>
+                </DialogContent>
+              </Dialog>
+            </div>
+            {selectedPlayer && (
+              <RibbonCollection
+                rounds={data.rounds}
+                players={data.players}
+                playerId={selectedPlayer.id}
+              />
+            )}
             <Leaderboard players={data.leaderboard} selected={selected} />
           </section>
         ) : !currentRound ? (
@@ -433,12 +473,12 @@ export function PublicEvent() {
         ) : (
           <div className="public">
             {detailPanel}
-            <section className="panel public-rank-panel">
+            <section className="panel public-rank-panel public-desktop-ranking">
               <div className="title">
                 <div>
                   <h2>Bestenliste</h2>
                   <span className="title-note">
-                    Siege · Spieldifferenz aus gewonnenen und verlorenen Spielen
+                    Ein Schleifchen für jeden Sieg
                   </span>
                 </div>
                 <Trophy />
@@ -447,6 +487,34 @@ export function PublicEvent() {
             </section>
           </div>
         )}
+        <div className="public-refresh-dock">
+          <span
+            className={cn(
+              "public-refresh-status",
+              connectionError && "is-interrupted",
+            )}
+            role="status"
+          >
+            <i aria-hidden="true" />
+            {connectionError
+              ? `Aktualisierung unterbrochen${lastUpdatedLabel ? ` · Stand ${lastUpdatedLabel}` : ""}`
+              : "Automatisch aktuell"}
+          </span>
+          <UiButton
+            className={cn("public-refresh", refreshing && "is-refreshing")}
+            variant="secondary"
+            disabled={refreshing}
+            aria-busy={refreshing}
+            aria-label={refreshing ? "Aktualisierung läuft" : "Aktualisieren"}
+            onClick={() => void refresh()}
+          >
+            <ArrowClockwise
+              className="public-refresh-icon"
+              aria-hidden="true"
+            />
+            {refreshing ? "Aktualisiere…" : "Aktualisieren"}
+          </UiButton>
+        </div>
       </div>
     </Shell>
   );
@@ -456,10 +524,12 @@ function PlayerChooser({
   players,
   selected,
   onSelect,
+  embedded = false,
 }: {
   players: Player[];
   selected: string;
   onSelect: (id: string) => void;
+  embedded?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const visiblePlayers = useMemo(
@@ -469,13 +539,15 @@ function PlayerChooser({
 
   return (
     <div className="public-player-picker">
-      <div className="public-player-picker-heading">
-        <div>
-          <h2>Wer bist du?</h2>
-          <p>Wähle deinen Namen für deine persönliche Spielzuordnung.</p>
+      {!embedded && (
+        <div className="public-player-picker-heading">
+          <div>
+            <h2>Wer bist du?</h2>
+            <p>Wähle deinen Namen für deine persönliche Spielzuordnung.</p>
+          </div>
+          <span>{players.length} Namen</span>
         </div>
-        <span>{players.length} Namen</span>
-      </div>
+      )}
       <label className="public-player-search" htmlFor="public-player-search">
         <span>Name suchen</span>
         <UiInput

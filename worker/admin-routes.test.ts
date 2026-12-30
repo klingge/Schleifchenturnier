@@ -5,6 +5,7 @@ type TestEnv = {
   DB: D1Database;
   ADMIN_PASSWORD: string;
   SESSION_SECRET: string;
+  AUTH_RATE_LIMIT: RateLimit;
 };
 
 function mockDb(
@@ -86,6 +87,7 @@ async function adminRequest(
 const baseEnv = {
   ADMIN_PASSWORD: "test-password",
   SESSION_SECRET: "test-session-secret-with-enough-entropy",
+  AUTH_RATE_LIMIT: { limit: async () => ({ success: true }) },
 };
 
 describe("admin configuration routes", () => {
@@ -250,7 +252,7 @@ describe("admin configuration routes", () => {
       env,
       "/admin/matches/match-1/result",
       "PUT",
-      { teamAGames: 6, teamBGames: 4 },
+      { winner: "teamA" },
     );
 
     expect(response.status).toBe(200);
@@ -276,13 +278,40 @@ describe("admin configuration routes", () => {
         env,
         "/admin/matches/match-1/result",
         "PUT",
-        { teamAGames: 6, teamBGames: 4 },
+        { winner: "teamA" },
       );
 
       expect(response.status).toBe(200);
       expect(updated).toBe(true);
     },
   );
+
+  it.each([
+    {},
+    { winner: null },
+    { winner: "teamC" },
+    { teamAGames: 6, teamBGames: 4 },
+  ])("rejects a result without a valid winner: %o", async (body) => {
+    let updated = false;
+    const env: TestEnv = {
+      ...baseEnv,
+      DB: mockDb(
+        () => ({ state: "running" }),
+        () => {
+          updated = true;
+          return { success: true };
+        },
+      ),
+    };
+    const response = await adminRequest(
+      env,
+      "/admin/matches/match-1/result",
+      "PUT",
+      body,
+    );
+    expect(response.status).toBe(400);
+    expect(updated).toBe(false);
+  });
 
   it("rejects saving results while a round is only published", async () => {
     let updated = false;
@@ -302,7 +331,7 @@ describe("admin configuration routes", () => {
       env,
       "/admin/matches/match-1/result",
       "PUT",
-      { teamAGames: 6, teamBGames: 4 },
+      { winner: "teamA" },
     );
 
     expect(response.status).toBe(409);

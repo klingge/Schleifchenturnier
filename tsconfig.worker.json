@@ -10,10 +10,12 @@
     "noEmit": true
   },
   "include": [
+    "src/domain/court-skins.ts",
     "worker",
     "worker-configuration.d.ts",
     "src/domain/round-rules.ts",
     "src/domain/event-rules.ts",
+    "src/domain/fair-play.ts",
     "src/domain/tournament.ts"
   ]
 }

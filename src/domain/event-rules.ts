@@ -44,3 +44,5 @@ export function validRoundPlan(count: number | null, completedRounds = 0) {
     count === null || (Number.isSafeInteger(count) && count > completedRounds)
   );
 }
+export const validRoundDuration = (minutes: number) =>
+  Number.isInteger(minutes) && minutes >= 1 && minutes <= 240;

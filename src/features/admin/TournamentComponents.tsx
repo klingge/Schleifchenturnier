@@ -10,19 +10,23 @@ import {
   Pause,
   PencilSimple,
   Play,
-  Plus,
   TennisBall,
   Timer,
   WarningCircle,
 } from "@phosphor-icons/react";
-import courtPreview from "@/assets/court-preview.png";
+import { CourtSurface } from "@/features/tournament/CourtSurface";
+import { WinnerSelection } from "./WinnerSelection";
+import {
+  courtSkinNames,
+  courtSkins,
+  type CourtSkin,
+} from "@/domain/court-skins";
 
 import {
   Alert as UiAlert,
   AlertDescription as UiAlertDescription,
   AlertTitle as UiAlertTitle,
 } from "@/components/ui/alert";
-import { Badge as UiBadge } from "@/components/ui/badge";
 import { Button as UiButton } from "@/components/ui/button";
 import {
   Card as UiCard,
@@ -36,6 +40,7 @@ import {
   Dialog as UiDialog,
   DialogClose as UiDialogClose,
   DialogContent as UiDialogContent,
+  DialogBody as UiDialogBody,
   DialogFooter as UiDialogFooter,
   DialogHeader as UiDialogHeader,
   DialogTitle as UiDialogTitle,
@@ -45,12 +50,14 @@ import {
   Field as UiField,
   FieldLabel as UiFieldLabel,
 } from "@/components/ui/field";
+import { TextLengthHint } from "@/components/input-hints";
 import { Input as UiInput } from "@/components/ui/input";
 
 import { Skeleton as UiSkeleton } from "@/components/ui/skeleton";
 import { getRoundPolicy } from "@/domain/round-rules";
 import { cn } from "@/lib/utils";
 import {
+  confirmedWinner,
   courtName,
   type Court,
   type Match,
@@ -67,7 +74,6 @@ import {
   type RoundResultEntry,
 } from "@/features/admin/results";
 
-const scoreValues = [0, 1, 2, 3, 4, 5, 6];
 type EventTab = "dashboard" | "teilnehmer" | "plaetze" | "bestenliste";
 
 export function QR({ url }: { url: string }) {
@@ -89,14 +95,14 @@ export function QR({ url }: { url: string }) {
     >
       <UiDialogTrigger asChild>
         <UiButton variant="outline">
-          <LinkIcon data-icon="inline-start" /> Teilnehmeransicht
+          <LinkIcon data-icon="inline-start" /> QR-Code &amp; Link teilen
         </UiButton>
       </UiDialogTrigger>
-      <UiDialogContent className="sm:max-w-md">
+      <UiDialogContent className="admin-dialog viewport-dialog sm:max-w-md">
         <UiDialogHeader>
-          <UiDialogTitle>Teilnehmeransicht</UiDialogTitle>
+          <UiDialogTitle>QR-Code &amp; Link teilen</UiDialogTitle>
         </UiDialogHeader>
-        <div className="qr">
+        <UiDialogBody className="qr">
           {img ? (
             <img
               src={img}
@@ -107,7 +113,7 @@ export function QR({ url }: { url: string }) {
           ) : (
             <UiSkeleton className="size-72" />
           )}
-        </div>
+        </UiDialogBody>
         <UiDialogFooter>
           <UiDialogClose asChild>
             <UiButton variant="outline">Schließen</UiButton>
@@ -127,28 +133,33 @@ export function MatchCard({
   entry,
   reveal = false,
   revealDelay = 0,
+  skin,
 }: {
   m: Match;
   players: Map<string, Player>;
   entry: RoundResultEntry;
   reveal?: boolean;
   revealDelay?: number;
+  skin?: CourtSkin;
 }) {
-  const { teamA: a, teamB: b } = entry.draft;
   const result = entry.editable;
-  const canSave = entry.validation === "valid";
+  const canSave = entry.draft !== null;
   const saved = entry.persistence === "saved";
   const saving = entry.persistence === "saving";
   const failed = entry.persistence === "failed";
   const saveState = saved
-    ? "Gespeichert"
+    ? "Fertig"
     : failed
       ? "Speichern fehlgeschlagen"
       : saving
         ? "Speichert…"
         : canSave
-          ? "Speichert automatisch"
+          ? "Noch nicht gespeichert"
           : "Offen";
+  const teamName = (ids: string[]) =>
+    ids.map((id) => players.get(id)?.display_name).join(" & ");
+  const teamA = teamName([m.team_a_player_1_id, m.team_a_player_2_id]);
+  const teamB = teamName([m.team_b_player_1_id, m.team_b_player_2_id]);
   const n = (id: string) => (
     <span className="player-pill">
       <i>{players.get(id)?.emoji}</i>
@@ -159,6 +170,7 @@ export function MatchCard({
     <article
       className={cn(
         "match court-card",
+        result && !canSave && "is-entry-target",
         saved && "is-saved",
         saving && "is-saving",
         failed && "is-save-failed",
@@ -180,7 +192,7 @@ export function MatchCard({
             aria-live="polite"
           >
             {saved ? (
-              <Check aria-hidden="true" />
+              <Check weight="bold" aria-hidden="true" />
             ) : failed ? (
               <WarningCircle aria-hidden="true" />
             ) : saving || canSave ? (
@@ -195,20 +207,12 @@ export function MatchCard({
           </span>
         )}
       </header>
-      <div className="match-board court-board-surface">
+      <CourtSurface skin={skin} className="match-board court-board-surface">
         <div className="score-team">
           <div className="team-players">
             {n(m.team_a_player_1_id)}
             {n(m.team_a_player_2_id)}
           </div>
-        </div>
-        <div
-          className="score-versus"
-          aria-label={`Spielstand ${a ?? "-"} zu ${b ?? "-"}`}
-        >
-          <strong>
-            {a ?? "-"}:{b ?? "-"}
-          </strong>
         </div>
         <div className="score-team">
           <div className="team-players">
@@ -216,99 +220,30 @@ export function MatchCard({
             {n(m.team_b_player_2_id)}
           </div>
         </div>
-      </div>
-      {result && (
-        <footer>
-          <ScorePicker
-            label="Team links"
-            value={a}
-            onChange={(games) => entry.change("teamA", games)}
+      </CourtSurface>
+      <footer className="court-result-footer">
+        {result ? (
+          <WinnerSelection
+            court={courtName(m)}
+            teamA={teamA}
+            teamB={teamB}
+            value={entry.draft}
+            onSave={entry.save}
+            fullCardTrigger={!canSave}
           />
-          <b className="score-divider">:</b>
-          <ScorePicker
-            label="Team rechts"
-            value={b}
-            onChange={(games) => entry.change("teamB", games)}
-          />
-        </footer>
-      )}
+        ) : (
+          <strong className="court-read-score">
+            {entry.draft
+              ? `Sieger: ${entry.draft === "teamA" ? teamA : teamB}`
+              : "Noch offen"}
+          </strong>
+        )}
+      </footer>
     </article>
   );
 }
 
-function ScorePicker({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-}) {
-  const [customOpen, setCustomOpen] = useState((value ?? 0) > 6);
-  useEffect(() => {
-    if ((value ?? 0) > 6) setCustomOpen(true);
-  }, [value]);
-  return (
-    <div
-      className={cn(
-        "score-entry",
-        label.includes("links") && "is-left",
-        label.includes("rechts") && "is-right",
-      )}
-      role="group"
-      aria-label={label}
-    >
-      <div className="score-picker">
-        {scoreValues.map((score) => (
-          <button
-            key={score}
-            type="button"
-            className={
-              value === score ? "score-number selected" : "score-number"
-            }
-            aria-pressed={value === score}
-            onClick={() => onChange(score)}
-          >
-            {score}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={
-            (value ?? 0) > 6 ? "score-number selected" : "score-number"
-          }
-          aria-label={`${label}: mehr als 6 eintragen`}
-          aria-expanded={customOpen}
-          onClick={() => setCustomOpen((open) => !open)}
-        >
-          <Plus weight="bold" />
-        </button>
-      </div>
-      {customOpen && (
-        <UiInput
-          type="number"
-          min="7"
-          inputMode="numeric"
-          placeholder="7+"
-          value={value !== null && value > 6 ? String(value) : ""}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (!next) {
-              onChange(null);
-              return;
-            }
-            const parsed = Number(next);
-            if (!Number.isFinite(parsed)) return;
-            onChange(Math.max(7, Math.floor(parsed)));
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-export function ScoreCorrection({
+export function ResultCorrection({
   round,
   match,
   players,
@@ -322,115 +257,59 @@ export function ScoreCorrection({
   mutate: ResultMutation;
 }) {
   const correction = useResultCorrection({ match, mutate });
-  const savedKey =
-    match.team_a_games !== null && match.team_b_games !== null
-      ? match.team_a_games + ":" + match.team_b_games
-      : "";
-  const { teamA: a, teamB: b } = correction.draft;
-  const editing = correction.editing;
-  const saving = correction.persistence === "saving";
-  const failed = correction.persistence === "failed";
-  const canSave =
-    correction.validation === "valid" && correction.persistence !== "saved";
-  const playerPill = (id: string) => {
-    const player = players.get(id);
-    return (
-      <span className={id === playerId ? "selected-player" : ""}>
-        <i>{player?.emoji}</i>
-        {player?.display_name}
-      </span>
-    );
-  };
+  const winner =
+    correction.persistence === "saved"
+      ? correction.draft
+      : confirmedWinner(match);
+  const playerName = (id: string) => (
+    <span className={id === playerId ? "selected-player" : undefined}>
+      {players.get(id)?.display_name}
+    </span>
+  );
   return (
     <article className="score-correction">
       <header>
         <div>
           <strong>
-            Runde {round.round_number}
-            {" \u00b7 "}
+            {playerId && `Runde ${round.round_number} · `}
             {courtName(match)}
           </strong>
-          <small>
-            {match.result_type === "missing"
-              ? "Als fehlend gewertet"
-              : "Gespeichertes Ergebnis"}
-          </small>
+          {correction.persistence === "failed" ? (
+            <small>Änderung nicht bestätigt</small>
+          ) : correction.persistence === "saving" ? (
+            <small>Ergebnis wird gespeichert…</small>
+          ) : match.result_type === "missing" &&
+            correction.persistence !== "saved" ? (
+            <small>Als fehlend gewertet</small>
+          ) : null}
         </div>
-        <div className="correction-match-actions">
-          <UiBadge
-            variant={
-              match.result_type === "missing" ? "destructive" : "secondary"
-            }
-          >
-            {correction.committed
-              ? "Aktualisiert"
-              : match.result_type === "missing"
-                ? "0:0"
-                : savedKey}
-          </UiBadge>
-          {!editing && (
-            <UiButton
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label={`Ergebnis aus Runde ${round.round_number} bearbeiten`}
-              onClick={correction.begin}
-            >
-              <PencilSimple />
-            </UiButton>
-          )}
-        </div>
+        <WinnerSelection
+          compact
+          court={courtName(match)}
+          teamA={[match.team_a_player_1_id, match.team_a_player_2_id]
+            .map((id) => players.get(id)?.display_name)
+            .join(" & ")}
+          teamB={[match.team_b_player_1_id, match.team_b_player_2_id]
+            .map((id) => players.get(id)?.display_name)
+            .join(" & ")}
+          value={correction.draft}
+          onSave={correction.save}
+          triggerLabel={`Ergebnis aus Runde ${round.round_number} bearbeiten · ${courtName(match)}`}
+        />
       </header>
       <div className="correction-teams">
         <div>
-          {playerPill(match.team_a_player_1_id)}
-          {playerPill(match.team_a_player_2_id)}
+          {playerName(match.team_a_player_1_id)} &amp;{" "}
+          {playerName(match.team_a_player_2_id)}
         </div>
-        <b>
-          {a ?? "-"}:{b ?? "-"}
-        </b>
+        {winner === "teamA" && <b>Sieg</b>}
         <div>
-          {playerPill(match.team_b_player_1_id)}
-          {playerPill(match.team_b_player_2_id)}
+          {playerName(match.team_b_player_1_id)} &amp;{" "}
+          {playerName(match.team_b_player_2_id)}
         </div>
+        {winner === "teamB" && <b>Sieg</b>}
       </div>
-      {editing && (
-        <footer>
-          <ScorePicker
-            label="Team links"
-            value={a}
-            onChange={(games) => correction.change("teamA", games)}
-          />
-          <ScorePicker
-            label="Team rechts"
-            value={b}
-            onChange={(games) => correction.change("teamB", games)}
-          />
-          <div className="correction-editor-actions">
-            <UiButton disabled={!canSave || saving} onClick={correction.save}>
-              <Check data-icon="inline-start" />
-              {saving ? "Speichert\u2026" : "Speichern"}
-            </UiButton>
-            <UiButton
-              type="button"
-              variant="ghost"
-              disabled={saving}
-              onClick={correction.cancel}
-            >
-              Abbrechen
-            </UiButton>
-          </div>
-          <small className={failed ? "save-state failed" : "save-state"}>
-            {failed
-              ? "Speichern fehlgeschlagen. Bitte erneut versuchen."
-              : canSave
-                ? "Bereit zum Speichern"
-                : a === b && a !== null
-                  ? "Kein Unentschieden möglich"
-                  : "Spielstand wählen"}
-          </small>
-        </footer>
-      )}
+      {correction.committed && <p role="status">Ergebnis aktualisiert.</p>}
     </article>
   );
 }
@@ -491,6 +370,7 @@ export function PlayerEditorHeader({
               </UiFieldLabel>
               <UiInput
                 id="player-display-name"
+                aria-describedby="player-display-name-limit"
                 value={name}
                 minLength={1}
                 maxLength={40}
@@ -501,6 +381,10 @@ export function PlayerEditorHeader({
                   setName(event.target.value);
                   setError("");
                 }}
+              />
+              <TextLengthHint
+                id="player-display-name-limit"
+                length={name.length}
               />
             </UiField>
             <div className="player-name-actions">
@@ -530,7 +414,7 @@ export function PlayerEditorHeader({
             {editable && (
               <UiButton
                 type="button"
-                size="icon-sm"
+                size="icon-lg"
                 variant="ghost"
                 aria-label={`Name von ${player.display_name} bearbeiten`}
                 onClick={() => setEditing(true)}
@@ -712,17 +596,8 @@ export function InitialSetupGuide({
   );
 }
 
-function CourtPreview() {
-  return (
-    <img
-      className="court-preview-image"
-      src={courtPreview}
-      alt=""
-      width="384"
-      height="512"
-      aria-hidden="true"
-    />
-  );
+function CourtPreview({ skin }: { skin?: CourtSkin }) {
+  return <CourtSurface skin={skin} className="court-preview" />;
 }
 
 export function CourtManager({
@@ -730,6 +605,7 @@ export function CourtManager({
   courts,
   mutate,
   editable = true,
+  lockReason,
   showSetupAction = false,
   setupReady = false,
   onSetupContinue,
@@ -738,11 +614,14 @@ export function CourtManager({
   courts: Court[];
   mutate: (path: string, init: RequestInit) => Promise<void>;
   editable?: boolean;
+  lockReason?: string;
   showSetupAction?: boolean;
   setupReady?: boolean;
   onSetupContinue?: () => void;
 }) {
+  const [courtNameLength, setCourtNameLength] = useState(0);
   const [courtAdding, setCourtAdding] = useState(false);
+  const [savingSkin, setSavingSkin] = useState<string | null>(null);
   const courtNameRef = useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState("");
   const [editingName, setEditingName] = useState("");
@@ -770,6 +649,7 @@ export function CourtManager({
         body: JSON.stringify({ name: new FormData(form).get("name") }),
       });
       form.reset();
+      setCourtNameLength(0);
     } catch {
       // Die Fehlermeldung zeigt mutate an; der eingegebene Name bleibt stehen.
     } finally {
@@ -780,7 +660,7 @@ export function CourtManager({
   return (
     <UiCard className="control-courts">
       <UiCardHeader>
-        <UiCardTitle>Plätze</UiCardTitle>
+        <UiCardTitle as="h2">Plätze</UiCardTitle>
         {activeCount !== courts.length && (
           <UiCardDescription>
             {activeCount} von {courts.length} aktiv
@@ -788,15 +668,6 @@ export function CourtManager({
         )}
       </UiCardHeader>
       <UiCardContent>
-        {!editable && (
-          <UiAlert className="configuration-lock" role="status">
-            <LockKey />
-            <UiAlertTitle>Plätze im Lesemodus</UiAlertTitle>
-            <UiAlertDescription>
-              Änderungen sind nach dem Rundenabschluss wieder möglich.
-            </UiAlertDescription>
-          </UiAlert>
-        )}
         {editable && (
           <form className="court-add-form" onSubmit={addCourt}>
             <UiField>
@@ -806,6 +677,8 @@ export function CourtManager({
               <UiInput
                 ref={courtNameRef}
                 id="court-name"
+                aria-describedby="court-name-limit"
+                onChange={(e) => setCourtNameLength(e.target.value.length)}
                 name="name"
                 placeholder="z. B. Halle 1"
                 maxLength={40}
@@ -813,6 +686,7 @@ export function CourtManager({
                 aria-busy={courtAdding}
                 required
               />
+              <TextLengthHint id="court-name-limit" length={courtNameLength} />
             </UiField>
             <div className="court-add-actions">
               <UiButton type="submit" disabled={courtAdding || atCourtLimit}>
@@ -820,6 +694,14 @@ export function CourtManager({
               </UiButton>
             </div>
           </form>
+        )}
+
+        {!editable && (
+          <UiAlert className="configuration-lock" role="status">
+            <LockKey />
+            <UiAlertTitle>Plätze im Lesemodus</UiAlertTitle>
+            <UiAlertDescription>{lockReason}</UiAlertDescription>
+          </UiAlert>
         )}
         {courts.length > 0 && activeCount === 0 && (
           <div className="court-balance">
@@ -843,19 +725,58 @@ export function CourtManager({
                     setEditingName(court.name);
                   }}
                 >
-                  <CourtPreview />
+                  <CourtPreview skin={court.skin} />
                   <span className="court-card-label">
                     <strong>{court.name}</strong>
                   </span>
-                  <PencilSimple aria-hidden="true" />
+                  <span className="court-rename">
+                    <PencilSimple aria-hidden="true" />
+                    <span>Umbenennen</span>
+                  </span>
                 </button>
               ) : (
                 <div className="court-open">
-                  <CourtPreview />
+                  <CourtPreview skin={court.skin} />
                   <span className="court-card-label">
                     <strong>{court.name}</strong>
                   </span>
                 </div>
+              )}
+              <div
+                className="court-skins"
+                role="group"
+                aria-label={`Belag für ${court.name}`}
+                aria-busy={savingSkin === court.id}
+              >
+                {courtSkins.map((skin) => (
+                  <UiButton
+                    key={skin}
+                    size="sm"
+                    variant={
+                      (court.skin ?? "green") === skin ? "secondary" : "ghost"
+                    }
+                    aria-pressed={(court.skin ?? "green") === skin}
+                    disabled={!editable || savingSkin !== null}
+                    onClick={async () => {
+                      setSavingSkin(court.id);
+                      try {
+                        await mutate(`/admin/courts/${court.id}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ skin }),
+                        });
+                      } catch {
+                        // The shared mutation handler shows the save error.
+                      } finally {
+                        setSavingSkin(null);
+                      }
+                    }}
+                  >
+                    {courtSkinNames[skin]}
+                  </UiButton>
+                ))}
+              </div>
+              {savingSkin === court.id && (
+                <small role="status">Belag wird gespeichert…</small>
               )}
               {editable ? (
                 <UiButton
@@ -895,7 +816,7 @@ export function CourtManager({
       {showSetupAction && (
         <UiCardFooter className="setup-continue">
           <UiButton size="lg" disabled={!setupReady} onClick={onSetupContinue}>
-            Weiter zum Dashboard <ArrowRight data-icon="inline-end" />
+            Erste Runde vorbereiten <ArrowRight data-icon="inline-end" />
           </UiButton>
         </UiCardFooter>
       )}
@@ -905,13 +826,13 @@ export function CourtManager({
           if (!open) setEditingId("");
         }}
       >
-        <UiDialogContent className="sm:max-w-md">
+        <UiDialogContent className="admin-dialog viewport-dialog sm:max-w-md">
           <UiDialogHeader>
             <UiDialogTitle>Platz umbenennen</UiDialogTitle>
           </UiDialogHeader>
           {editingCourt && (
             <form
-              className="court-edit-form"
+              className="court-edit-form dialog-form"
               onSubmit={(event) => {
                 event.preventDefault();
                 void mutate(`/admin/courts/${editingCourt.id}`, {
@@ -920,17 +841,26 @@ export function CourtManager({
                 }).then(() => setEditingId(""));
               }}
             >
-              <UiField>
-                <UiFieldLabel htmlFor="court-edit-name">Platzname</UiFieldLabel>
-                <UiInput
-                  id="court-edit-name"
-                  value={editingName}
-                  maxLength={40}
-                  onChange={(event) => setEditingName(event.target.value)}
-                  autoFocus
-                  required
-                />
-              </UiField>
+              <UiDialogBody>
+                <UiField>
+                  <UiFieldLabel htmlFor="court-edit-name">
+                    Platzname
+                  </UiFieldLabel>
+                  <UiInput
+                    id="court-edit-name"
+                    aria-describedby="court-edit-name-limit"
+                    value={editingName}
+                    maxLength={40}
+                    onChange={(event) => setEditingName(event.target.value)}
+                    autoFocus
+                    required
+                  />
+                  <TextLengthHint
+                    id="court-edit-name-limit"
+                    length={editingName.length}
+                  />
+                </UiField>
+              </UiDialogBody>
               <UiDialogFooter>
                 <UiDialogClose asChild>
                   <UiButton type="button" variant="outline">

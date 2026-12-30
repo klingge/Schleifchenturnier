@@ -6,3 +6,5 @@ worker-configuration.d.ts
 .gitattributes
 *.png
 *.jpg
+*.webp
+tmp/

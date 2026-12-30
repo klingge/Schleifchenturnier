@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { getEventPolicy, validRoundPlan } from "../src/domain/event-rules";
+import { countPlays, courtsForNextRound } from "../src/domain/fair-play";
 import {
   checkRevision,
   EventConflict,
@@ -13,8 +14,10 @@ import {
   roundActions,
   type RoundState,
 } from "../src/domain/round-rules";
-import { createAuthRoutes, requireAdmin, type WorkerVariables } from "./auth";
-import { base64Url } from "./crypto";
+import { createAuthRoutes, requireSession, type WorkerVariables } from "./auth";
+import { requireAdministrationAccess } from "./authorization";
+import { createEvent } from "./event-creation";
+import { createKeyRoutes } from "./organizer-keys";
 import { generateMatches } from "./matchmaker";
 import {
   buildHistory,
@@ -51,7 +54,11 @@ const eventInput = z.object({
   plannedRoundCount: plannedRoundCount.default(null),
 });
 const playerInput = z.object({ name: z.string().trim().min(1).max(40) });
-const courtInput = z.object({ name: z.string().trim().min(1).max(40) });
+const courtSkinInput = z.enum(["green", "clay", "hard"]);
+const courtInput = z.object({
+  name: z.string().trim().min(1).max(40),
+  skin: courtSkinInput.optional(),
+});
 const durationMinutes = z.coerce.number().int().min(1).max(240);
 const generateInput = z.object({
   durationMinutes: durationMinutes.optional(),
@@ -96,17 +103,23 @@ export function resolveRoundDurationSeconds(
 app.route("/auth", createAuthRoutes());
 
 const admin = new Hono<{ Bindings: Env; Variables: WorkerVariables }>();
-admin.use("*", requireAdmin);
+admin.use("*", requireSession, requireAdministrationAccess);
+admin.route("/keys", createKeyRoutes());
 
 admin.get("/events", async (c) => {
+  const principal = c.get("principal");
+  if (principal.role === "organizer" && principal.eventId === null)
+    return c.json({ events: [], csrf: c.get("csrf") });
+  const query = c.env.DB.prepare(
+    `SELECT events.*, COUNT(courts.id) AS court_count
+     FROM events
+     LEFT JOIN courts ON courts.event_id = events.id
+     ${principal.role === "organizer" ? "WHERE events.id = ?" : ""}
+     GROUP BY events.id
+     ORDER BY events.event_date DESC, events.created_at DESC`,
+  );
   const events = await rows(
-    c.env.DB.prepare(
-      `SELECT events.*, COUNT(courts.id) AS court_count
-       FROM events
-       LEFT JOIN courts ON courts.event_id = events.id
-       GROUP BY events.id
-       ORDER BY events.event_date DESC, events.created_at DESC`,
-    ),
+    principal.role === "organizer" ? query.bind(principal.eventId) : query,
   );
   return c.json({ events, csrf: c.get("csrf") });
 });
@@ -115,24 +128,16 @@ admin.post("/events", async (c) => {
   const input = eventInput.safeParse(await c.req.json().catch(() => ({})));
   if (!input.success)
     return c.json({ error: "Bitte alle Veranstaltungsdaten prüfen." }, 400);
-  const eventId = id();
-  const timestamp = now();
-  const slug = base64Url(crypto.getRandomValues(new Uint8Array(12)));
-  await c.env.DB.prepare(
-    "INSERT INTO events (id, public_slug, name, event_date, default_round_duration_seconds, default_court_count, created_at, updated_at, planned_round_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  )
-    .bind(
-      eventId,
-      slug,
-      input.data.name,
-      input.data.eventDate ?? timestamp.slice(0, 10),
-      input.data.durationMinutes * 60,
-      1,
-      timestamp,
-      timestamp,
-      input.data.plannedRoundCount,
-    )
-    .run();
+  const eventId = await createEvent(c.env.DB, c.get("principal"), input.data);
+  if (!eventId)
+    return c.json(
+      {
+        error:
+          "Mit diesem Schlüssel kann kein weiteres Turnier erstellt werden. Bitte neu laden.",
+        code: "key_creation_unavailable",
+      },
+      409,
+    );
   return c.json(await loadEvent(c.env.DB, eventId), 201);
 });
 
@@ -274,9 +279,12 @@ admin.delete("/events/:id", async (c) => {
       { error: "Der Veranstaltungsname stimmt nicht überein." },
       400,
     );
-  await c.env.DB.prepare("DELETE FROM events WHERE id = ?")
-    .bind(c.req.param("id"))
-    .run();
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      "UPDATE organizer_keys SET revoked_at = ?, updated_at = ? WHERE event_id = ?",
+    ).bind(now(), now(), c.req.param("id")),
+    c.env.DB.prepare("DELETE FROM events WHERE id = ?").bind(c.req.param("id")),
+  ]);
   return c.json({ ok: true });
 });
 
@@ -396,13 +404,21 @@ admin.post("/events/:id/courts", async (c) => {
   if (duplicate)
     return c.json({ error: "Dieser Platzname ist bereits vergeben." }, 409);
   const timestamp = now();
+  const skin =
+    input.data.skin ??
+    (
+      await c.env.DB.prepare("SELECT last_court_skin FROM events WHERE id = ?")
+        .bind(eventId)
+        .first<{ last_court_skin: string }>()
+    )?.last_court_skin ??
+    "green";
   await mutateEvent(
     c.env.DB,
     configuration.event.id,
     configuration.event.revision,
     [
       c.env.DB.prepare(
-        "INSERT INTO courts (id, event_id, name, position, active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
+        "INSERT INTO courts (id, event_id, name, position, active, created_at, updated_at, skin) VALUES (?, ?, ?, ?, 1, ?, ?, ?)",
       ).bind(
         id(),
         eventId,
@@ -410,7 +426,11 @@ admin.post("/events/:id/courts", async (c) => {
         existing.length + 1,
         timestamp,
         timestamp,
+        skin,
       ),
+      c.env.DB.prepare(
+        "UPDATE events SET last_court_skin = ? WHERE id = ?",
+      ).bind(skin, eventId),
     ],
   );
   return c.json(await loadEvent(c.env.DB, eventId), 201);
@@ -421,8 +441,14 @@ admin.patch("/courts/:id", async (c) => {
     .object({
       name: z.string().trim().min(1).max(40).optional(),
       active: z.boolean().optional(),
+      skin: courtSkinInput.optional(),
     })
-    .refine((value) => value.name !== undefined || value.active !== undefined)
+    .refine(
+      (value) =>
+        value.name !== undefined ||
+        value.active !== undefined ||
+        value.skin !== undefined,
+    )
     .safeParse(await c.req.json().catch(() => ({})));
   if (!input.success)
     return c.json({ error: "Platzdaten sind ungültig." }, 400);
@@ -452,13 +478,21 @@ admin.patch("/courts/:id", async (c) => {
     configuration.event.revision,
     [
       c.env.DB.prepare(
-        "UPDATE courts SET name = COALESCE(?, name), active = COALESCE(?, active), updated_at = ? WHERE id = ?",
+        "UPDATE courts SET name = COALESCE(?, name), active = COALESCE(?, active), updated_at = ?, skin = COALESCE(?, skin) WHERE id = ?",
       ).bind(
         input.data.name ?? null,
         input.data.active === undefined ? null : Number(input.data.active),
         now(),
+        input.data.skin ?? null,
         court.id,
       ),
+      ...(input.data.skin
+        ? [
+            c.env.DB.prepare(
+              "UPDATE events SET last_court_skin = ? WHERE id = ?",
+            ).bind(input.data.skin, court.event_id),
+          ]
+        : []),
     ],
   );
   return c.json(await loadEvent(c.env.DB, court.event_id));
@@ -513,13 +547,28 @@ admin.post("/events/:id/generate", async (c) => {
       400,
     );
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  // Eine veröffentlichte Runde wird gleich ersetzt und zählt deshalb nicht mit.
+  const playedRounds = tournament.rounds.filter(
+    (round) => round.state !== "published",
+  );
+  const plays = countPlays(
+    active.map((player) => player.id),
+    playedRounds,
+  );
   const result = generateMatches(
     active.map((player) => ({
       id: String(player.id),
-      rank: Number(player.rank),
-      sitOuts: Number(player.sitOuts),
+      plays: plays.get(player.id)!,
+      satOutLast: playedRounds
+        .at(-1)
+        ?.sitting_out_player_ids.includes(player.id),
     })),
-    activeCourts.length,
+    courtsForNextRound(
+      [...plays.values()],
+      activeCourts.length,
+      playedRounds.length,
+      tournament.event.planned_round_count,
+    ),
     await buildHistory(data),
     seed,
   );
@@ -683,16 +732,10 @@ admin.post("/rounds/:id/action", async (c) => {
 
 admin.put("/matches/:id/result", async (c) => {
   const input = z
-    .object({
-      teamAGames: z.coerce.number().int().min(0),
-      teamBGames: z.coerce.number().int().min(0),
-    })
+    .object({ winner: z.enum(["teamA", "teamB"]) })
     .safeParse(await c.req.json().catch(() => ({})));
-  if (!input.success || input.data.teamAGames === input.data.teamBGames)
-    return c.json(
-      { error: "Ein gespieltes Match darf nicht unentschieden enden." },
-      400,
-    );
+  if (!input.success)
+    return c.json({ error: "Bitte wählen, welches Doppel gewonnen hat." }, 400);
   const match = await c.env.DB.prepare(
     "SELECT rounds.state FROM matches JOIN rounds ON rounds.id = matches.round_id WHERE matches.id = ?",
   )
@@ -708,9 +751,9 @@ admin.put("/matches/:id/result", async (c) => {
       409,
     );
   await c.env.DB.prepare(
-    "UPDATE matches SET team_a_games = ?, team_b_games = ?, result_type = 'played' WHERE id = ?",
+    "UPDATE matches SET winner = ?, result_type = 'played' WHERE id = ?",
   )
-    .bind(input.data.teamAGames, input.data.teamBGames, c.req.param("id"))
+    .bind(input.data.winner, c.req.param("id"))
     .run();
   return c.json({ ok: true });
 });

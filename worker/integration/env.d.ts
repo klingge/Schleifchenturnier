@@ -7,6 +7,7 @@ declare global {
     interface Env {
       TEST_MIGRATIONS: D1Migration[];
       MIGRATION_DB: D1Database;
+      WINNER_MIGRATION_DB: D1Database;
     }
   }
 }

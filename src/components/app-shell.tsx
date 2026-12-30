@@ -7,6 +7,7 @@ import {
   DropdownMenu as UiDropdownMenu,
   DropdownMenuContent as UiDropdownMenuContent,
   DropdownMenuItem as UiDropdownMenuItem,
+  DropdownMenuGroup as UiDropdownMenuGroup,
   DropdownMenuTrigger as UiDropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -40,7 +41,15 @@ export function Shell({
       <a className="skip-link" href="#main-content">
         Zum Inhalt springen
       </a>
-      <header>
+      <header
+        className={
+          eventMenuOwnsLogout
+            ? "shell-event-header"
+            : location.pathname.startsWith("/event/")
+              ? "shell-public-header"
+              : undefined
+        }
+      >
         <a className="brand" href={logout ? "/admin" : "/"}>
           <img
             src={sgaLogo}
@@ -50,7 +59,7 @@ export function Shell({
             fetchPriority="high"
           />
           <span>
-            <strong>SGA Schleifchenturnier</strong>
+            <strong>Schleifchenturnier</strong>
             <small>SG Arheilgen Tennis</small>
           </span>
         </a>
@@ -67,7 +76,9 @@ export function Shell({
               </UiButton>
             </UiDropdownMenuTrigger>
             <UiDropdownMenuContent align="end" className="min-w-44">
-              <LogoutMenuItem logout={logout} />
+              <UiDropdownMenuGroup>
+                <LogoutMenuItem logout={logout} />
+              </UiDropdownMenuGroup>
             </UiDropdownMenuContent>
           </UiDropdownMenu>
         )}

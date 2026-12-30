@@ -7,9 +7,10 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import type { EventData } from "@/domain/tournament";
+import type { EventData, Round, Winner } from "@/domain/tournament";
 import { api } from "@/lib/api";
 import { PublicEvent } from "./PublicEvent";
 
@@ -34,8 +35,8 @@ const eventData: EventData = {
       emoji: "🦊",
       active: 1,
       wins: 1,
-      gameDifference: 3,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 1,
     },
     {
@@ -44,8 +45,8 @@ const eventData: EventData = {
       emoji: "🐬",
       active: 1,
       wins: 0,
-      gameDifference: -1,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 2,
     },
     {
@@ -54,8 +55,8 @@ const eventData: EventData = {
       emoji: "🐨",
       active: 1,
       wins: 0,
-      gameDifference: -1,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 2,
     },
     {
@@ -64,8 +65,8 @@ const eventData: EventData = {
       emoji: "🦄",
       active: 1,
       wins: 0,
-      gameDifference: -1,
       sitOuts: 0,
+      playedMatches: 0,
       rank: 2,
     },
   ],
@@ -88,8 +89,7 @@ const eventData: EventData = {
         team_a_player_2_id: "nele",
         team_b_player_1_id: "theo",
         team_b_player_2_id: "leni",
-        team_a_games: null,
-        team_b_games: null,
+        winner: null,
         result_type: "played",
       },
     ],
@@ -132,7 +132,7 @@ describe("public event refresh behavior", () => {
   };
   const nextRound = (
     id: string,
-    state: "published" | "running" = "published",
+    state: Round["state"] = "published",
   ): EventData => ({
     ...eventData,
     currentRound: { ...eventData.currentRound!, id, state },
@@ -159,6 +159,153 @@ describe("public event refresh behavior", () => {
       ).toBe(false),
     );
   }
+
+  it("shows the winning round ribbon immediately, preserves it on refresh, and removes it after a result correction", async () => {
+    const board = await openAssignment();
+    const scored = (winner: Winner | null): EventData => ({
+      ...eventData,
+      currentRound: {
+        ...eventData.currentRound!,
+        round_number: 3,
+        state: "running",
+        matches: [
+          {
+            ...eventData.currentRound!.matches[0],
+            winner,
+          },
+        ],
+      },
+    });
+    expect(board.querySelector(".public-earned-ribbon")).toBeNull();
+    await refreshWith(scored(null));
+    expect(board.querySelector(".public-earned-ribbon")).toBeNull();
+    await refreshWith(scored("teamA"));
+    const ribbon = within(board as HTMLElement).getByRole("img", {
+      name: "Sonnengelb-Schleifchen · Runde 3",
+    });
+    expect(
+      within(board as HTMLElement).getByText("Ihr habt gewonnen"),
+    ).toBeTruthy();
+    await refreshWith(scored("teamA"));
+    expect(
+      within(board as HTMLElement).getByRole("img", {
+        name: "Sonnengelb-Schleifchen · Runde 3",
+      }),
+    ).toBe(ribbon);
+    await refreshWith(scored("teamB"));
+    expect(board.querySelector(".public-earned-ribbon")).toBeNull();
+    expect(
+      within(board as HTMLElement).getByText("Die Gegner haben gewonnen"),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Theo" }));
+    expect(document.querySelector(".public-earned-ribbon")).toBeTruthy();
+    expect(screen.getByText("Ihr habt gewonnen")).toBeTruthy();
+  });
+
+  it("keeps the mobile standings reachable before choosing a name and after switching names", async () => {
+    vi.mocked(api).mockResolvedValueOnce(eventData);
+    renderPublicEvent();
+    await screen.findByRole("heading", { name: "Sommerfest" });
+    fireEvent.click(screen.getByRole("button", { name: "Bestenliste" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Bestenliste" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mara" }));
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bestenliste" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Bestenliste" }),
+    ).toBeTruthy();
+  });
+
+  it("lets a first-time visitor find their collection after the tournament has ended and change names", async () => {
+    const round: Round = {
+      ...eventData.currentRound!,
+      state: "completed",
+      matches: eventData.currentRound!.matches.map((m) => ({
+        ...m,
+        winner: "teamA",
+        result_type: "played",
+      })),
+    };
+    vi.mocked(api).mockResolvedValueOnce({
+      ...eventData,
+      event: { ...eventData.event, finished_at: "2026-10-12T12:00:00Z" },
+      currentRound: round,
+      rounds: [round],
+    });
+    renderPublicEvent();
+    await screen.findByRole("heading", { name: "Turnier beendet" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Eigene Schleifchen ansehen" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Deine Schleifchen finden" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mara" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Deine Schleifchen finden" }),
+    ).toBeNull();
+    expect(screen.getByText("1 gewonnen")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Theo" }));
+    expect(screen.getByText("0 gewonnen")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Turnier beendet" }),
+    ).toBeTruthy();
+  });
+
+  it("shows round status once for selection or assignment and removes it for final standings", async () => {
+    await openAssignment();
+    const status = () => document.querySelectorAll(".public-round-status");
+    expect(status()).toHaveLength(1);
+    expect(status()[0].closest(".detail")).toBeTruthy();
+    expect(status()[0].textContent).toBe("Runde 1 · Start folgt");
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "auto",
+    });
+    for (const [state, text] of [
+      ["running", "Läuft"],
+      ["paused", "Pausiert"],
+      ["results", "Ergebnisse werden erfasst"],
+      ["completed", "Abgeschlossen"],
+    ] as const) {
+      await refreshWith(nextRound("round", state));
+      expect(status()).toHaveLength(1);
+      expect(status()[0].textContent?.startsWith(`Runde 1 · ${text}`)).toBe(
+        true,
+      );
+      expect(status()[0].querySelector('[role="timer"]') !== null).toBe(
+        ["running", "paused"].includes(state),
+      );
+      expect(status()[0].closest(".detail")).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    expect(status()).toHaveLength(1);
+    expect(status()[0].closest(".public-page-heading")).toBeTruthy();
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Mara" }));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nele" }));
+    expect(status()).toHaveLength(1);
+    expect(status()[0].closest(".detail")).toBeTruthy();
+    await refreshWith({
+      ...nextRound("round", "completed"),
+      event: { ...eventData.event, finished_at: "2026-10-10T12:00:00Z" },
+    });
+    expect(status()).toHaveLength(0);
+    expect(screen.getByText("Endwertung")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Turnier beendet" }),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText(eventData.event.name, { exact: false }),
+    ).toHaveLength(1);
+  });
 
   it("reveals a new round once without remounting names or replaying unchanged data", async () => {
     enableMotion();
@@ -239,13 +386,17 @@ describe("public event refresh behavior", () => {
     expect(document.querySelector(".tournament-start-icon")).toBeNull();
   });
 
-  it("accents the existing court symbol at start without remounting the assignment or moving focus", async () => {
+  it("shows a started round without a decorative court symbol, remounting or moving focus", async () => {
     enableMotion();
     const board = await openAssignment();
     const nameSwitch = screen.getByRole("button", { name: "Name wechseln" });
     nameSwitch.focus();
     await refreshWith(nextRound("round", "running"));
-    expect(board.querySelector(".tournament-start-icon")).toBeTruthy();
+    expect(board.querySelector(".public-assignment-court svg")).toBeNull();
+    expect(
+      board.querySelector(".public-assignment-court-copy span"),
+    ).toBeNull();
+    expect(screen.getByText(/Läuft/)).toBeTruthy();
     expect(document.querySelector(".public-court-card")).toBe(board);
     expect(document.activeElement).toBe(nameSwitch);
     await waitFor(() =>
@@ -271,6 +422,9 @@ describe("public event refresh behavior", () => {
     expect(await screen.findByText(/Aktualisierung unterbrochen/)).toBeTruthy();
     expect(screen.getByText("Center Court")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Name wechseln" })).toBeTruthy();
+    expect(
+      document.querySelector(".detail .public-round-status")?.textContent,
+    ).toBe("Runde 1 · Start folgt");
   });
 
   it("clears stale event data after confirmed nonavailability", async () => {

@@ -20,8 +20,8 @@ const players = ["Anna", "Ben", "Caro", "David"].map((display_name, index) => ({
   emoji: ["🦊", "🐬", "🐨", "🦄"][index],
   active: 1,
   wins: 0,
-  gameDifference: 0,
   sitOuts: 0,
+  playedMatches: 0,
   rank: index + 1,
 }));
 const lobby: EventData = {
@@ -61,8 +61,7 @@ const published: EventData = {
         team_a_player_2_id: "p1",
         team_b_player_1_id: "p2",
         team_b_player_2_id: "p3",
-        team_a_games: null,
-        team_b_games: null,
+        winner: null,
         result_type: "played",
       },
     ],
@@ -97,7 +96,9 @@ async function openAdmin(initial = lobby) {
       )}
     />,
   );
-  return await screen.findByRole("button", { name: "Erste Runde auslosen" });
+  return await screen.findByRole("button", {
+    name: "Erste Runde auslosen und veröffentlichen",
+  });
 }
 describe("draw feedback", () => {
   it("starts mixing immediately, stops after 600 ms and reveals confirmed data without waiting", async () => {
@@ -137,7 +138,7 @@ describe("draw feedback", () => {
     ).toBe(false);
     expect(document.querySelector(".draw-feedback")).toBeNull();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(650);
+      await vi.advanceTimersByTimeAsync(360);
     });
     expect(document.querySelector(".is-draw-reveal")).toBeNull();
   });
@@ -151,8 +152,14 @@ describe("draw feedback", () => {
       expect((button as HTMLButtonElement).disabled).toBe(false),
     );
     vi.mocked(api).mockResolvedValueOnce({}).mockResolvedValueOnce(published);
-    fireEvent.click(button);
-    await screen.findByRole("button", { name: "Erste Runde starten" });
+    // Freeze the short reveal while asserting the successful retry.
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(
+      screen.getByRole("button", { name: "Erste Runde starten" }),
+    ).toBeTruthy();
     expect(document.querySelector(".is-draw-reveal")).toBeTruthy();
   });
   it("publishes immediately with reduced motion", async () => {
@@ -220,7 +227,7 @@ describe("draw feedback", () => {
         cards.map((card) => card.querySelector(".court-label b")?.textContent),
       ).toEqual(next.courts.map((court) => court.name));
       expect(cards.map((card) => card.style.animationDelay)).toEqual(
-        next.courts.map((_, index) => `${index * 650}ms`),
+        next.courts.map((_, index) => `${index * 90}ms`),
       );
       expect(
         (
@@ -230,7 +237,7 @@ describe("draw feedback", () => {
         ).disabled,
       ).toBe(false);
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(count * 650 - 1);
+        await vi.advanceTimersByTimeAsync(360 + (count - 1) * 90 - 1);
       });
       expect(document.querySelectorAll(".is-draw-reveal")).toHaveLength(count);
       await act(async () => {
@@ -249,6 +256,9 @@ describe("draw feedback", () => {
     await act(async () => {
       fireEvent.click(button);
     });
+    expect(
+      screen.getByRole("heading", { name: "Runde 1 · Doppel veröffentlicht" }),
+    ).toBeTruthy();
     const cards = Array.from(document.querySelectorAll(".match"));
     expect(document.querySelectorAll(".is-draw-reveal")).toHaveLength(4);
     const running: EventData = {
@@ -266,12 +276,15 @@ describe("draw feedback", () => {
       );
     });
     expect(document.querySelector(".is-draw-reveal")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Runde abschließen" }),
+    ).toBeNull();
     expect(Array.from(document.querySelectorAll(".match"))).toEqual(cards);
     expect(
       document.querySelector(".clock-readout .tournament-start-icon"),
     ).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Ergebnisse erfassen" }),
+      screen.getByRole("heading", { name: "Runde 1 · Läuft" }),
     ).toBeTruthy();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(360);

@@ -62,13 +62,20 @@ async function assembleEvent(db: D1Database, event: DbRow) {
   let participation: DbRow[] = [];
   if (roundIds.length) {
     const placeholders = roundIds.map(() => "?").join(",");
-    matches = await rows(
+    const storedMatches = await rows(
       db
         .prepare(
           `SELECT * FROM matches WHERE round_id IN (${placeholders}) ORDER BY court_number`,
         )
         .bind(...roundIds),
     );
+    // Archived game scores stay in the database but are no longer exposed.
+    matches = storedMatches.map((stored) => {
+      const match = { ...stored };
+      delete match.team_a_games;
+      delete match.team_b_games;
+      return match;
+    });
     participation = await rows(
       db
         .prepare(
@@ -81,7 +88,7 @@ async function assembleEvent(db: D1Database, event: DbRow) {
   const stats = new Map(
     players.map((player) => [
       String(player.id),
-      { wins: 0, gameDifference: 0, sitOuts: 0 },
+      { wins: 0, sitOuts: 0, playedMatches: 0 },
     ]),
   );
   for (const item of participation) {
@@ -89,9 +96,7 @@ async function assembleEvent(db: D1Database, event: DbRow) {
       stats.get(String(item.player_id))!.sitOuts += 1;
   }
   for (const match of matches) {
-    if (match.result_type !== "played") continue;
-    const aGames = Number(match.team_a_games);
-    const bGames = Number(match.team_b_games);
+    if (match.result_type !== "played" || !match.winner) continue;
     const teamA = [
       String(match.team_a_player_1_id),
       String(match.team_a_player_2_id),
@@ -100,11 +105,9 @@ async function assembleEvent(db: D1Database, event: DbRow) {
       String(match.team_b_player_1_id),
       String(match.team_b_player_2_id),
     ];
-    for (const playerId of teamA)
-      stats.get(playerId)!.gameDifference += aGames - bGames;
-    for (const playerId of teamB)
-      stats.get(playerId)!.gameDifference += bGames - aGames;
-    for (const playerId of aGames > bGames ? teamA : teamB)
+    for (const playerId of [...teamA, ...teamB])
+      stats.get(playerId)!.playedMatches += 1;
+    for (const playerId of match.winner === "teamA" ? teamA : teamB)
       stats.get(playerId)!.wins += 1;
   }
   const leaderboard: DbRow[] = players
@@ -115,22 +118,16 @@ async function assembleEvent(db: D1Database, event: DbRow) {
     .sort(
       (a, b) =>
         Number(b.wins) - Number(a.wins) ||
-        Number(b.gameDifference) - Number(a.gameDifference) ||
         String(a.display_name).localeCompare(String(b.display_name), "de"),
     );
-  let previous:
-    { wins: number; gameDifference: number; rank: number } | undefined;
+  // Equal wins share a rank; the name only keeps the display order stable.
+  let previous: { wins: number; rank: number } | undefined;
   leaderboard.forEach((player, index) => {
     const rank =
-      previous &&
-      previous.wins === player.wins &&
-      previous.gameDifference === player.gameDifference
-        ? previous.rank
-        : index + 1;
+      previous && previous.wins === player.wins ? previous.rank : index + 1;
     Object.assign(player, { rank });
     previous = {
       wins: Number(player.wins),
-      gameDifference: Number(player.gameDifference),
       rank,
     };
   });
@@ -145,7 +142,10 @@ async function assembleEvent(db: D1Database, event: DbRow) {
   }));
   return {
     event,
-    players,
+    players: players.map((player) => ({
+      ...player,
+      playedMatches: stats.get(String(player.id))!.playedMatches,
+    })),
     courts,
     leaderboard,
     rounds: hydratedRounds,
