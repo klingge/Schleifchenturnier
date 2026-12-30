@@ -80,7 +80,13 @@ function useFontReady() {
   return ready;
 }
 
-const TEXT_WIDTH = 318;
+const TEXT_WIDTH = 296;
+
+/** Slightly smaller if that avoids a second line, otherwise full size. */
+const detailSize = (text: string) => {
+  const oneLine = fitSize(text, TEXT_WIDTH - 2, 18, 0, 500);
+  return oneLine >= 16 ? oneLine : 17;
+};
 
 function RoundText({
   entry,
@@ -101,7 +107,7 @@ function RoundText({
         aria-hidden={!bigShown}
         style={{
           opacity: row.bigOpacity,
-          transform: `rotate(-3.3deg) translateX(${(-159 * (1 - row.scale)).toFixed(1)}px) scale(${row.scale.toFixed(3)})`,
+          transform: `skewY(-3.3deg) translateX(${((-TEXT_WIDTH / 2) * (1 - row.scale)).toFixed(1)}px) scale(${row.scale.toFixed(3)})`,
         }}
       >
         <div key={`${entry.key}:${entry.title}`} className="round-content">
@@ -112,7 +118,13 @@ function RoundText({
           <p
             className="round-title"
             style={{
-              fontSize: fitSize(entry.title, 312, entry.titleSize, 24, 800),
+              fontSize: fitSize(
+                entry.title,
+                TEXT_WIDTH - 4,
+                entry.titleSize,
+                24,
+                800,
+              ),
             }}
           >
             {entry.title}
@@ -123,7 +135,12 @@ function RoundText({
           >
             {entry.line}
           </p>
-          <p className="round-detail">{entry.detail}</p>
+          <p
+            className="round-detail"
+            style={{ fontSize: detailSize(entry.detail) }}
+          >
+            {entry.detail}
+          </p>
         </div>
       </div>
       <button

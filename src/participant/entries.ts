@@ -62,7 +62,7 @@ function roundEntry(
       short: satOut ? "Pause" : "nicht dabei",
       status: "",
       title,
-      titleSize: satOut ? 64 : 45,
+      titleSize: satOut ? 58 : 45,
       line: satOut
         ? closed
           ? "Du hast ausgesetzt."
@@ -115,7 +115,7 @@ function roundEntry(
     ...people,
     status: court,
     title: court,
-    titleSize: 64,
+    titleSize: 58,
     announcement: `Runde ${number} ist gelost, du spielst auf ${court}.`,
   };
 }

@@ -5,9 +5,11 @@ export const STEP = 110;
 const SLANT = 10;
 const GAP = 14;
 const SMALL = 48;
-const BIG = 180;
+const BIG = 196;
 /** Above this line the ribbon folds into the pile below the bow. */
 const PILE = 148;
+/** Satin bends softly where it folds; only cut ends stay pointed. */
+const FOLD_RADIUS = 14;
 
 export const clamp = (value: number) => Math.max(0, Math.min(1, value));
 export const smooth = (value: number) => {
@@ -18,6 +20,72 @@ export const smooth = (value: number) => {
 export const phase = (z: number, from: number, to: number) =>
   smooth((z - from) / (to - from));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+type Point = readonly [x: number, y: number];
+const coordinates = ([x, y]: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** Walks along a line and returns what is left after `length`. */
+function trimStart(line: Point[], length: number): Point[] {
+  let left = length;
+  for (let i = 1; i < line.length; i++) {
+    const step = distance(line[i - 1], line[i]);
+    if (step > left) {
+      const t = left / step;
+      return [
+        [
+          mix(line[i - 1][0], line[i][0], t),
+          mix(line[i - 1][1], line[i][1], t),
+        ],
+        ...line.slice(i),
+      ];
+    }
+    left -= step;
+  }
+  return line.slice(-1);
+}
+
+/** A closed shape from its sides, with softened corners between them. */
+function softShape(sides: Point[][]) {
+  const lengths = sides.map((side) =>
+    side.slice(1).reduce((sum, p, i) => sum + distance(side[i], p), 0),
+  );
+  const direction = (a: Point, b: Point): Point => {
+    const length = distance(a, b) || 1;
+    return [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  };
+  const radii = sides.map((side, i) => {
+    const before = (i + sides.length - 1) % sides.length;
+    const arriving = [...sides[before]].reverse();
+    // Cosine between the directions, right at the corner and a bit around it.
+    const straightness = (from: Point, to: Point) => {
+      const [ax, ay] = direction(from, side[0]);
+      const [bx, by] = direction(side[0], to);
+      return ax * bx + ay * by;
+    };
+    const near = straightness(arriving[1], side[1]);
+    const wide = straightness(
+      trimStart(arriving, FOLD_RADIUS)[0],
+      trimStart(side, FOLD_RADIUS)[0],
+    );
+    // Where the curve already runs on smoothly there is nothing to soften.
+    const turn = Math.max(clamp(2 * (1 - near)), clamp(5 * (0.5 - wide)));
+    return Math.min(FOLD_RADIUS * turn, lengths[i] / 2, lengths[before] / 2);
+  });
+  const path = sides.map((side, i) => {
+    const started = trimStart(side, radii[i]);
+    const line = trimStart(
+      started.reverse(),
+      radii[(i + 1) % sides.length],
+    ).reverse();
+    const drawn = line.map(coordinates).join("L");
+    return i ? `Q${coordinates(side[0])} ${drawn}` : `M${drawn}`;
+  });
+  const first = trimStart(sides[0], radii[0])[0];
+  return `${path.join("")}Q${coordinates(sides[0][0])} ${coordinates(first)}Z`;
+}
+const softPolygon = (points: Point[]) =>
+  softShape(points.map((p, i) => [p, points[(i + 1) % points.length]]));
 
 export type BandRow = {
   top: number;
@@ -69,10 +137,14 @@ export function layoutBand(
   const pile = (y: number) =>
     y < PILE ? PILE - 20 * (1 - Math.exp(-(PILE - y) / 20)) : y;
   const taper = (y: number) => smooth((y - taperStart) / 55);
-  const point = (right: boolean, y: number) => {
+  const point = (right: boolean, y: number): Point => {
     const m = pile(y);
     const t = taper(m);
-    return `${(right ? 368 - 198 * t : 22 + 58 * t).toFixed(1)} ${m.toFixed(1)}`;
+    return [right ? 368 - 198 * t : 22 + 58 * t, m];
+  };
+  const at = (right: boolean, y: number, inset = 0) => {
+    const [x, m] = point(right, y);
+    return coordinates([x + (right ? -inset : inset), m]);
   };
 
   let front = "";
@@ -89,7 +161,7 @@ export function layoutBand(
     endWidth: number,
     slack: number,
   ) => {
-    const samples = 16;
+    const samples = 40;
     const segments = xs.length - 1;
     const points: [x: number, y: number, width: number][] = [];
     for (let q = 0; q < segments; q++)
@@ -111,22 +183,29 @@ export function layoutBand(
           width,
         ]);
       }
-    const line = (list: number[][], shift = 0) =>
-      list
-        .map(([x, y]) => `${x.toFixed(1)} ${(y + shift).toFixed(1)}`)
-        .join("L");
+    const line = (list: Point[], shift = 0) =>
+      list.map(([x, y]) => coordinates([x, y + shift])).join("L");
+    // The seam ends before the softened corners.
+    const inner = (list: Point[]) =>
+      trimStart(trimStart(list, FOLD_RADIUS).reverse(), FOLD_RADIUS).reverse();
     let from = 0;
     for (let i = 1; i < points.length; i++) {
       const forward = points[i][0] >= points[i - 1][0];
       const next =
         i + 1 < points.length ? points[i + 1][0] >= points[i][0] : !forward;
       if (next === forward) continue;
-      const upper = points.slice(from, i + 1);
-      const lower = upper.map(([x, y, width]) => [x, y + width]);
-      const path = `M${line(upper)}L${line([...lower].reverse())}Z`;
+      const part = points.slice(from, i + 1);
+      const upper = part.map(([x, y]): Point => [x, y]);
+      const lower = part.map(([x, y, width]): Point => [x, y + width]);
+      const path = softShape([
+        upper,
+        [upper.at(-1)!, lower.at(-1)!],
+        [...lower].reverse(),
+        [lower[0], upper[0]],
+      ]);
       if (forward) {
         front += path;
-        seam += `M${line(upper, 4)}M${line(lower, -4)}`;
+        seam += `M${line(inner(upper), 4)}M${line(inner(lower), -4)}`;
       } else back += path;
       from = i;
     }
@@ -147,12 +226,22 @@ export function layoutBand(
   tops.forEach((value, i) => {
     const top = value + offset;
     const bottom = top + heights[i];
-    front += `M${point(false, top + SLANT)}L${point(true, top - SLANT)}L${point(true, bottom - SLANT)}L${point(false, bottom + SLANT)}Z`;
-    seam += `M${point(false, top + SLANT + 4)}L${point(true, top - SLANT + 4)}M${point(false, bottom + SLANT - 4)}L${point(true, bottom - SLANT - 4)}`;
+    front += softPolygon([
+      point(false, top + SLANT),
+      point(true, top - SLANT),
+      point(true, bottom - SLANT),
+      point(false, bottom + SLANT),
+    ]);
+    seam += `M${at(false, top + SLANT + 4, 5)}L${at(true, top - SLANT + 4, 5)}M${at(false, bottom + SLANT - 4, 5)}L${at(true, bottom - SLANT - 4, 5)}`;
     if (i < last) {
       const nextTop = tops[i + 1] + offset;
       const nextBottom = nextTop + heights[i + 1];
-      back += `M${point(true, top - SLANT)}L${point(true, bottom - SLANT)}L${point(false, nextBottom + SLANT)}L${point(false, nextTop + SLANT)}Z`;
+      back += softPolygon([
+        point(true, top - SLANT),
+        point(true, bottom - SLANT),
+        point(false, nextBottom + SLANT),
+        point(false, nextTop + SLANT),
+      ]);
     } else if (bottom < height - 154) {
       const from = bottom - SLANT - 44;
       const slack = clamp((height - 154 - from - 90) / 110);
@@ -180,7 +269,7 @@ export function layoutBand(
       clamp(((bottom - top) / heights[i] - 0.7) * 5) *
       clamp((height - 210 - middle) / 20);
     return {
-      top: middle - 95,
+      top: middle - BIG / 2,
       scale: heights[i] / BIG,
       bigOpacity: clamp((weights[i] - 0.42) / 0.25) * visible,
       smallOpacity: clamp((0.42 - weights[i]) / 0.25) * visible,

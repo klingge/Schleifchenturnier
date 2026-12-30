@@ -86,7 +86,7 @@ Das SGA-Logo, blaue Bedienelemente und anthrazitfarbene Schrift verbinden alle A
 
 Die Teilnehmer-App unter `/event/:slug` hat eine eigene Gestaltung und teilt keine Styles mit der Turnierleitung. Alle folgenden Abschnitte ab „Colors“ gelten für die Turnierleitung.
 
-- **Bild:** Ein Schleifenband läuft von der gebundenen Schleife durch alle eigenen Runden zur Garnrolle. Die Zahl im Knoten ist die Anzahl der Schleifchen; ohne Sieg hängen die Enden noch lose. Ist wenig auf dem Band, hängt es in lockeren Schlingen.
+- **Bild:** Ein Schleifenband läuft von der gebundenen Schleife durch alle eigenen Runden zur Garnrolle. Die Zahl im Knoten ist die Anzahl der Schleifchen; ohne Sieg hängen die Enden noch lose. Ist wenig auf dem Band, hängt es in lockeren Schlingen. An den Falten ist es weich gerundet, geschnittene Enden bleiben spitz.
 - **Rangliste:** Ein Turm aus Garnrollen, eine Rolle je Schleifchenzahl, die höchste oben. Die eigene Person heißt „Du“ und ist gelb markiert. Reicht der Platz nicht, scrollt der Turm und öffnet bei der eigenen Rolle.
 - **Wechsel:** In 1,5 Sekunden rollt sich das Band auf und die Rolle rückt in den Turm, rückwärts genauso. Bei `prefers-reduced-motion: reduce` ohne Animation.
 - **Farben:** Himmelblau `#BFE0F2`, Marine `#152B52`, Band `#D81E4A` und `#930F31`, Gold `#F2C230` und `#D9A514`, Holz `#F6DE9A`.
