@@ -8,7 +8,6 @@ const player = (id: string, display_name: string): Player => ({
   emoji: "🎾",
   active: 1,
   wins: 0,
-  gameDifference: 0,
   sitOuts: 0,
   playedMatches: 0,
   rank: 1,

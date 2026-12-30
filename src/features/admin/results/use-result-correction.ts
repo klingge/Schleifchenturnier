@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import type { Match } from "@/domain/tournament";
+import type { Match, Winner } from "@/domain/tournament";
 import {
   beginSave,
   createEntryState,
   entryPersistence,
   finishSave,
-  persistedCorrectionScore,
   reconcileEntry,
-  validateScore,
   type EntryState,
-  type ScoreDraft,
 } from "./result-model";
 import type { ResultMutation } from "./use-round-results";
 
@@ -19,7 +16,7 @@ type Action =
       type: "save-started";
       matchId: string;
       token: number;
-      snapshot: ScoreDraft;
+      snapshot: Winner;
     }
   | {
       type: "save-finished";
@@ -27,13 +24,11 @@ type Action =
       token: number;
       succeeded: boolean;
     };
-const initial = (match: Match) =>
-  createEntryState(match, persistedCorrectionScore(match));
 function reducer(state: EntryState, action: Action) {
   if (action.type === "source-changed")
     return state.matchId === action.match.id
-      ? reconcileEntry(state, persistedCorrectionScore(action.match))
-      : initial(action.match);
+      ? reconcileEntry(state, action.match)
+      : createEntryState(action.match);
   if (state.matchId !== action.matchId) return state;
   return action.type === "save-started"
     ? beginSave(state, action.token, action.snapshot)
@@ -47,18 +42,14 @@ export function useResultCorrection({
   match: Match;
   mutate: ResultMutation;
 }) {
-  const [entry, dispatch] = useReducer(reducer, match, initial);
+  const [entry, dispatch] = useReducer(reducer, match, createEntryState);
   const token = useRef(0);
   const inFlight = useRef(new Set<string>());
   useEffect(() => {
     dispatch({ type: "source-changed", match });
   }, [match]);
   const save = useCallback(
-    async (snapshot: ScoreDraft) => {
-      if (validateScore(snapshot) !== "valid")
-        throw new Error(
-          "Bitte zwei unterschiedliche ganze Spielstände wählen.",
-        );
+    async (snapshot: Winner) => {
       if (inFlight.current.has(match.id))
         throw new Error("Das Ergebnis wird bereits gespeichert.");
       inFlight.current.add(match.id);
@@ -72,10 +63,7 @@ export function useResultCorrection({
       try {
         await mutate("/admin/matches/" + match.id + "/result", {
           method: "PUT",
-          body: JSON.stringify({
-            teamAGames: snapshot.teamA,
-            teamBGames: snapshot.teamB,
-          }),
+          body: JSON.stringify({ winner: snapshot }),
         });
         dispatch({
           type: "save-finished",

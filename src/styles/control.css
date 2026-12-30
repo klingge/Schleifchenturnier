@@ -578,14 +578,11 @@ body:has(.control-page) .shell-event-header {
   max-width: 100%;
   white-space: normal;
 }
-.score-select-trigger > strong,
 .score-select-trigger > svg {
   flex-shrink: 0;
 }
-.score-select-trigger strong,
 .court-read-score {
-  font-size: 23px;
-  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .control-page .court-card .is-full-card-trigger {
   position: static;
@@ -640,43 +637,6 @@ body:has(.control-page) .shell-event-header {
 .score-selection-teams strong {
   overflow-wrap: anywhere;
 }
-.score-selection-teams b {
-  font-size: 24px;
-}
-.score-selection h3 {
-  font-size: 15px;
-  margin: 20px 0 12px;
-}
-.score-number-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
-  gap: 9px;
-}
-.admin-dialog.score-selection .score-number-grid button,
-.admin-dialog.score-selection .digit-pad button {
-  min-height: 54px;
-  min-width: 44px;
-  padding-inline: 4px;
-  font-size: 20px;
-}
-.digit-pad {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.admin-dialog.score-selection .digit-pad button:last-child {
-  font-size: 0.875rem;
-}
-.digit-output {
-  display: block;
-  padding: 12px;
-  margin-bottom: 12px;
-  text-align: right;
-  font-size: 28px;
-  overflow-wrap: anywhere;
-  background: var(--surface-tint);
-  border-radius: 10px;
-}
 .score-selection-error {
   color: var(--danger);
   padding-block: 10px;
@@ -712,15 +672,8 @@ body:has(.control-page) .shell-event-header {
   margin-top: 16px;
 }
 @media (max-width: 639px) {
-  .admin-dialog.score-selection .score-number-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
   .score-selection-fields {
     gap: 8px;
-  }
-  .score-selection h3 {
-    margin: 8px 0 0;
   }
   .is-scoring .clock {
     padding: 4px 6px;

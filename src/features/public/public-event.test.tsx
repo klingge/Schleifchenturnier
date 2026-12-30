@@ -10,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import type { EventData, Round } from "@/domain/tournament";
+import type { EventData, Round, Winner } from "@/domain/tournament";
 import { api } from "@/lib/api";
 import { PublicEvent } from "./PublicEvent";
 
@@ -35,7 +35,6 @@ const eventData: EventData = {
       emoji: "🦊",
       active: 1,
       wins: 1,
-      gameDifference: 3,
       sitOuts: 0,
       playedMatches: 0,
       rank: 1,
@@ -46,7 +45,6 @@ const eventData: EventData = {
       emoji: "🐬",
       active: 1,
       wins: 0,
-      gameDifference: -1,
       sitOuts: 0,
       playedMatches: 0,
       rank: 2,
@@ -57,7 +55,6 @@ const eventData: EventData = {
       emoji: "🐨",
       active: 1,
       wins: 0,
-      gameDifference: -1,
       sitOuts: 0,
       playedMatches: 0,
       rank: 2,
@@ -68,7 +65,6 @@ const eventData: EventData = {
       emoji: "🦄",
       active: 1,
       wins: 0,
-      gameDifference: -1,
       sitOuts: 0,
       playedMatches: 0,
       rank: 2,
@@ -93,8 +89,7 @@ const eventData: EventData = {
         team_a_player_2_id: "nele",
         team_b_player_1_id: "theo",
         team_b_player_2_id: "leni",
-        team_a_games: null,
-        team_b_games: null,
+        winner: null,
         result_type: "played",
       },
     ],
@@ -167,7 +162,7 @@ describe("public event refresh behavior", () => {
 
   it("shows the winning round ribbon immediately, preserves it on refresh, and removes it after a result correction", async () => {
     const board = await openAssignment();
-    const scored = (a: number | null, b: number | null): EventData => ({
+    const scored = (winner: Winner | null): EventData => ({
       ...eventData,
       currentRound: {
         ...eventData.currentRound!,
@@ -176,45 +171,36 @@ describe("public event refresh behavior", () => {
         matches: [
           {
             ...eventData.currentRound!.matches[0],
-            team_a_games: a,
-            team_b_games: b,
+            winner,
           },
         ],
       },
     });
     expect(board.querySelector(".public-earned-ribbon")).toBeNull();
-    await refreshWith(scored(6, null));
+    await refreshWith(scored(null));
     expect(board.querySelector(".public-earned-ribbon")).toBeNull();
-    await refreshWith(scored(6, 4));
+    await refreshWith(scored("teamA"));
     const ribbon = within(board as HTMLElement).getByRole("img", {
       name: "Sonnengelb-Schleifchen · Runde 3",
     });
     expect(
-      within(board as HTMLElement).getByRole("group", {
-        name: "Dein Doppel 6, Gegner 4, Ergebnis bestätigt",
-      }),
+      within(board as HTMLElement).getByText("Ihr habt gewonnen"),
     ).toBeTruthy();
-    await refreshWith(scored(6, 4));
+    await refreshWith(scored("teamA"));
     expect(
       within(board as HTMLElement).getByRole("img", {
         name: "Sonnengelb-Schleifchen · Runde 3",
       }),
     ).toBe(ribbon);
-    await refreshWith(scored(4, 6));
+    await refreshWith(scored("teamB"));
     expect(board.querySelector(".public-earned-ribbon")).toBeNull();
     expect(
-      within(board as HTMLElement).getByRole("group", {
-        name: "Dein Doppel 4, Gegner 6, Ergebnis bestätigt",
-      }),
+      within(board as HTMLElement).getByText("Die Gegner haben gewonnen"),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Name wechseln" }));
     fireEvent.click(screen.getByRole("button", { name: "Theo" }));
     expect(document.querySelector(".public-earned-ribbon")).toBeTruthy();
-    expect(
-      screen.getByRole("group", {
-        name: "Dein Doppel 6, Gegner 4, Ergebnis bestätigt",
-      }),
-    ).toBeTruthy();
+    expect(screen.getByText("Ihr habt gewonnen")).toBeTruthy();
   });
 
   it("keeps the mobile standings reachable before choosing a name and after switching names", async () => {
@@ -240,8 +226,7 @@ describe("public event refresh behavior", () => {
       state: "completed",
       matches: eventData.currentRound!.matches.map((m) => ({
         ...m,
-        team_a_games: 6,
-        team_b_games: 3,
+        winner: "teamA",
         result_type: "played",
       })),
     };

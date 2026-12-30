@@ -1,4 +1,4 @@
-import { matchPlayerIds, type Round } from "./tournament";
+import { confirmedWinner, matchPlayerIds, type Round } from "./tournament";
 
 export const ribbonNames = [
   "Terrakotta",
@@ -21,21 +21,13 @@ export function wonRibbons(rounds: Round[], playerId: string) {
   return rounds
     .flatMap((round) =>
       round.matches.flatMap((match) => {
-        const a = match.team_a_games,
-          b = match.team_b_games;
-        if (
-          match.result_type !== "played" ||
-          a === null ||
-          b === null ||
-          a === b ||
-          !matchPlayerIds(match).includes(playerId)
-        )
-          return [];
+        const winner = confirmedWinner(match);
+        if (!winner || !matchPlayerIds(match).includes(playerId)) return [];
         const ownA = [
           match.team_a_player_1_id,
           match.team_a_player_2_id,
         ].includes(playerId);
-        if ((ownA && a < b) || (!ownA && b < a)) return [];
+        if (ownA !== (winner === "teamA")) return [];
         const partnerId = (
           ownA
             ? [match.team_a_player_1_id, match.team_a_player_2_id]
@@ -46,8 +38,6 @@ export function wonRibbons(rounds: Round[], playerId: string) {
             roundNumber: round.round_number,
             matchId: match.id,
             partnerId,
-            ownScore: ownA ? a : b,
-            opponentScore: ownA ? b : a,
           },
         ];
       }),

@@ -7,31 +7,27 @@ import {
   useState,
 } from "react";
 
-import type { Round } from "@/domain/tournament";
+import type { Round, Winner } from "@/domain/tournament";
 import { getRoundPolicy } from "@/domain/round-rules";
 import {
   beginSave,
   createEntryState,
   entryPersistence,
   finishSave,
-  persistedPlayedScore,
   reconcileEntry,
-  validateScore,
   type EntryState,
   type ResultPersistence,
-  type ResultValidation,
-  type ScoreDraft,
+  type WinnerDraft,
 } from "./result-model";
 
 export type ResultMutation = (path: string, init: RequestInit) => Promise<void>;
 
 export type RoundResultEntry = Readonly<{
   matchId: string;
-  draft: ScoreDraft;
+  draft: WinnerDraft;
   editable: boolean;
-  validation: ResultValidation;
   persistence: ResultPersistence;
-  save(score: ScoreDraft): Promise<void>;
+  save(winner: Winner): Promise<void>;
 }>;
 
 export type RoundResults = Readonly<{
@@ -63,7 +59,7 @@ type RoundResultAction =
       type: "save-started";
       matchId: string;
       token: number;
-      snapshot: ScoreDraft;
+      snapshot: Winner;
       generation: number;
     }
   | {
@@ -81,7 +77,7 @@ function roundState(round: Round | null): RoundResultState {
     entries: Object.fromEntries(
       (round?.matches ?? []).map((match) => [
         match.id,
-        createEntryState(match, persistedPlayedScore(match)),
+        createEntryState(match),
       ]),
     ),
   };
@@ -100,10 +96,9 @@ function reconcileRound(
   const entries = Object.fromEntries(
     (round?.matches ?? []).map((match) => {
       const existing = state.entries[match.id];
-      const persisted = persistedPlayedScore(match);
       const next = existing
-        ? reconcileEntry(existing, persisted)
-        : createEntryState(match, persisted);
+        ? reconcileEntry(existing, match)
+        : createEntryState(match);
       if (next !== existing) changed = true;
       return [match.id, next];
     }),
@@ -165,13 +160,8 @@ export function useRoundResults({
   const active = policy.resultAccess === "entry";
 
   const save = useCallback(
-    async (matchId: string, snapshot: ScoreDraft) => {
-      if (
-        !active ||
-        !round ||
-        state.roundId !== round.id ||
-        validateScore(snapshot) !== "valid"
-      )
+    async (matchId: string, snapshot: Winner) => {
+      if (!active || !round || state.roundId !== round.id)
         throw new Error(
           "Dieses Ergebnis kann gerade nicht gespeichert werden.",
         );
@@ -190,10 +180,7 @@ export function useRoundResults({
       try {
         await mutate("/admin/matches/" + matchId + "/result", {
           method: "PUT",
-          body: JSON.stringify({
-            teamAGames: snapshot.teamA,
-            teamBGames: snapshot.teamB,
-          }),
+          body: JSON.stringify({ winner: snapshot }),
         });
         dispatch({
           type: "save-finished",
@@ -224,15 +211,14 @@ export function useRoundResults({
       const entry =
         state.roundId === round?.id
           ? state.entries[match.id]
-          : createEntryState(match, persistedPlayedScore(match));
+          : createEntryState(match);
       if (!entry) continue;
       result.set(match.id, {
         matchId: match.id,
         draft: entry.draft,
         editable: active,
-        validation: validateScore(entry.draft),
         persistence: entryPersistence(entry),
-        save: (score) => save(match.id, score),
+        save: (winner) => save(match.id, winner),
       });
     }
     return result;

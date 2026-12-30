@@ -3,7 +3,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Match, Round } from "@/domain/tournament";
+import type { Match, Round, Winner } from "@/domain/tournament";
 import {
   useResultCorrection,
   useRoundResults,
@@ -14,8 +14,7 @@ function match(
   id: string,
   result: {
     type?: string;
-    teamA?: number | null;
-    teamB?: number | null;
+    winner?: Winner | null;
   } = {},
 ): Match {
   return {
@@ -27,8 +26,7 @@ function match(
     team_a_player_2_id: "p2",
     team_b_player_1_id: "p3",
     team_b_player_2_id: "p4",
-    team_a_games: result.teamA ?? null,
-    team_b_games: result.teamB ?? null,
+    winner: result.winner ?? null,
     result_type: result.type ?? "pending",
   };
 }
@@ -69,7 +67,7 @@ function entry(
 }
 
 describe("useRoundResults explicit saves", () => {
-  it("does not save on mounting or polling and submits exactly the confirmed pair", async () => {
+  it("does not save on mounting or polling and submits exactly the confirmed winner", async () => {
     const mutate = vi.fn<ResultMutation>().mockResolvedValue();
     const currentRound = round("r", [match("match-1")]);
     const { result, rerender } = renderHook(
@@ -78,10 +76,10 @@ describe("useRoundResults explicit saves", () => {
     );
     rerender({ currentRound: { ...currentRound } });
     expect(mutate).not.toHaveBeenCalled();
-    await act(async () => entry(result.current).save({ teamA: 6, teamB: 4 }));
+    await act(async () => entry(result.current).save("teamA"));
     expect(mutate).toHaveBeenCalledExactlyOnceWith(
       "/admin/matches/match-1/result",
-      { method: "PUT", body: JSON.stringify({ teamAGames: 6, teamBGames: 4 }) },
+      { method: "PUT", body: JSON.stringify({ winner: "teamA" }) },
     );
     expect(entry(result.current).persistence).toBe("saved");
   });
@@ -95,7 +93,7 @@ describe("useRoundResults explicit saves", () => {
           mutate,
         }),
       );
-      await act(async () => entry(result.current).save({ teamA: 6, teamB: 4 }));
+      await act(async () => entry(result.current).save("teamA"));
       expect(mutate).toHaveBeenCalledTimes(1);
     },
   );
@@ -109,26 +107,12 @@ describe("useRoundResults explicit saves", () => {
           mutate,
         }),
       );
-      await expect(
-        entry(result.current).save({ teamA: 6, teamB: 4 }),
-      ).rejects.toThrow();
+      await expect(entry(result.current).save("teamA")).rejects.toThrow();
       expect(mutate).not.toHaveBeenCalled();
       expect(result.current.completion.allowed).toBe(false);
     },
   );
-  it.each([
-    { teamA: null, teamB: 4 },
-    { teamA: 4, teamB: 4 },
-    { teamA: -1, teamB: 4 },
-  ])("rejects invalid pairs %o without sending them", async (score) => {
-    const mutate = vi.fn<ResultMutation>().mockResolvedValue();
-    const { result } = renderHook(() =>
-      useRoundResults({ round: round("r", [match("match-1")]), mutate }),
-    );
-    await expect(entry(result.current).save(score)).rejects.toThrow();
-    expect(mutate).not.toHaveBeenCalled();
-  });
-  it("retains a failed pair without retry loops and retries only on request", async () => {
+  it("retains a failed winner without retry loops and retries only on request", async () => {
     const mutate = vi
       .fn<ResultMutation>()
       .mockRejectedValueOnce(new Error("offline"))
@@ -137,17 +121,15 @@ describe("useRoundResults explicit saves", () => {
       useRoundResults({ round: round("r", [match("match-1")]), mutate }),
     );
     await act(async () => {
-      await expect(
-        entry(result.current).save({ teamA: 7, teamB: 5 }),
-      ).rejects.toThrow("offline");
+      await expect(entry(result.current).save("teamB")).rejects.toThrow(
+        "offline",
+      );
     });
     rerender();
-    expect(entry(result.current).draft).toEqual({ teamA: 7, teamB: 5 });
+    expect(entry(result.current).draft).toBe("teamB");
     expect(entry(result.current).persistence).toBe("failed");
     expect(mutate).toHaveBeenCalledTimes(1);
-    await act(async () =>
-      entry(result.current).save(entry(result.current).draft),
-    );
+    await act(async () => entry(result.current).save("teamB"));
     expect(entry(result.current).persistence).toBe("saved");
     expect(mutate).toHaveBeenCalledTimes(2);
   });
@@ -157,7 +139,7 @@ describe("useRoundResults explicit saves", () => {
     const { result } = renderHook(() =>
       useRoundResults({
         round: round("r", [
-          match("match-1", { type: "played", teamA: 6, teamB: 3 }),
+          match("match-1", { type: "played", winner: "teamA" }),
         ]),
         mutate,
       }),
@@ -165,13 +147,13 @@ describe("useRoundResults explicit saves", () => {
     expect(result.current.completion.allowed).toBe(true);
     let first!: Promise<void>;
     act(() => {
-      first = entry(result.current).save({ teamA: 7, teamB: 5 });
+      first = entry(result.current).save("teamB");
     });
     expect(entry(result.current).persistence).toBe("saving");
     expect(result.current.completion.allowed).toBe(false);
-    await expect(
-      entry(result.current).save({ teamA: 8, teamB: 2 }),
-    ).rejects.toThrow(/bereits/);
+    await expect(entry(result.current).save("teamA")).rejects.toThrow(
+      /bereits/,
+    );
     expect(mutate).toHaveBeenCalledTimes(1);
     await act(async () => {
       pending.resolve();
@@ -188,7 +170,7 @@ describe("useRoundResults explicit saves", () => {
     );
     let first!: Promise<void>;
     act(() => {
-      first = entry(result.current).save({ teamA: 6, teamB: 4 });
+      first = entry(result.current).save("teamA");
     });
     rerender({ currentRound: round("r2", [match("match-2")]) });
     await act(async () => {
@@ -202,7 +184,7 @@ describe("useRoundResults explicit saves", () => {
     const { result } = renderHook(() =>
       useRoundResults({
         round: round("r", [
-          match("match-1", { type: "played", teamA: 6, teamB: 3 }),
+          match("match-1", { type: "played", winner: "teamA" }),
         ]),
         mutate,
       }),
@@ -226,20 +208,20 @@ describe("useRoundResults explicit saves", () => {
   });
 });
 describe("useResultCorrection", () => {
-  it("starts with the saved score, remains idle on polling and saves a complete correction explicitly", async () => {
+  it("starts with the saved winner, remains idle on polling and saves a complete correction explicitly", async () => {
     const mutate = vi.fn<ResultMutation>().mockResolvedValue();
-    const played = match("match-1", { type: "played", teamA: 6, teamB: 3 });
+    const played = match("match-1", { type: "played", winner: "teamA" });
     const { result, rerender } = renderHook(
       ({ played }) => useResultCorrection({ match: played, mutate }),
       { initialProps: { played } },
     );
     rerender({ played: { ...played } });
-    expect(result.current.draft).toEqual({ teamA: 6, teamB: 3 });
+    expect(result.current.draft).toBe("teamA");
     expect(mutate).not.toHaveBeenCalled();
-    await act(async () => result.current.save({ teamA: 5, teamB: 3 }));
+    await act(async () => result.current.save("teamB"));
     expect(mutate).toHaveBeenCalledExactlyOnceWith(
       "/admin/matches/match-1/result",
-      { method: "PUT", body: JSON.stringify({ teamAGames: 5, teamBGames: 3 }) },
+      { method: "PUT", body: JSON.stringify({ winner: "teamB" }) },
     );
     expect(result.current.committed).toBe(true);
   });
@@ -250,20 +232,18 @@ describe("useResultCorrection", () => {
       .mockResolvedValueOnce();
     const { result, rerender } = renderHook(() =>
       useResultCorrection({
-        match: match("match-1", { type: "played", teamA: 6, teamB: 3 }),
+        match: match("match-1", { type: "played", winner: "teamA" }),
         mutate,
       }),
     );
     await act(async () => {
-      await expect(
-        result.current.save({ teamA: 5, teamB: 3 }),
-      ).rejects.toThrow();
+      await expect(result.current.save("teamB")).rejects.toThrow();
     });
     rerender();
     expect(result.current.persistence).toBe("failed");
-    expect(result.current.draft.teamA).toBe(5);
+    expect(result.current.draft).toBe("teamB");
     expect(mutate).toHaveBeenCalledTimes(1);
-    await act(async () => result.current.save(result.current.draft));
+    await act(async () => result.current.save("teamB"));
     expect(result.current.committed).toBe(true);
   });
   it("blocks a duplicate correction and ignores its response after switching matches", async () => {
@@ -273,25 +253,23 @@ describe("useResultCorrection", () => {
       ({ current }) => useResultCorrection({ match: current, mutate }),
       {
         initialProps: {
-          current: match("match-1", { type: "played", teamA: 6, teamB: 4 }),
+          current: match("match-1", { type: "played", winner: "teamA" }),
         },
       },
     );
     let first!: Promise<void>;
     act(() => {
-      first = result.current.save({ teamA: 7, teamB: 5 });
+      first = result.current.save("teamB");
     });
-    await expect(result.current.save({ teamA: 8, teamB: 2 })).rejects.toThrow(
-      /bereits/,
-    );
+    await expect(result.current.save("teamA")).rejects.toThrow(/bereits/);
     rerender({
-      current: match("match-2", { type: "played", teamA: 3, teamB: 6 }),
+      current: match("match-2", { type: "played", winner: "teamB" }),
     });
     await act(async () => {
       pending.resolve();
       await first;
     });
-    expect(result.current.draft).toEqual({ teamA: 3, teamB: 6 });
+    expect(result.current.draft).toBe("teamB");
     expect(result.current.committed).toBe(false);
     expect(mutate).toHaveBeenCalledTimes(1);
   });

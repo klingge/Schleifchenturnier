@@ -13,8 +13,8 @@ export function Leaderboard({
   return (
     <>
       <p className="ranking-explanation">
-        Schleifchen (Siege), danach Spieldifferenz. Gleiche Werte erhalten
-        denselben Rang.
+        Jeder Sieg zählt ein Schleifchen. Bei gleich vielen Schleifchen teilt
+        ihr euch den Rang.
       </p>
       <ol className="ranking">
         {players.map((p) => {
@@ -44,10 +44,6 @@ export function Leaderboard({
                     aria-hidden="true"
                   />
                 </span>
-                <small className="game-difference">
-                  Diff. {p.gameDifference > 0 ? "+" : ""}
-                  {p.gameDifference}
-                </small>
               </span>
             </>
           );

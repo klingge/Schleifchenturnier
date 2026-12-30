@@ -134,7 +134,7 @@ import {
   MatchCard,
   PlayerEditorHeader,
   QR,
-  ScoreCorrection,
+  ResultCorrection,
 } from "@/features/admin/TournamentComponents";
 
 export function EventAdmin({
@@ -612,7 +612,7 @@ export function EventAdmin({
                     <section key={r.id} className="history-round">
                       <h3>Runde {r.round_number}</h3>
                       {r.matches.map((m) => (
-                        <ScoreCorrection
+                        <ResultCorrection
                           key={m.id}
                           round={r}
                           match={m}
@@ -1183,7 +1183,7 @@ export function EventAdmin({
                           {correctionMatches.length ? (
                             <div className="correction-list">
                               {correctionMatches.map(({ round, match }) => (
-                                <ScoreCorrection
+                                <ResultCorrection
                                   key={match.id}
                                   round={round}
                                   match={match}
@@ -1195,8 +1195,8 @@ export function EventAdmin({
                             </div>
                           ) : (
                             <p className="correction-empty">
-                              Für diesen Teilnehmer gibt es noch keinen früheren
-                              Spielstand.
+                              Für diesen Teilnehmer gibt es noch kein früheres
+                              Ergebnis.
                             </p>
                           )}
                         </>
