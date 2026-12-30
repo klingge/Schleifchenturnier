@@ -32,6 +32,7 @@ sequenceDiagram
 - `src/features/tournament/`: gemeinsam genutzte Turnierdarstellung
 - `src/domain/round-rules.ts`: gemeinsames Rundenregel-Modul für Client und Worker
 - `src/domain/event-rules.ts`: gemeinsame Regeln für Rundenlimit, Turnierabschluss, Fortsetzung und Konfigurationssperren
+- `src/domain/fair-play.ts`: eigenständige Berechnung für gleich viele Spiele: Turniervorschläge, Plätze der nächsten Runde und faire Rundenzahlen
 - `src/domain/tournament.ts`: zentrale DTOs für Events, Spieler, Plätze, Runden und Matches
 - `src/lib/api.ts`: eine zentrale Fetch-/CSRF-Implementierung
 - `src/styles/`: Basis-, Admin-, Public- und nachgelagerte Polish-Regeln
@@ -132,6 +133,12 @@ Beide Anmeldewege akzeptieren ausschließlich JSON und weisen Browseranfragen mi
 `src/features/access/AdminArea.tsx` lädt Rolle und Turnierzuordnung und wählt Übersicht, Erstellung oder eigenes Turnier. Organisatoren werden auch bei direkten Betreiber- oder fremden Turnier-URLs zum eigenen Turnier geleitet. Der Worker bleibt die verbindliche Zugriffskontrolle. Das Veranstaltungsmenü blendet Betreiberaktionen für Organisatoren aus, während Abschluss und Fortsetzung verfügbar bleiben.
 
 Nach einer konkurrierenden Erstellung oder einer verlorenen Antwort wird die aktuelle Turnierzuordnung erneut geladen. Eine bestätigte ungültige Sitzung oder eine `401` einer Verwaltungsanfrage entfernt die geschützte Oberfläche und den CSRF-Token. Beim erneuten Fokus wird die Sitzung geprüft; ein vorübergehender Verbindungsfehler erhält eine bestätigte Anmeldung. Öffentliche Routen sind unabhängig von der Sitzungsprüfung erreichbar. Bestehende Veranstaltungen erhalten keinen Organisatorzugang.
+
+## Gleich viele Spiele für alle
+
+Wer bisher am häufigsten gespielt hat, setzt aus. Gezählt werden Einsätze statt Pausen, damit Nachzügler nicht zusätzlich warten; eine veröffentlichte Runde, die neu ausgelost wird, zählt nicht mit. Bei fester Rundenzahl plant `courtsForNextRound` die Plätze so, dass am Ende alle gleich oft gespielt haben, und lässt dafür einzelne Plätze frei. Höchstens ein Viertel der möglichen Matches darf so entfallen, sonst bleiben alle Plätze belegt und der Unterschied beträgt bei gleichbleibendem Feld höchstens ein Spiel.
+
+`suggestPlans({ courts, players, totalMinutes })` liefert bis zu drei Pläne. Annahmen sind 5 Minuten Wechsel, 12 bis 40 Minuten Spielzeit und 20 Minuten Wunschlänge; alle sind als Optionen änderbar. `fit` kennzeichnet Pläne, die von der Dauer (`duration`) oder der Personenzahl (`players`) abweichen.
 
 ## Rundenstatus
 

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { getEventPolicy, validRoundPlan } from "../src/domain/event-rules";
+import { countPlays, courtsForNextRound } from "../src/domain/fair-play";
 import {
   checkRevision,
   EventConflict,
@@ -546,13 +547,26 @@ admin.post("/events/:id/generate", async (c) => {
       400,
     );
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  // Eine veröffentlichte Runde wird gleich ersetzt und zählt deshalb nicht mit.
+  const playedRounds = tournament.rounds.filter(
+    (round) => round.state !== "published",
+  );
+  const plays = countPlays(
+    active.map((player) => player.id),
+    playedRounds,
+  );
   const result = generateMatches(
     active.map((player) => ({
       id: String(player.id),
       rank: Number(player.rank),
-      sitOuts: Number(player.sitOuts),
+      plays: plays.get(player.id)!,
     })),
-    activeCourts.length,
+    courtsForNextRound(
+      [...plays.values()],
+      activeCourts.length,
+      playedRounds.length,
+      tournament.event.planned_round_count,
+    ),
     await buildHistory(data),
     seed,
   );

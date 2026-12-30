@@ -5,7 +5,7 @@ const players = (count: number): MatchPlayer[] =>
   Array.from({ length: count }, (_, index) => ({
     id: `p${index + 1}`,
     rank: index + 1,
-    sitOuts: 0,
+    plays: 0,
   }));
 
 describe("generateMatches", () => {
@@ -42,10 +42,10 @@ describe("generateMatches", () => {
     expect(result.sittingOut).toHaveLength(13);
   });
 
-  it("prioritizes players with fewer sit-outs to sit out", () => {
+  it("lets the players with the most games sit out", () => {
     const input = players(6).map((player, index) => ({
       ...player,
-      sitOuts: index < 2 ? 0 : 2,
+      plays: index < 2 ? 2 : 0,
     }));
     const result = generateMatches(
       input,

@@ -1,7 +1,8 @@
 export type MatchPlayer = {
   id: string;
   rank: number;
-  sitOuts: number;
+  /** Bisherige Einsätze, ohne die Runde, die gerade neu ausgelost wird. */
+  plays: number;
 };
 
 export type MatchHistory = {
@@ -138,7 +139,7 @@ export function generateMatches(
   );
   const sitOutCount = allPlayers.length - capacity;
   const sittingOut = shuffle(allPlayers, random)
-    .sort((a, b) => a.sitOuts - b.sitOuts)
+    .sort((a, b) => b.plays - a.plays)
     .slice(0, sitOutCount)
     .map((player) => player.id);
   const sittingOutSet = new Set(sittingOut);
