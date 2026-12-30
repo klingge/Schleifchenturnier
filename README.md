@@ -6,10 +6,9 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 
 ![Turnierleitung mit Platzplan und kompakter Ergebnisauswahl](docs/assets/admin-desktop.png)
 
-![Öffentliche Turnieransicht mit Platzzuweisung und Bestenliste](docs/assets/public-desktop.png)
-
 <p align="center">
-  <img src="docs/assets/public-mobile.png" alt="Mobile Teilnehmeransicht mit persönlicher Platzzuweisung" width="390">
+  <img src="docs/assets/public-mobile.png" alt="Teilnehmer-App: Das Schleifenband zeigt Platz, Partner und Gegner" width="390">
+  <img src="docs/assets/public-ranking.png" alt="Teilnehmer-App: Rangliste als Turm aus Garnrollen" width="390">
 </p>
 
 ## Was das Projekt zeigt
@@ -18,8 +17,8 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 - feste Rundenanzahl oder manuelles Turnierende, mit öffentlicher Endwertung und späterer Fortsetzung
 - manuelle Rundenaufstellung mit frei gewählten Doppeln, Plätzen und Aussetzenden; veröffentlichte Paarungen sind vor dem Start bearbeitbar
 - deterministisches Matchmaking mit fairer Aussetzerverteilung und Wiederholungsvermeidung
-- responsive Teilnehmeransicht mit persönlicher Platz-, Partner- und Gegnerzuordnung
-- ruhiger Platzplan mit Grün-, Sand- und Hartplatz-Skins sowie einer aus bestätigten Siegen abgeleiteten Schleifchensammlung
+- eigene Teilnehmer-App fürs Handy: Schleifenband mit allen persönlichen Runden, Rangliste als Turm aus Garnrollen und animierter Wechsel
+- ruhiger Platzplan mit Grün-, Sand- und Hartplatz-Skins; Schleifchen entstehen aus bestätigten Siegen
 - touchfreundliche Ergebnisauswahl: ein Tipp auf das Doppel, das gewonnen hat
 - Worker-API mit validierten Nutzdaten, signierten Sitzungen und CSRF-Schutz
 - serverseitige Trennung von Betreiber- und Organisatorrechten mit Prüfung der Turnierzugehörigkeit

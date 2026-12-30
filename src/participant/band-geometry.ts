@@ -1,0 +1,190 @@
+export const STAGE_WIDTH = 390;
+/** Scroll distance between two rounds. */
+export const STEP = 110;
+/** Slant of the ribbon edges, half of the height difference left to right. */
+const SLANT = 10;
+const GAP = 14;
+const SMALL = 48;
+const BIG = 180;
+/** Above this line the ribbon folds into the pile below the bow. */
+const PILE = 148;
+
+export const clamp = (value: number) => Math.max(0, Math.min(1, value));
+export const smooth = (value: number) => {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+};
+/** Progress of one phase within the 0..1 transition to the ranking. */
+export const phase = (z: number, from: number, to: number) =>
+  smooth((z - from) / (to - from));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export type BandRow = {
+  top: number;
+  scale: number;
+  bigOpacity: number;
+  smallOpacity: number;
+};
+
+export type Band = {
+  front: string;
+  back: string;
+  seam: string;
+  winding: string;
+  rows: BandRow[];
+};
+
+/**
+ * Draws the ribbon from the bow through all rounds down to the spool.
+ * `position` is the round in the middle, `reel` how far it is wound up.
+ */
+export function layoutBand(
+  count: number,
+  position: number,
+  reel: number,
+  height: number,
+): Band {
+  const last = count - 1;
+  const p = Math.max(0, Math.min(last, position));
+  const spoolTop = height - 160;
+  const taperStart = height - 204;
+  const centre = (PILE + spoolTop) / 2;
+
+  const weights = Array.from({ length: count }, (_, i) =>
+    smooth(1 - Math.abs(i - p)),
+  );
+  const heights = weights.map((weight) => mix(SMALL, BIG, weight));
+  const tops: number[] = [];
+  let sum = 0;
+  for (const value of heights) {
+    tops.push(sum);
+    sum += value + GAP;
+  }
+  const mids = tops.map((top, i) => top + heights[i] / 2);
+  const k = Math.floor(p);
+  const rest = centre - mix(mids[k], mids[Math.min(last, k + 1)], p - k);
+  const pulled = reel * Math.max(taperStart, height - 114 - rest);
+  const offset = rest + pulled;
+
+  const pile = (y: number) =>
+    y < PILE ? PILE - 20 * (1 - Math.exp(-(PILE - y) / 20)) : y;
+  const taper = (y: number) => smooth((y - taperStart) / 55);
+  const point = (right: boolean, y: number) => {
+    const m = pile(y);
+    const t = taper(m);
+    return `${(right ? 368 - 198 * t : 22 + 58 * t).toFixed(1)} ${m.toFixed(1)}`;
+  };
+
+  let front = "";
+  let back = "";
+  let seam = "";
+
+  // Loose ribbon hangs in soft loops instead of being pulled tight.
+  const drape = (
+    xs: number[],
+    y0: number,
+    y1: number,
+    startWidth: number,
+    midWidth: number,
+    endWidth: number,
+    slack: number,
+  ) => {
+    const samples = 16;
+    const segments = xs.length - 1;
+    const points: [x: number, y: number, width: number][] = [];
+    for (let q = 0; q < segments; q++)
+      for (let j = q ? 1 : 0; j <= samples; j++) {
+        const s = j / samples;
+        const eased = (1 - Math.cos(Math.PI * s)) / 2;
+        const t = (q + s) / segments;
+        const width =
+          t < 0.3
+            ? mix(startWidth, midWidth, t / 0.3)
+            : t > 0.8
+              ? mix(midWidth, endWidth, (t - 0.8) / 0.2)
+              : midWidth;
+        const x = mix(xs[q], xs[q + 1], mix(s, eased, slack));
+        const y = mix(y0, y1, t) + Math.sin(Math.PI * s) * 13 * slack;
+        points.push([
+          x + (125 - x) * taper(y) * 0.8 * Math.min(1, pulled / 80),
+          y,
+          width,
+        ]);
+      }
+    const line = (list: number[][], shift = 0) =>
+      list
+        .map(([x, y]) => `${x.toFixed(1)} ${(y + shift).toFixed(1)}`)
+        .join("L");
+    let from = 0;
+    for (let i = 1; i < points.length; i++) {
+      const forward = points[i][0] >= points[i - 1][0];
+      const next =
+        i + 1 < points.length ? points[i + 1][0] >= points[i][0] : !forward;
+      if (next === forward) continue;
+      const upper = points.slice(from, i + 1);
+      const lower = upper.map(([x, y, width]) => [x, y + width]);
+      const path = `M${line(upper)}L${line([...lower].reverse())}Z`;
+      if (forward) {
+        front += path;
+        seam += `M${line(upper, 4)}M${line(lower, -4)}`;
+      } else back += path;
+      from = i;
+    }
+  };
+
+  const end = pile(tops[0] + offset + SLANT);
+  const topSlack = clamp((end - pulled - 74 - 90) / 110);
+  drape(
+    [195, mix(137, 84, topSlack), mix(80, 262, topSlack), 22],
+    pulled ? Math.min(74 + pulled, end - 20) : 74,
+    end,
+    24,
+    46,
+    46,
+    topSlack,
+  );
+
+  tops.forEach((value, i) => {
+    const top = value + offset;
+    const bottom = top + heights[i];
+    front += `M${point(false, top + SLANT)}L${point(true, top - SLANT)}L${point(true, bottom - SLANT)}L${point(false, bottom + SLANT)}Z`;
+    seam += `M${point(false, top + SLANT + 4)}L${point(true, top - SLANT + 4)}M${point(false, bottom + SLANT - 4)}L${point(true, bottom - SLANT - 4)}`;
+    if (i < last) {
+      const nextTop = tops[i + 1] + offset;
+      const nextBottom = nextTop + heights[i + 1];
+      back += `M${point(true, top - SLANT)}L${point(true, bottom - SLANT)}L${point(false, nextBottom + SLANT)}L${point(false, nextTop + SLANT)}Z`;
+    } else if (bottom < height - 154) {
+      const from = bottom - SLANT - 44;
+      const slack = clamp((height - 154 - from - 90) / 110);
+      drape(
+        [368, mix(287, 128, slack), mix(206, 286, slack), 125],
+        from,
+        spoolTop,
+        44,
+        46,
+        22,
+        slack,
+      );
+    }
+  });
+
+  let winding = "";
+  for (let j = 0; j < 9; j++)
+    winding += `M135 ${(712 + ((j * 11 + p * 33 + reel * 400) % 99)).toFixed(1)}h120`;
+
+  const rows = tops.map((value, i) => {
+    const top = pile(value + offset);
+    const bottom = pile(value + offset + heights[i]);
+    const middle = (top + bottom) / 2;
+    const visible =
+      clamp(((bottom - top) / heights[i] - 0.7) * 5) *
+      clamp((height - 210 - middle) / 20);
+    return {
+      top: middle - 95,
+      scale: heights[i] / BIG,
+      bigOpacity: clamp((weights[i] - 0.42) / 0.25) * visible,
+      smallOpacity: clamp((0.42 - weights[i]) / 0.25) * visible,
+    };
+  });
+  return { front, back, seam, winding, rows };
+}
