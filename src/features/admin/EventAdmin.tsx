@@ -91,6 +91,8 @@ import {
   type LifecycleDialogMode,
 } from "./EventLifecycleDialog";
 import { getRoundPolicy } from "@/domain/round-rules";
+import { countPlays, courtsForNextRound } from "@/domain/fair-play";
+import { FairnessHint } from "./FairnessHint";
 import {
   matchPlayerIds,
   type EventData,
@@ -301,7 +303,22 @@ export function EventAdmin({
     participantCount = data.players.length,
     activePlayers = data.players.filter((p) => p.active).length,
     activeCourts = data.courts.filter((court) => court.active).length,
-    nextSitOutCount = getSittingOutCount(activePlayers, activeCourts),
+    playedRounds = data.rounds.filter((r) => r.state !== "published"),
+    activePlays = [
+      ...countPlays(
+        data.players.filter((p) => p.active).map((p) => p.id),
+        playedRounds,
+      ).values(),
+    ],
+    nextSitOutCount = getSittingOutCount(
+      activePlayers,
+      courtsForNextRound(
+        activePlays,
+        activeCourts,
+        playedRounds.length,
+        data.event.planned_round_count,
+      ),
+    ),
     perfectActiveCount =
       activePlayers >= 4 && activeCourts > 0 && nextSitOutCount === 0,
     initialSetup = data.rounds.length === 0 && !eventPolicy?.archived,
@@ -826,6 +843,12 @@ export function EventAdmin({
                         Die ausgelosten Doppel sind sofort für die Teilnehmer
                         sichtbar.
                       </p>
+                      <FairnessHint
+                        plays={activePlays}
+                        courts={activeCourts}
+                        completedRounds={playedRounds.length}
+                        plannedRounds={data.event.planned_round_count}
+                      />
                     </div>
                   )}
                   {eventPolicy?.canResume && (

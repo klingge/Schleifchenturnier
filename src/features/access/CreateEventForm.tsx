@@ -10,6 +10,7 @@ import { RoundPlanFields } from "@/features/admin/RoundPlanFields";
 import { validRoundPlan } from "@/domain/event-rules";
 import type { EventData } from "@/domain/tournament";
 import { api } from "@/lib/api";
+import { TournamentPlanner } from "./TournamentPlanner";
 import type { RefreshSession } from "./types";
 
 export function CreateEventForm({
@@ -87,6 +88,15 @@ export function CreateEventForm({
             limit={100}
           />
         </Field>
+        <TournamentPlanner
+          rounds={count}
+          roundMinutes={duration}
+          onSelect={(plan) => {
+            setCount(plan.rounds);
+            setDuration(plan.roundMinutes);
+          }}
+          disabled={pending}
+        />
         <Field>
           <FieldLabel htmlFor="new-event-duration">
             Rundendauer in Minuten
