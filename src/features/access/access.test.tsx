@@ -8,7 +8,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import App from "@/App";
 import { ParticipantApp } from "@/participant/ParticipantApp";
@@ -74,6 +82,8 @@ function open(path = "/admin") {
   render(<RouterProvider router={router} />);
   return router;
 }
+// Both areas are loaded on demand; the first import must not cost a test its time.
+beforeAll(() => Promise.all([import("./OperatorArea"), import("@/organizer")]));
 beforeEach(() => {
   session = { authenticated: false };
   handler = (path) => {
@@ -119,41 +129,41 @@ afterEach(() => {
 });
 
 describe("Zugang und rollenbezogene Oberfläche", () => {
-  it("explains the single-tournament key and the creation form's duration and name limits", async () => {
-    open();
-    await screen.findByText(/genau ein Turnier anlegen/);
-    cleanup();
-    session = {
-      authenticated: true,
-      role: "organizer",
-      eventId: null,
-      csrf: "new-csrf",
+  it("suggests fair plans for a new tournament and creates the chosen one", async () => {
+    session = { ...organizer, eventId: null };
+    const normal = handler;
+    let body: Record<string, unknown> = {};
+    handler = (path, init) => {
+      if (path === "/api/admin/events" && init?.method === "POST") {
+        body = JSON.parse(String(init.body));
+        session = organizer;
+        return response(event, 201);
+      }
+      return normal(path, init);
     };
-    open();
-    const name = await screen.findByLabelText("Name");
-    fireEvent.change(name, { target: { value: "N".repeat(100) } });
-    expect(
-      screen.getByText(/Zeichenlimit erreicht: höchstens 100/),
-    ).toBeTruthy();
-    const duration = screen.getByLabelText("Rundendauer in Minuten");
-    fireEvent.change(duration, { target: { value: "0" } });
-    expect(screen.getByRole("alert").textContent).toContain("1 bis 240");
-    fireEvent.click(screen.getByRole("button", { name: "Turnier erstellen" }));
-    expect(
-      fetchMock.mock.calls.some(
-        ([path, init]) =>
-          path === "/api/admin/events" && init?.method === "POST",
-      ),
-    ).toBe(false);
-    fireEvent.change(duration, { target: { value: "240" } });
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Turnier erstellen",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(false);
+    const router = open();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Leute verringern" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Leute verringern" }));
+    const plans = within(
+      screen.getByRole("group", { name: /spielen (alle )?gleich oft/ }),
+    ).getAllByRole("button");
+    expect(plans[0].getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(plans[1]);
+    expect(plans[1].getAttribute("aria-pressed")).toBe("true");
+    const [, rounds, minutes] = /(\d+) Runden? mit (\d+) Min/.exec(
+      plans[1].textContent,
+    )!;
+    fireEvent.click(screen.getByRole("button", { name: /^Weiter/ }));
+    await screen.findByRole("heading", { name: "Leute" });
+    expect(router.state.location.pathname).toBe("/admin/events/own/leute");
+    expect(body).toMatchObject({
+      plannedRoundCount: Number(rounds),
+      durationMinutes: Number(minutes),
+      courts: 3,
+    });
+    expect(screen.getByText("Noch 12 Namen")).toBeTruthy();
   });
   it("uses key login by default and opens the assigned tournament without requesting global data", async () => {
     const normal = handler;
@@ -170,7 +180,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       target: { value: ` ${rawKey} ` },
     });
     fireEvent.click(screen.getByRole("button", { name: "Anmelden" }));
-    await screen.findByText("Vereinsturnier");
+    await screen.findByRole("heading", { name: "Runde 1" });
     expect(router.state.location.pathname).toContain("/admin/events/own");
     expect(
       fetchMock.mock.calls.some(
@@ -184,10 +194,14 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     handler = (path, init) =>
       path === "/api/auth/login" ? response(operator) : normal(path, init);
     open();
-    fireEvent.click(
-      await screen.findByRole("link", { name: "Betreiber anmelden" }),
-    );
-    fireEvent.change(screen.getByLabelText("Betreiberpasswort"), {
+    expect(
+      (
+        await screen.findByRole("link", { name: "Betreiber anmelden" })
+      ).getAttribute("href"),
+    ).toBe("/admin/betreiber");
+    cleanup();
+    open("/admin/betreiber");
+    fireEvent.change(await screen.findByLabelText("Betreiberpasswort"), {
       target: { value: "test-password" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Anmelden" }));
@@ -211,7 +225,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     async (path) => {
       session = organizer;
       const router = open(path);
-      await screen.findByText("Vereinsturnier");
+      await screen.findByRole("heading", { name: "Runde 1" });
       expect(router.state.location.pathname).toContain("/admin/events/own");
       expect(
         fetchMock.mock.calls.every(
@@ -222,82 +236,39 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       ).toBe(true);
     },
   );
-  it("hides archive and delete actions but retains settings and logout for organizers", async () => {
+  it("hides operator actions from organizers but offers settings and logout", async () => {
     session = organizer;
-    open("/admin/events/own/dashboard");
-    fireEvent.pointerDown(
-      await screen.findByRole("button", {
-        name: "Mehr Veranstaltungsaktionen öffnen",
-      }),
-      { button: 0, ctrlKey: false },
-    );
-    await screen.findByRole("menuitem", { name: "Einstellungen" });
-    expect(screen.getByRole("menuitem", { name: "Abmelden" })).toBeTruthy();
+    open("/admin/events/own/mehr");
+    await screen.findByRole("button", { name: /^Runden und Zeit/ });
+    expect(screen.getByRole("button", { name: "Abmelden" })).toBeTruthy();
     expect(
-      screen.queryByRole("menuitem", {
-        name: /Archivieren|Löschen|Zur Übersicht/,
-      }),
+      screen.queryByRole("button", { name: /Archivieren|Alle Turniere/ }),
     ).toBeNull();
   });
-  it.each(["Abbrechen", "Schließen", "Escape"])(
-    "opens archive confirmation and cancels with %s without a write request",
-    async (action) => {
-      session = operator;
-      open("/admin/events/own/dashboard");
-      fireEvent.pointerDown(
-        await screen.findByRole("button", {
-          name: "Mehr Veranstaltungsaktionen öffnen",
-        }),
-        { button: 0, ctrlKey: false },
-      );
-      fireEvent.click(
-        await screen.findByRole("menuitem", { name: "Archivieren" }),
-      );
-      const dialog = await screen.findByRole("dialog", {
-        name: "Veranstaltung archivieren",
-      });
-      expect(
-        within(dialog).getByText(/„Vereinsturnier“ archivieren/),
-      ).toBeTruthy();
-      expect(
-        fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH"),
-      ).toBe(false);
-      if (action === "Escape") fireEvent.keyDown(dialog, { key: "Escape" });
-      else
-        fireEvent.click(within(dialog).getByRole("button", { name: action }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(
-        fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH"),
-      ).toBe(false);
-    },
-  );
-  it("sends the existing archive PATCH once after operator confirmation", async () => {
+  it("archives only after the operator confirms, and only once", async () => {
     session = operator;
     const normal = handler;
     handler = (path, init) =>
       path === "/api/admin/events/own" && init?.method === "PATCH"
         ? response({ ok: true })
         : normal(path, init);
-    open("/admin/events/own/dashboard");
-    fireEvent.pointerDown(
-      await screen.findByRole("button", {
-        name: "Mehr Veranstaltungsaktionen öffnen",
-      }),
-      { button: 0, ctrlKey: false },
+    const writes = () =>
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH");
+    open("/admin/events/own/mehr");
+    fireEvent.click(await screen.findByRole("button", { name: "Archivieren" }));
+    fireEvent.click(screen.getByRole("button", { name: "Doch nicht" }));
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Archivieren" }));
+    const yes = screen.getByRole("button", { name: "Ja, archivieren" });
+    fireEvent.click(yes);
+    fireEvent.click(yes);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Ja, archivieren" }),
+      ).toBeNull(),
     );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Archivieren" }),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Veranstaltung archivieren" }),
-    );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const writes = fetchMock.mock.calls.filter(
-      ([, init]) => init?.method === "PATCH",
-    );
-    expect(writes).toHaveLength(1);
-    expect(writes[0][0]).toBe("/api/admin/events/own");
-    expect(JSON.parse(String(writes[0][1]?.body))).toEqual({
+    expect(writes()).toHaveLength(1);
+    expect(JSON.parse(String(writes()[0][1]?.body))).toEqual({
       status: "archived",
       expectedRevision: 1,
     });
@@ -316,11 +287,8 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       return normal(path, init);
     };
     const router = open();
-    fireEvent.change(await screen.findByLabelText("Name"), {
-      target: { value: "Neues Turnier" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Turnier erstellen" }));
-    await screen.findByText("Vereinsturnier");
+    fireEvent.click(await screen.findByRole("button", { name: /^Weiter/ }));
+    await screen.findByRole("heading", { name: "Runde 1" });
     expect(router.state.location.pathname).toContain("/admin/events/own");
     expect(
       fetchMock.mock.calls.filter(
@@ -328,34 +296,6 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
           path === "/api/admin/events" && init?.method === "POST",
       ),
     ).toHaveLength(1);
-  });
-  it("refreshes the assignment after successful first creation", async () => {
-    session = { ...organizer, eventId: null };
-    const normal = handler;
-    handler = (path, init) => {
-      if (path === "/api/admin/events" && init?.method === "POST") {
-        expect(JSON.parse(String(init.body))).toEqual({
-          name: "Neues Turnier",
-          durationMinutes: 20,
-          plannedRoundCount: null,
-        });
-        expect(new Headers(init.headers).get("x-csrf-token")).toBe(
-          "organizer-csrf",
-        );
-        session = organizer;
-        return response(event, 201);
-      }
-      return normal(path, init);
-    };
-    open();
-    fireEvent.change(await screen.findByLabelText("Name"), {
-      target: { value: "Neues Turnier" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Turnier erstellen" }));
-    await screen.findByText("Vereinsturnier");
-    expect(
-      screen.queryByRole("button", { name: "Turnier erstellen" }),
-    ).toBeNull();
   });
   it("recovers a lost creation response without making a second creation request", async () => {
     session = { ...organizer, eventId: null };
@@ -368,11 +308,8 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       return normal(path, init);
     };
     open();
-    fireEvent.change(await screen.findByLabelText("Name"), {
-      target: { value: "Neues Turnier" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Turnier erstellen" }));
-    await screen.findByText("Vereinsturnier");
+    fireEvent.click(await screen.findByRole("button", { name: /^Weiter/ }));
+    await screen.findByRole("heading", { name: "Runde 1" });
     expect(
       fetchMock.mock.calls.filter(
         ([path, init]) =>
@@ -384,11 +321,11 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
   it("removes protected data when a focus check confirms an invalid session", async () => {
     session = organizer;
     open("/admin/events/own/dashboard");
-    await screen.findByText("Vereinsturnier");
+    await screen.findByRole("heading", { name: "Runde 1" });
     session = { authenticated: false };
     fireEvent.focus(window);
     await screen.findByLabelText("Turnierschlüssel");
-    expect(screen.queryByText("Vereinsturnier")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Runde 1" })).toBeNull();
   });
 
   it("keeps a rejected key login on the login form", async () => {
@@ -408,13 +345,13 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
   it("removes protected data on a revoked or expired session response and clears CSRF", async () => {
     session = organizer;
     open("/admin/events/own/dashboard");
-    await screen.findByText("Vereinsturnier");
+    await screen.findByRole("heading", { name: "Runde 1" });
     handler = () => response({ error: "Ungültige Sitzung" }, 401);
     await act(async () => {
       await api("/admin/events/own").catch(() => {});
     });
     await screen.findByLabelText("Turnierschlüssel");
-    expect(screen.queryByText("Vereinsturnier")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Runde 1" })).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain(
       "nicht mehr gültig",
     );
@@ -427,23 +364,24 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
   it("keeps confirmed organizer data when a focus session check has a network failure", async () => {
     session = organizer;
     open("/admin/events/own/dashboard");
-    await screen.findByText("Vereinsturnier");
+    await screen.findByRole("heading", { name: "Runde 1" });
     fetchMock.mockRejectedValueOnce(new TypeError("Offline"));
-    fireEvent.focus(window);
-    await screen.findByText(/Die Anmeldung konnte nicht geprüft werden/);
-    expect(screen.getByText("Vereinsturnier")).toBeTruthy();
+    await act(async () => {
+      fireEvent.focus(window);
+    });
+    expect(screen.getByRole("heading", { name: "Runde 1" })).toBeTruthy();
     expect(screen.queryByLabelText("Turnierschlüssel")).toBeNull();
   });
   it("removes protected data when a confirmed HTTP 401 has no readable JSON body", async () => {
     session = organizer;
     open("/admin/events/own/dashboard");
-    await screen.findByText("Vereinsturnier");
+    await screen.findByRole("heading", { name: "Runde 1" });
     handler = () => new Response("Access denied", { status: 401 });
     await act(async () => {
       await api("/admin/events/own").catch(() => {});
     });
     await screen.findByLabelText("Turnierschlüssel");
-    expect(screen.queryByText("Vereinsturnier")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Runde 1" })).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain(
       "nicht mehr gültig",
     );
@@ -463,9 +401,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
   it("offers a retry after an initial session connection failure", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Offline"));
     open();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Erneut versuchen" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Noch einmal" }));
     await screen.findByLabelText("Turnierschlüssel");
   });
 });

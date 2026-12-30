@@ -23,20 +23,21 @@ sequenceDiagram
 
 ### Client
 
-- `src/App.tsx`: Routing, Anmeldung und Veranstaltungsübersicht
-- `src/components/app-shell.tsx`: gemeinsame Anwendungshülle und Zustandsanzeigen
-- `src/features/admin/`: Turnierleitung, Ergebnisdialoge und Verwaltungskomponenten
-- `src/features/admin/ManualRoundEditor.tsx`: lokaler Entwurf für Doppel, Plätze und Aussetzende mit Abbruchschutz
-- `src/features/admin/results/`: deep module für die Ergebnisführung mit den interfaces `useRoundResults` und `useResultCorrection`
-- `src/main.tsx`: Weiche zwischen zwei getrennt geladenen Apps: `/event/:slug` öffnet die Teilnehmer-App, alles andere die Turnierleitung
+- `src/main.tsx`: Weiche zwischen zwei getrennt geladenen Apps: `/event/:slug` öffnet die Teilnehmer-App, alles andere die Verwaltung
+- `src/features/access/AdminArea.tsx`: Sitzung, Rolle und Weiterleitung; lädt entweder das Klemmbrett oder die Betreiberseiten nach
+- `src/organizer/`: Organisator-App „Klemmbrett“ mit eigenem Stylesheet, ohne Tailwind
+  - `use-tournament.ts`: Turnierstand mit Abruf alle 10 Sekunden, Schreibwarteschlange und vorläufig angezeigten Änderungen
+  - `round-status.ts`: der eine nächste Schritt, der auf dem Glas steht
+  - `use-draw.ts`: Abschluss der Runde, Auslosung und zugehörige Animation
+  - `stage.ts`, `board-layout.ts`, `glass-content.ts`: reine Berechnung von Bildschirmaufteilung, Zetteln und Sand
+- `src/features/access/OperatorArea.tsx`: Betreiberseiten (Turnierübersicht, Schlüsselverwaltung) mit Tailwind und `src/styles/`
 - `src/participant/`: Teilnehmer-App mit Schleifenband (`band-geometry.ts`), Garnrollen-Rangliste (`tower-layout.ts`), Namenswahl und eigenem Stylesheet, ohne Router, Tailwind oder Code der Turnierleitung
-- `src/features/tournament/`: gemeinsam genutzte Turnierdarstellung
 - `src/domain/round-rules.ts`: gemeinsames Rundenregel-Modul für Client und Worker
 - `src/domain/event-rules.ts`: gemeinsame Regeln für Rundenlimit, Turnierabschluss, Fortsetzung und Konfigurationssperren
 - `src/domain/fair-play.ts`: eigenständige Berechnung für gleich viele Spiele: Turniervorschläge, Plätze der nächsten Runde und faire Rundenzahlen
 - `src/domain/tournament.ts`: zentrale DTOs für Events, Spieler, Plätze, Runden und Matches
 - `src/lib/api.ts`: eine zentrale Fetch-/CSRF-Implementierung
-- `src/styles/`: Basis-, Admin- und nachgelagerte Polish-Regeln der Turnierleitung
+- `src/styles/`: Regeln der Betreiberseiten
 
 ### Worker
 
@@ -78,7 +79,7 @@ Alle Nutzdaten bleiben JSON; die bestehende URL-Struktur, Statuscodes und Antwor
 | POST             | `/api/admin/rounds/:id/action`        | starten, pausieren, fortsetzen                 | Sitzung + CSRF                |
 | PUT              | `/api/admin/matches/:id/result`       | Ergebnis setzen oder korrigieren               | Sitzung + CSRF                |
 | POST             | `/api/admin/rounds/:id/complete`      | Runde abschließen                              | Sitzung + CSRF                |
-| POST             | `/api/admin/events/:id/finish`        | Turnier zwischen Runden beenden                | Sitzung + CSRF                |
+| POST             | `/api/admin/events/:id/finish`        | Turnier beenden                                | Sitzung + CSRF                |
 | POST             | `/api/admin/events/:id/resume`        | Beendetes Turnier mit neuer Planung fortsetzen | Sitzung + CSRF                |
 | GET              | `/api/public/events/:slug`            | öffentliche Leseansicht                        | öffentlich                    |
 
@@ -131,7 +132,7 @@ Beide Anmeldewege akzeptieren ausschließlich JSON und weisen Browseranfragen mi
 
 **Bedienung:** `/admin` ist die Schlüsselanmeldung, `/admin/betreiber` der getrennte Passwortzugang. Der Betreiber erreicht `/admin/keys` aus der Turnierübersicht. Schlüssel werden ausschließlich im Erzeugen-/Ersetzen-Dialog angezeigt und beim Schließen oder Verlassen der Verwaltung aus dem React-Zustand entfernt; sie stehen weder in URLs noch in Web Storage. Nach dem Schließen ist nur ein Ersatz möglich. Gelöschte Turniere erlauben keine erneute Schlüsselaktivierung.
 
-`src/features/access/AdminArea.tsx` lädt Rolle und Turnierzuordnung und wählt Übersicht, Erstellung oder eigenes Turnier. Organisatoren werden auch bei direkten Betreiber- oder fremden Turnier-URLs zum eigenen Turnier geleitet. Der Worker bleibt die verbindliche Zugriffskontrolle. Das Veranstaltungsmenü blendet Betreiberaktionen für Organisatoren aus, während Abschluss und Fortsetzung verfügbar bleiben.
+`src/features/access/AdminArea.tsx` lädt Rolle und Turnierzuordnung und wählt Übersicht, Erstellung oder eigenes Turnier. Organisatoren werden auch bei direkten Betreiber- oder fremden Turnier-URLs zum eigenen Turnier geleitet. Der Worker bleibt die verbindliche Zugriffskontrolle. Die Seite „Mehr“ blendet Betreiberaktionen für Organisatoren aus, während Abschluss und Fortsetzung verfügbar bleiben.
 
 Nach einer konkurrierenden Erstellung oder einer verlorenen Antwort wird die aktuelle Turnierzuordnung erneut geladen. Eine bestätigte ungültige Sitzung oder eine `401` einer Verwaltungsanfrage entfernt die geschützte Oberfläche und den CSRF-Token. Beim erneuten Fokus wird die Sitzung geprüft; ein vorübergehender Verbindungsfehler erhält eine bestätigte Anmeldung. Öffentliche Routen sind unabhängig von der Sitzungsprüfung erreichbar. Bestehende Veranstaltungen erhalten keinen Organisatorzugang.
 
@@ -157,63 +158,47 @@ stateDiagram-v2
 
 `src/domain/round-rules.ts` bildet an einer gemeinsamen seam die fachlichen Fähigkeiten jedes Zustands und die gültigen Übergänge ab. Das kleine interface besteht aus `getRoundPolicy(state)` und `getRoundTransition(state, action)`. React nutzt die Policy für sichtbare Möglichkeiten; der Worker erzwingt dieselben Regeln unabhängig von der Darstellung.
 
-Während einer offenen Runde sind Teilnehmer- und Platzkonfiguration gesperrt. Ergebniseingabe ist in `running`, `paused` und `results` möglich; gespeicherte Ergebnisse abgeschlossener Runden bleiben korrigierbar. `discarded` gehört zum persistenten Lebenszyklus, wird aber nicht als aktuelle Runde im Event-DTO ausgeliefert. Zeitberechnung, SQL und Darstellung bleiben bewusst bei ihren jeweiligen Aufrufern, damit das Regel-Modul reine Berechnung ohne I/O bleibt.
+Teilnehmer, Plätze und Planung lassen sich auch während einer offenen Runde ändern; die Änderung gilt ab der nächsten Auslosung und lässt die laufende Runde unberührt. Ergebniseingabe ist in `running`, `paused` und `results` möglich, dort kann ein Sieger mit `winner: null` auch zurückgenommen werden; gespeicherte Ergebnisse abgeschlossener Runden bleiben korrigierbar. `discarded` gehört zum persistenten Lebenszyklus, wird aber nicht als aktuelle Runde im Event-DTO ausgeliefert. Zeitberechnung, SQL und Darstellung bleiben bewusst bei ihren jeweiligen Aufrufern, damit das Regel-Modul reine Berechnung ohne I/O bleibt.
 
 ```mermaid
 flowchart LR
     UI[React-Oberfläche] -->|getRoundPolicy| RULES[Rundenregel-Modul]
-    RESULTS[Ergebnisführung] -->|getRoundPolicy| RULES
     WORKER[Worker-Routen] -->|Policy + Transition| RULES
     RULES -->|Fähigkeiten| UI
-    RULES -->|Fähigkeiten| RESULTS
     RULES -->|Folgezustand| WORKER
 ```
 
 ## Turnierabschluss und Rundenplanung
 
-Erstellen und Einstellungen akzeptieren `plannedRoundCount` als positive Ganzzahl oder `null`. Fehlende Angaben beim Erstellen bleiben für bestehende Aufrufer unbegrenzt. Eine Änderung ist nur vor der ersten Veröffentlichung oder zwischen abgeschlossenen Runden erlaubt; eine feste Gesamtzahl muss oberhalb der abgeschlossenen Rundenzahl liegen. Die Standarddauer bleibt während einer offenen Runde für Folgerunden änderbar.
+Erstellen und Einstellungen akzeptieren `plannedRoundCount` als positive Ganzzahl oder `null`. Fehlende Angaben beim Erstellen bleiben für bestehende Aufrufer unbegrenzt. Beim Erstellen legt `courts` (0 bis 13) gleich „Platz 1“ bis „Platz n“ an. Planung und Standarddauer sind bis zum Turnierende änderbar; die Gesamtzahl darf die offene Runde einschließen, muss aber oberhalb der abgeschlossenen Rundenzahl liegen (`minRounds`).
 
-Der Abschluss der letzten geplanten Runde schreibt Rundenzustand und `finished_at` gemeinsam. Zeitablauf und das Speichern eines Ergebnisses beenden das Turnier nicht. `/finish` erlaubt den vorzeitigen Abschluss nach mindestens einer gewerteten Runde, solange keine Runde offen ist. `/resume` verlangt eine neue gültige Planung und entfernt den Abschlusszeitpunkt; archivierte Turniere bleiben davon ausgeschlossen.
+Der Abschluss der letzten geplanten Runde schreibt Rundenzustand und `finished_at` gemeinsam. Zeitablauf und das Speichern eines Ergebnisses beenden das Turnier nicht. `/finish` erlaubt den vorzeitigen Abschluss nach mindestens einer gewerteten Runde, solange keine Runde läuft. Eine ausgeloste, noch nicht gestartete Runde wird dabei verworfen. `/resume` verlangt eine neue gültige Planung und entfernt den Abschlusszeitpunkt; archivierte Turniere bleiben davon ausgeschlossen.
 
 Die öffentliche Ansicht zeigt bei `finished_at` die Endwertung und aktualisiert sich weiter, damit Berichtigungen und eine spätere Fortsetzung sichtbar werden. Teilnehmer- und Platzkonfiguration sowie neue Runden sind bei Abschluss oder Archivierung gesperrt. Ergebnisberichtigungen bleiben wie bisher möglich. Die Bestenliste berücksichtigt weiterhin bereits gespeicherte Spielergebnisse vor dem Rundenabschluss.
 
-Einstellungen, Auslosung, Rundenaktionen, Rundenabschluss, `/finish` und `/resume` akzeptieren optional `expectedRevision`. Die neuen Planungsdialoge und Auslosung senden die angezeigte Version; bestehende Aufrufer bleiben ohne dieses Feld nutzbar. Unabhängig davon beginnt jeder Konfigurations- und Lebenszyklusschreibvorgang mit einer Versionsprüfung im selben D1-Batch. Bei Abweichung verletzt die Prüfung gezielt den benannten Constraint `event_revision_conflict`: D1 rollt den gesamten Batch zurück, der Worker antwortet mit HTTP 409 und `code: "event_conflict"`. Ein gewöhnliches bedingtes UPDATE würde nur null Zeilen ändern und nachfolgende Statements trotzdem zulassen.
+Einstellungen, Auslosung, Rundenaktionen, Rundenabschluss, `/finish` und `/resume` akzeptieren optional `expectedRevision`. Einstellungen, Auslosung, Tauschen und Abschluss senden die angezeigte Version; bestehende Aufrufer bleiben ohne dieses Feld nutzbar. Unabhängig davon beginnt jeder Konfigurations- und Lebenszyklusschreibvorgang mit einer Versionsprüfung im selben D1-Batch. Bei Abweichung verletzt die Prüfung gezielt den benannten Constraint `event_revision_conflict`: D1 rollt den gesamten Batch zurück, der Worker antwortet mit HTTP 409 und `code: "event_conflict"`. Ein gewöhnliches bedingtes UPDATE würde nur null Zeilen ändern und nachfolgende Statements trotzdem zulassen.
 
-Ergebnisänderungen erhöhen diese Version bewusst nicht, damit parallele Ergebniseingaben auf verschiedenen Plätzen unabhängig bleiben. Veraltete Planungsdialoge behalten ihre Eingaben und übernehmen keine neue Version stillschweigend; nach einem Konflikt müssen sie geschlossen und erneut geöffnet werden.
+Ergebnisänderungen erhöhen diese Version bewusst nicht, damit parallele Ergebniseingaben auf verschiedenen Plätzen unabhängig bleiben. Änderungen ohne `expectedRevision`, etwa an Namen, wiederholt der Client nach einem Konflikt einmal. Einstellungen behalten ihre Eingaben, zeigen den Konflikt an und speichern erst beim nächsten ausdrücklichen Versuch.
 
 ## Manuelle Rundenaufstellung
 
-Der Editor verwaltet nur einen lokalen Entwurf. Er zeigt aktive Teilnehmer alphabetisch mit Emoji, verhindert doppelte Auswahl und berechnet „Setzen aus“ aus allen nicht eingeteilten aktiven Teilnehmern. Veröffentlichen erfordert mindestens einen vollständig besetzten Platz. Eine veröffentlichte, noch nicht gestartete Runde kann als Vorlage geöffnet und nach Bearbeitung unter derselben Rundennummer ersetzt werden. Ein geänderter Entwurf wird beim Schließen oder Navigieren nicht ohne Rückfrage verworfen.
+Eine ausgeloste, noch nicht gestartete Runde lässt sich unter „Leute tauschen“ von Hand ändern: Zwei angetippte Zettel tauschen den Platz, auch mit der Pause. Der Entwurf bleibt lokal, bis er mit „So spielen“ gespeichert wird, und ersetzt dann die Runde unter derselben Nummer.
 
 `POST /api/admin/events/:id/rounds/manual` erhält Platz-IDs und je zwei Spieler-IDs für beide Teams sowie die angezeigte `expectedRevision`. Der Worker prüft jede ID gegen aktive Plätze und Spieler der Veranstaltung, vollständige Vierergruppen sowie eindeutige Belegung. Die übrigen aktiven Spieler schreibt er selbst als Aussetzende. Ein ungültiger Entwurf verändert die veröffentlichte Runde nicht.
 
-Auslosung und manuelle Eingabe rufen beide `publishRound` auf. Dieser Weg schreibt die neue Runde, Matches mit Platznamen-Snapshots, Teilnahmeprotokoll und gegebenenfalls das Verwerfen der bisherigen veröffentlichten Runde atomar mit der Versionsprüfung. Nach dem Rundenabschluss landen manuelle Paarungen in derselben Partner- und Gegnerhistorie wie ausgeloste. Die Aussetzerprognose in der Teilnehmerverwaltung bezieht sich weiterhin ausdrücklich auf die automatische Auslosung.
+Auslosung und manuelle Eingabe rufen beide `publishRound` auf. Dieser Weg schreibt die neue Runde, Matches mit Platznamen-Snapshots, Teilnahmeprotokoll und gegebenenfalls das Verwerfen der bisherigen veröffentlichten Runde atomar mit der Versionsprüfung. Nach dem Rundenabschluss landen manuelle Paarungen in derselben Partner- und Gegnerhistorie wie ausgeloste.
 
 ## Ergebnisführung
 
-Die Turnierleitungsansicht überschreitet die Ergebnis-seam über zwei interfaces: `useRoundResults` für die laufende Runde und `useResultCorrection` für spätere Korrekturen. Beide verwenden dieselbe private Zustandsmaschine. Ihre implementation hält Entwurf, bestätigten Stand, laufenden Schreibvorgang und Fehlerzustand zusammen.
-
-```mermaid
-flowchart LR
-    UI[Turnierleitungsansicht] -->|Nutzerabsichten| RESULTS[Ergebnisführungs-module]
-    RESULTS -->|fachlicher Zustand| UI
-    RESULTS -->|vorläufiger mutate-adapter| HTTP[Worker]
-    RESULTS --> STATE[private Zustandsmaschine]
-```
-
-Schreibvorgänge werden pro Match serialisiert. Während ein Ergebnis gespeichert wird, ist ein weiterer Schreibvorgang für dasselbe Match gesperrt. Verschiedene Matches dürfen weiterhin parallel speichern. Das interface ist zugleich die Testfläche und wird mit React Testing Library geprüft.
-
-`WinnerSelection.tsx` hält die Auswahl zunächst lokal. „Ergebnis speichern“ sendet `{ "winner": "teamA" | "teamB" }` an `PUT /api/admin/matches/:id/result`. Abbrechen schreibt nichts.
+Ein Tipp auf ein Paar stempelt den Sieg und sendet `{ "winner": "teamA" | "teamB" }` an `PUT /api/admin/matches/:id/result`; ein zweiter Tipp nimmt den Stempel zurück (`null`). Der Stempel erscheint sofort. `useTournament` reiht alle Schreibvorgänge hintereinander, legt noch nicht bestätigte Änderungen über den letzten Serverstand und nimmt sie bei einem Fehler mit einer Meldung wieder weg. Sind alle Plätze gestempelt, schließt die nächste Auslosung die Runde ab. Abgeschlossene Runden lassen sich unter „Frühere Runden“ korrigieren; einen Sieger behalten sie immer.
 
 Migration `0006_match_winner.sql` ergänzt `matches.winner` und leitet den Sieger bestehender Ergebnisse aus dem alten Spielstand ab. `team_a_games` und `team_b_games` bleiben als Archiv unverändert in der Datenbank, werden aber weder gelesen noch beschrieben noch über die API ausgeliefert. Spätere Korrekturen ändern nur `winner`. Die Migration muss vor dem neuen Worker angewendet werden, und zwar nicht während einer laufenden Runde: Ergebnisse, die der alte Worker nach der Migration speichert, haben keinen `winner`.
 
 Die Bestenliste ordnet allein nach Siegen. Gleich viele Siege ergeben denselben Rang; danach wird gezählt wie im Sport üblich (1, 1, 3). Innerhalb eines Rangs wird alphabetisch sortiert.
 
-## Platz-Skins und Schleifchen
+## Platz-Skins
 
-Migration `0005_court_skins.sql` ergänzt `courts.skin` und `events.last_court_skin`, jeweils mit dem Standard `green` und einem Constraint für `green`, `clay` und `hard`. Dadurch beginnen bestehende Turniere und Plätze mit Grün. Die bestehenden POST-/PATCH-Endpunkte für Plätze akzeptieren optional `skin`. Ohne Angabe erbt ein neuer Platz den zuletzt bestätigten Skin seines Turniers. Änderung und gemerkter Standard werden im selben Batch mit der bisherigen Versionsprüfung geschrieben. Namensänderungen ohne Skin ändern den Standard nicht. Berechtigungen, Konfigurationssperren und Konfliktantworten bleiben erhalten. Beide Event-DTOs liefern die Platzfarbe auch an die öffentliche Darstellung.
-
-`src/domain/ribbons.ts` ordnet jeder Rundennummer eine von zwölf Varianten zu; nach zwölf Runden wiederholt sich die Folge. Neuauslosungen derselben Rundennummer behalten die Variante. Die Teilnehmer-App zeigt Siege ausschließlich aus bestätigten `played`-Ergebnissen; ausstehende Ergebnisse zählen nicht. Gespeicherte Siege in einer offenen Runde zählen wie in der Bestenliste bereits vor deren Abschluss. Korrekturen erscheinen beim nächsten bestätigten Abruf. Zusätzliche Datenbankfelder, Endpunkte oder Belohnungsregeln sind hierfür nicht erforderlich.
+Migration `0005_court_skins.sql` ergänzt `courts.skin` und `events.last_court_skin` mit den Werten `green`, `clay` und `hard`. Die Endpunkte für Plätze akzeptieren `skin` weiterhin, keine der beiden Apps zeigt oder ändert die Platzfarbe derzeit.
 
 ## Matchmaking
 

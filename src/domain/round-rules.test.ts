@@ -13,7 +13,6 @@ const policies = [
   [
     null,
     {
-      configurationLocked: false,
       canGenerate: true,
       resultAccess: "closed",
       canComplete: false,
@@ -24,7 +23,6 @@ const policies = [
   [
     "published",
     {
-      configurationLocked: true,
       canGenerate: true,
       resultAccess: "closed",
       canComplete: false,
@@ -35,7 +33,6 @@ const policies = [
   [
     "running",
     {
-      configurationLocked: true,
       canGenerate: false,
       resultAccess: "entry",
       canComplete: true,
@@ -46,7 +43,6 @@ const policies = [
   [
     "paused",
     {
-      configurationLocked: true,
       canGenerate: false,
       resultAccess: "entry",
       canComplete: true,
@@ -57,7 +53,6 @@ const policies = [
   [
     "results",
     {
-      configurationLocked: true,
       canGenerate: false,
       resultAccess: "entry",
       canComplete: true,
@@ -68,7 +63,6 @@ const policies = [
   [
     "completed",
     {
-      configurationLocked: false,
       canGenerate: true,
       resultAccess: "correction",
       canComplete: false,
@@ -79,7 +73,6 @@ const policies = [
   [
     "discarded",
     {
-      configurationLocked: false,
       canGenerate: false,
       resultAccess: "closed",
       canComplete: false,

@@ -41,7 +41,7 @@ describe("Platzbeläge", () => {
     expect(hard.status).toBe(201);
     expect((await eventData("event-a")).event.last_court_skin).toBe("hard");
   });
-  test("rejects invalid skins and changes while a round or event is locked", async () => {
+  test("rejects invalid skins and changes once the event is closed", async () => {
     expect(
       (await request("/admin/courts/court-a", "PATCH", { skin: "purple" }))
         .status,
@@ -54,25 +54,6 @@ describe("Platzbeläge", () => {
         })
       ).status,
     ).toBe(400);
-    await env.DB.prepare(
-      "UPDATE rounds SET state = 'running' WHERE id = 'round-a'",
-    ).run();
-    expect(
-      (await request("/admin/courts/court-a", "PATCH", { skin: "hard" }))
-        .status,
-    ).toBe(409);
-    expect(
-      (
-        await request("/admin/events/event-a/courts", "POST", {
-          name: "Gesperrt",
-          skin: "clay",
-        })
-      ).status,
-    ).toBe(409);
-    expect((await eventData("event-a")).event.last_court_skin).toBe("green");
-    await env.DB.prepare(
-      "UPDATE rounds SET state = 'completed' WHERE id = 'round-a'",
-    ).run();
     await env.DB.prepare(
       "UPDATE events SET finished_at = ? WHERE id = 'event-a'",
     )

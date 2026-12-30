@@ -24,14 +24,23 @@ export function getEventPolicy(
   return {
     finished,
     archived,
-    configurationLocked: closed || roundPolicy.configurationLocked,
-    canPlan: !closed && !roundPolicy.configurationLocked,
+    /** People, courts and plan may change during a round; it counts from the next draw. */
+    configurationLocked: closed,
+    /** Smallest total number of rounds that still fits what has been played. */
+    minRounds: Math.max(
+      1,
+      completedRounds > 0 ? completedRounds + 1 : (round?.round_number ?? 1),
+    ),
     canGenerate:
       !closed &&
       roundPolicy.canGenerate &&
       (event.planned_round_count === null ||
         nextRoundNumber <= event.planned_round_count),
-    canFinish: !closed && completedRounds > 0,
+    // A drawn round that nobody started is dropped when the tournament ends.
+    canFinish:
+      !closed &&
+      (completedRounds > 0 ||
+        (round?.state === "published" && round.round_number > 1)),
     canResume: finished && !archived,
     finalRound:
       event.planned_round_count !== null &&
@@ -39,10 +48,8 @@ export function getEventPolicy(
   };
 }
 
-export function validRoundPlan(count: number | null, completedRounds = 0) {
-  return (
-    count === null || (Number.isSafeInteger(count) && count > completedRounds)
-  );
-}
+export const validRoundPlan = (count: number | null, minRounds = 1) =>
+  count === null || (Number.isSafeInteger(count) && count >= minRounds);
+
 export const validRoundDuration = (minutes: number) =>
   Number.isInteger(minutes) && minutes >= 1 && minutes <= 240;

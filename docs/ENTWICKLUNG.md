@@ -55,6 +55,7 @@ Das Seed-Skript ist wiederholbar und betrifft ausschließlich die lokale D1-Inst
 - Charakterisierungstests sichern bestehende HTTP-Formate, Login/Session, manipulierte Cookies, CSRF-Grenzen, Ergebniskorrekturen und Rundenstatus.
 - Worker-Integrationstests laufen mit der Cloudflare-Vitest-Integration in Workerd. Vor den Tests werden dieselben SQL-Migrationen wie im Deployment auf eine isolierte D1-Datenbank angewendet.
 - Oberflächentests in `src/features/access/access.test.tsx` prüfen die getrennten Anmeldungen, Rollenweiterleitung, verborgene Betreiberaktionen, konkurrierende Turniererstellung, Sitzungsentzug, Verbindungsfehler und einmalige Schlüsselanzeige einschließlich Zwischenablage-Fallback.
+- `src/organizer/organizer-app.test.tsx` spielt Runden, Leute, Korrekturen und Abschluss gegen einen nachgebildeten Server durch; `layout.test.ts` prüft Aufteilung und Überschneidungen für übliche Bildschirme.
 - visuelle QA verwendet identische Demo-Daten bei 1440, 390 und 320 Pixel Breite; maßgeblich sind Bedienabläufe und relevante sichtbare Abweichungen, keine fragile pixelgenaue Momentaufnahme.
 
 ## Zugang lokal prüfen
@@ -62,7 +63,7 @@ Das Seed-Skript ist wiederholbar und betrifft ausschließlich die lokale D1-Inst
 1. Betreiberzugang unter `/admin/betreiber` öffnen und einen beschrifteten Schlüssel in der Turnierübersicht über „Turnierschlüssel“ erzeugen.
 2. Schlüssel kopieren und den Dialog schließen. Die Liste zeigt anschließend nur Bezeichnung, Zuordnung und Status.
 3. In zwei getrennten Browserprofilen unter `/admin` mit demselben Schlüssel anmelden. Beide können die Erstellung öffnen; gleichzeitiges Absenden darf nur ein Turnier erzeugen und führt beide Geräte dorthin.
-4. Teilnehmer, Plätze und Turnierablauf prüfen. Das Organisatormenü enthält weder Archivieren noch Löschen; Betreiber- und fremde Turnier-URLs öffnen das eigene Turnier.
+4. Teilnehmer, Plätze und Turnierablauf prüfen. „Mehr“ enthält für Organisatoren weder Archivieren noch Löschen; Betreiber- und fremde Turnier-URLs öffnen das eigene Turnier.
 5. Als Betreiber sperren oder ersetzen. Bei der nächsten Verwaltungsanfrage beziehungsweise Fokusprüfung wechseln laufende Organisatorsitzungen zur Anmeldung. Der Ersatzschlüssel öffnet dasselbe Turnier; der alte bleibt ungültig.
 6. Den öffentlichen Link ohne Anmeldung prüfen, auch nach Abschluss oder Schlüsselsperrung. Archivieren und Löschen bleiben Betreiberaufgaben.
 

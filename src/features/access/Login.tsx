@@ -1,25 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { LockKey } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldDescription,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Shell } from "@/components/app-shell";
 import { api } from "@/lib/api";
 import type { Session } from "./types";
 
 export function Login({
-  operator,
   notice,
   done,
 }: {
-  operator: boolean;
   notice: string;
   done: (session: Session) => void;
 }) {
@@ -33,23 +26,13 @@ export function Login({
     setPending(true);
     setError("");
     try {
-      const session = await api<Session>(
-        operator ? "/auth/login" : "/auth/key-login",
-        {
-          method: "POST",
-          body: JSON.stringify(
-            operator ? { password: secret } : { key: secret.trim() },
-          ),
-        },
-      );
+      const session = await api<Session>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ password: secret }),
+      });
       setSecret("");
       done(session);
-      void nav(
-        session.role === "organizer" && session.eventId
-          ? `/admin/events/${session.eventId}`
-          : "/admin",
-        { replace: true },
-      );
+      void nav("/admin", { replace: true });
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
@@ -61,16 +44,11 @@ export function Login({
       <div className="login">
         <section>
           <h1>Turnierleitung</h1>
-          <p>
-            Spieler eintragen, Doppel auslosen oder selbst zusammenstellen und
-            Ergebnisse direkt festhalten.
-          </p>
+          <p>Alle Turniere und ihre Schlüssel verwalten.</p>
         </section>
         <form className="panel" onSubmit={submit}>
           <LockKey aria-hidden="true" />
-          <h2>
-            {operator ? "Betreiber anmelden" : "Mit Turnierschlüssel anmelden"}
-          </h2>
+          <h2>Betreiber anmelden</h2>
           {notice && (
             <Alert>
               <AlertDescription>{notice}</AlertDescription>
@@ -78,9 +56,7 @@ export function Login({
           )}
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="login-secret">
-                {operator ? "Betreiberpasswort" : "Turnierschlüssel"}
-              </FieldLabel>
+              <FieldLabel htmlFor="login-secret">Betreiberpasswort</FieldLabel>
               <Input
                 id="login-secret"
                 type="password"
@@ -89,19 +65,11 @@ export function Login({
                 required
                 autoFocus
                 disabled={pending}
-                autoComplete={operator ? "current-password" : "off"}
+                autoComplete="current-password"
                 spellCheck={false}
                 autoCapitalize="none"
                 autoCorrect="off"
-                aria-describedby={operator ? undefined : "key-login-help"}
               />
-              {!operator && (
-                <FieldDescription id="key-login-help">
-                  Mit deinem Schlüssel kannst du genau ein Turnier anlegen.
-                  Danach bleibt er euer gemeinsamer Zugang – auch auf weiteren
-                  Geräten.
-                </FieldDescription>
-              )}
             </Field>
           </FieldGroup>
           {error && (
@@ -112,12 +80,9 @@ export function Login({
           <Button size="lg" type="submit" disabled={pending}>
             {pending ? "Wird angemeldet…" : "Anmelden"}
           </Button>
-          <Link
-            className="login-switch"
-            to={operator ? "/admin" : "/admin/betreiber"}
-          >
-            {operator ? "Mit Turnierschlüssel anmelden" : "Betreiber anmelden"}
-          </Link>
+          <a className="login-switch" href="/admin">
+            Mit Turnierschlüssel anmelden
+          </a>
         </form>
       </div>
     </Shell>

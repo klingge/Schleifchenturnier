@@ -12,15 +12,6 @@ import {
 import { Badge as UiBadge } from "@/components/ui/badge";
 import { Button as UiButton } from "@/components/ui/button";
 import {
-  Dialog as UiDialog,
-  DialogClose as UiDialogClose,
-  DialogContent as UiDialogContent,
-  DialogHeader as UiDialogHeader,
-  DialogTitle as UiDialogTitle,
-  DialogTrigger as UiDialogTrigger,
-  DialogDescription as UiDialogDescription,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu as UiDropdownMenu,
   DropdownMenuContent as UiDropdownMenuContent,
   DropdownMenuGroup as UiDropdownMenuGroup,
@@ -30,12 +21,9 @@ import { Empty, Loading } from "@/components/app-shell";
 import { DeleteEventDialog } from "@/features/admin/DeleteEventDialog";
 import { api } from "@/lib/api";
 import type { EventRow } from "@/domain/tournament";
-import { CreateEventForm } from "./CreateEventForm";
 
 export function Dashboard() {
   const [items, setItems] = useState<EventRow[] | null>(null);
-  const [open, setOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const load = () =>
     api<{ events: EventRow[] }>("/admin/events")
@@ -57,45 +45,11 @@ export function Dashboard() {
               <Key data-icon="inline-start" /> Turnierschlüssel
             </RouterLink>
           </UiButton>
-          <UiDialog
-            open={open}
-            onOpenChange={(next) => {
-              if (!creating) {
-                setOpen(next);
-                if (next) {
-                  setError("");
-                }
-              }
-            }}
-          >
-            <UiDialogTrigger asChild>
-              <UiButton size="lg">
-                <Plus /> Veranstaltung
-              </UiButton>
-            </UiDialogTrigger>
-            <UiDialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto sm:max-w-[520px]">
-              <UiDialogHeader>
-                <UiDialogTitle>Neue Veranstaltung</UiDialogTitle>
-                <UiDialogDescription>
-                  Name und Rundenplanung für dein Turnier festlegen.
-                </UiDialogDescription>
-              </UiDialogHeader>
-              <CreateEventForm
-                onPending={setCreating}
-                cancel={(pending) => (
-                  <UiDialogClose asChild>
-                    <UiButton
-                      type="button"
-                      variant="outline"
-                      disabled={pending}
-                    >
-                      Abbrechen
-                    </UiButton>
-                  </UiDialogClose>
-                )}
-              />
-            </UiDialogContent>
-          </UiDialog>
+          <UiButton size="lg" asChild>
+            <a href="/admin/neu">
+              <Plus /> Veranstaltung
+            </a>
+          </UiButton>
         </div>
       </div>
       {error && <p className="notice error">{error}</p>}
@@ -115,13 +69,13 @@ export function Dashboard() {
         <Empty
           icon={<TennisBall />}
           title="Noch keine Veranstaltung"
-          text="Lege das erste Turnier an und öffne danach die Lobby."
+          text="Lege das erste Turnier an und trage danach die Leute ein."
         />
       ) : (
         <div className="events" aria-label="Veranstaltungen">
           {items.map((x) => (
             <div className="event-row" key={x.id}>
-              <RouterLink className="event-open" to={`/admin/events/${x.id}`}>
+              <a className="event-open" href={`/admin/events/${x.id}`}>
                 <span className="event-main">
                   <strong>{x.name}</strong>
                   <span className="event-meta">
@@ -153,7 +107,7 @@ export function Dashboard() {
                         ? "Lobby"
                         : "Aktiv"}
                 </UiBadge>
-              </RouterLink>
+              </a>
               <UiDropdownMenu>
                 <UiDropdownMenuTrigger asChild>
                   <UiButton

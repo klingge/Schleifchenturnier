@@ -1,30 +1,6 @@
 /* One set of controls; mobile changes their arrangement, not their behavior. */
-.viewport-dialog {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
 
-.viewport-dialog [data-slot="dialog-header"],
-.viewport-dialog [data-slot="dialog-footer"] {
-  flex: 0 0 auto;
-}
-
-.viewport-dialog [data-slot="dialog-header"] {
-  padding-right: calc(44px + var(--space-4));
-}
-
-.dialog-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  gap: var(--space-4);
-}
-
-.dialog-body,
-.viewport-dialog .manual-round-body {
+.dialog-body {
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
@@ -45,11 +21,6 @@
   display: none;
 }
 
-.viewport-dialog .correction-list {
-  max-height: none;
-  overflow: visible;
-}
-
 [data-slot="alert-dialog-content"] {
   max-width: calc(100% - 2rem);
   overflow-y: auto;
@@ -61,36 +32,7 @@
   min-height: 44px;
 }
 
-.control-action-menu [role="menuitem"] {
-  min-height: 44px;
-}
-
 @media (max-width: 700px) {
-  .player-status-button {
-    min-width: 88px;
-    min-height: 44px;
-    justify-self: end;
-    padding-inline: var(--space-2);
-  }
-
-  .viewport-dialog input,
-  .viewport-dialog select {
-    font-size: 1rem;
-  }
-
-  .correction-player-details,
-  .player-name-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .player-name-actions {
-    flex-wrap: wrap;
-  }
-
-  .player-name-actions > button {
-    flex: 1 1 auto;
-  }
-
   [data-slot="dialog-footer"] > button,
   [data-slot="alert-dialog-footer"] > button {
     height: auto;
