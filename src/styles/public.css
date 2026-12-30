@@ -391,22 +391,11 @@ body:has(.public-screen) main {
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
-.public-result-score {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
+.public-result-outcome {
+  margin: 0;
   text-align: center;
-  font-size: 0.875rem;
-}
-.public-result-score span {
-  overflow-wrap: anywhere;
-}
-.public-result-score strong {
-  font-size: 2rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 .public-win-message {
   margin: 18px 0 0;
@@ -423,19 +412,6 @@ body:has(.public-screen) main {
   margin-top: 4px;
   font-size: 0.875rem;
   color: var(--muted);
-}
-@container (max-width: 13rem) {
-  .public-result-score {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .public-result-score strong {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .public-result-score span:last-child {
-    grid-column: 2;
-    grid-row: 1;
-  }
 }
 @media (max-width: 460px) {
   .public-court-card {

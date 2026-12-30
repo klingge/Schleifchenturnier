@@ -252,7 +252,7 @@ describe("admin configuration routes", () => {
       env,
       "/admin/matches/match-1/result",
       "PUT",
-      { teamAGames: 6, teamBGames: 4 },
+      { winner: "teamA" },
     );
 
     expect(response.status).toBe(200);
@@ -278,13 +278,40 @@ describe("admin configuration routes", () => {
         env,
         "/admin/matches/match-1/result",
         "PUT",
-        { teamAGames: 6, teamBGames: 4 },
+        { winner: "teamA" },
       );
 
       expect(response.status).toBe(200);
       expect(updated).toBe(true);
     },
   );
+
+  it.each([
+    {},
+    { winner: null },
+    { winner: "teamC" },
+    { teamAGames: 6, teamBGames: 4 },
+  ])("rejects a result without a valid winner: %o", async (body) => {
+    let updated = false;
+    const env: TestEnv = {
+      ...baseEnv,
+      DB: mockDb(
+        () => ({ state: "running" }),
+        () => {
+          updated = true;
+          return { success: true };
+        },
+      ),
+    };
+    const response = await adminRequest(
+      env,
+      "/admin/matches/match-1/result",
+      "PUT",
+      body,
+    );
+    expect(response.status).toBe(400);
+    expect(updated).toBe(false);
+  });
 
   it("rejects saving results while a round is only published", async () => {
     let updated = false;
@@ -304,7 +331,7 @@ describe("admin configuration routes", () => {
       env,
       "/admin/matches/match-1/result",
       "PUT",
-      { teamAGames: 6, teamBGames: 4 },
+      { winner: "teamA" },
     );
 
     expect(response.status).toBe(409);

@@ -20,7 +20,7 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 - deterministisches Matchmaking mit fairer Aussetzerverteilung und Wiederholungsvermeidung
 - responsive Teilnehmeransicht mit persönlicher Platz-, Partner- und Gegnerzuordnung
 - ruhiger Platzplan mit Grün-, Sand- und Hartplatz-Skins sowie einer aus bestätigten Siegen abgeleiteten Schleifchensammlung
-- touchfreundliche Ergebnisauswahl mit großen Zahlenflächen und eigenem Ziffernfeld
+- touchfreundliche Ergebnisauswahl: ein Tipp auf das Doppel, das gewonnen hat
 - Worker-API mit validierten Nutzdaten, signierten Sitzungen und CSRF-Schutz
 - serverseitige Trennung von Betreiber- und Organisatorrechten mit Prüfung der Turnierzugehörigkeit
 - relationales D1-Datenmodell mit versionierten SQL-Migrationen und atomaren Schreibvorgängen
@@ -59,7 +59,7 @@ Der Zugang verwendet einen Schlüssel pro Turnier. Organisatoren melden sich unt
 
 ## Schnellstart
 
-Voraussetzungen: Node.js 22 oder neuer und npm.
+Voraussetzungen: Node.js 22.19 oder neuer und npm.
 
 ```powershell
 npm install

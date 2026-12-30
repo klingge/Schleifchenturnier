@@ -91,6 +91,8 @@ import {
   type LifecycleDialogMode,
 } from "./EventLifecycleDialog";
 import { getRoundPolicy } from "@/domain/round-rules";
+import { countPlays, courtsForNextRound } from "@/domain/fair-play";
+import { FairnessHint } from "./FairnessHint";
 import {
   matchPlayerIds,
   type EventData,
@@ -134,7 +136,7 @@ import {
   MatchCard,
   PlayerEditorHeader,
   QR,
-  ScoreCorrection,
+  ResultCorrection,
 } from "@/features/admin/TournamentComponents";
 
 export function EventAdmin({
@@ -301,7 +303,22 @@ export function EventAdmin({
     participantCount = data.players.length,
     activePlayers = data.players.filter((p) => p.active).length,
     activeCourts = data.courts.filter((court) => court.active).length,
-    nextSitOutCount = getSittingOutCount(activePlayers, activeCourts),
+    playedRounds = data.rounds.filter((r) => r.state !== "published"),
+    activePlays = [
+      ...countPlays(
+        data.players.filter((p) => p.active).map((p) => p.id),
+        playedRounds,
+      ).values(),
+    ],
+    nextSitOutCount = getSittingOutCount(
+      activePlayers,
+      courtsForNextRound(
+        activePlays,
+        activeCourts,
+        playedRounds.length,
+        data.event.planned_round_count,
+      ),
+    ),
     perfectActiveCount =
       activePlayers >= 4 && activeCourts > 0 && nextSitOutCount === 0,
     initialSetup = data.rounds.length === 0 && !eventPolicy?.archived,
@@ -612,7 +629,7 @@ export function EventAdmin({
                     <section key={r.id} className="history-round">
                       <h3>Runde {r.round_number}</h3>
                       {r.matches.map((m) => (
-                        <ScoreCorrection
+                        <ResultCorrection
                           key={m.id}
                           round={r}
                           match={m}
@@ -826,6 +843,12 @@ export function EventAdmin({
                         Die ausgelosten Doppel sind sofort für die Teilnehmer
                         sichtbar.
                       </p>
+                      <FairnessHint
+                        plays={activePlays}
+                        courts={activeCourts}
+                        completedRounds={playedRounds.length}
+                        plannedRounds={data.event.planned_round_count}
+                      />
                     </div>
                   )}
                   {eventPolicy?.canResume && (
@@ -1183,7 +1206,7 @@ export function EventAdmin({
                           {correctionMatches.length ? (
                             <div className="correction-list">
                               {correctionMatches.map(({ round, match }) => (
-                                <ScoreCorrection
+                                <ResultCorrection
                                   key={match.id}
                                   round={round}
                                   match={match}
@@ -1195,8 +1218,8 @@ export function EventAdmin({
                             </div>
                           ) : (
                             <p className="correction-empty">
-                              Für diesen Teilnehmer gibt es noch keinen früheren
-                              Spielstand.
+                              Für diesen Teilnehmer gibt es noch kein früheres
+                              Ergebnis.
                             </p>
                           )}
                         </>

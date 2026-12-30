@@ -2,7 +2,7 @@
 
 ## Lokale Einrichtung
 
-Voraussetzungen sind Node.js 22 oder neuer und npm. Nach dem Klonen:
+Voraussetzungen sind Node.js 22.19 oder neuer und npm. Nach dem Klonen:
 
 ```powershell
 npm install

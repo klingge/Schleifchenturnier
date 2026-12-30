@@ -1,7 +1,9 @@
 export type MatchPlayer = {
   id: string;
-  rank: number;
-  sitOuts: number;
+  /** Bisherige Einsätze, ohne die Runde, die gerade neu ausgelost wird. */
+  plays: number;
+  /** Hat in der vorigen Runde ausgesetzt. */
+  satOutLast?: boolean;
 };
 
 export type MatchHistory = {
@@ -21,8 +23,6 @@ export type MatchmakingResult = {
   repeatedPartners: number;
   repeatedOpponents: number;
 };
-
-type Score = [number, number, number, number];
 
 export const pairKey = (a: string, b: string) =>
   a < b ? `${a}:${b}` : `${b}:${a}`;
@@ -47,129 +47,131 @@ function shuffle<T>(values: T[], random: () => number) {
   return copy;
 }
 
-function compareScore(a: Score, b: Score) {
-  for (let index = 0; index < a.length; index += 1) {
-    if (a[index] !== b[index]) return a[index] - b[index];
-  }
-  return 0;
-}
+/**
+ * Gewichte der Rotation. Quadrate sorgen dafür, dass sich Wiederholungen
+ * gleichmäßig verteilen, statt dieselben zwei Leute mehrfach zu treffen. Die
+ * kleinen Werte bringen Leute zusammen, die sich noch gar nicht begegnet sind.
+ */
+const PARTNER_AGAIN = 30;
+const OPPONENT_AGAIN = 4;
+const MET_IN_OTHER_ROLE = 2;
+const SAT_OUT_TWICE_RUNNING = 12;
 
-function teamOptions(group: MatchPlayer[]) {
-  return [
-    [
-      [group[0], group[1]],
-      [group[2], group[3]],
-    ],
-    [
-      [group[0], group[2]],
-      [group[1], group[3]],
-    ],
-    [
-      [group[0], group[3]],
-      [group[1], group[2]],
-    ],
-  ] as const;
-}
+const partnerCost = (partners: number, opponents: number) =>
+  PARTNER_AGAIN * partners * partners + MET_IN_OTHER_ROLE * opponents;
+const opponentCost = (partners: number, opponents: number) =>
+  OPPONENT_AGAIN * opponents * opponents + MET_IN_OTHER_ROLE * partners;
 
-function scoreTeams(
-  teamA: readonly [MatchPlayer, MatchPlayer],
-  teamB: readonly [MatchPlayer, MatchPlayer],
-  history: MatchHistory,
-): Score {
-  const repeatedPartners =
-    (history.partners.get(pairKey(teamA[0].id, teamA[1].id)) ?? 0) +
-    (history.partners.get(pairKey(teamB[0].id, teamB[1].id)) ?? 0);
-  let repeatedOpponents = 0;
-  for (const a of teamA) {
-    for (const b of teamB)
-      repeatedOpponents += history.opponents.get(pairKey(a.id, b.id)) ?? 0;
-  }
-  const ranks = [...teamA, ...teamB].map((player) => player.rank);
-  const rankSpread = Math.max(...ranks) - Math.min(...ranks);
-  const balance = Math.abs(
-    teamA[0].rank + teamA[1].rank - teamB[0].rank - teamB[1].rank,
-  );
-  return [repeatedPartners, repeatedOpponents, rankSpread, balance];
-}
-
-function buildCandidate(
-  players: MatchPlayer[],
-  history: MatchHistory,
-  random: () => number,
-) {
-  const groups: MatchPlayer[][] = [];
-  const randomized = shuffle(players, random);
-  for (let index = 0; index < randomized.length; index += 4)
-    groups.push(randomized.slice(index, index + 4));
-
-  const matches: MatchAssignment[] = [];
-  const total: Score = [0, 0, 0, 0];
-  groups.forEach((group, courtIndex) => {
-    let bestOption = teamOptions(group)[0];
-    let bestScore = scoreTeams(bestOption[0], bestOption[1], history);
-    for (const option of teamOptions(group).slice(1)) {
-      const score = scoreTeams(option[0], option[1], history);
-      if (compareScore(score, bestScore) < 0) {
-        bestOption = option;
-        bestScore = score;
-      }
-    }
-    bestScore.forEach((value, index) => (total[index] += value));
-    matches.push({
-      court: courtIndex + 1,
-      teamA: [bestOption[0][0].id, bestOption[0][1].id],
-      teamB: [bestOption[1][0].id, bestOption[1][1].id],
-    });
-  });
-  return { matches, score: total };
-}
-
+/**
+ * Lost eine Runde aus. Fest steht, dass die Leute mit den meisten Einsätzen
+ * aussetzen. Alles Übrige verteilt eine Suche so, dass sich Partner und Gegner
+ * möglichst wenig wiederholen. Die Spielstärke spielt keine Rolle.
+ */
 export function generateMatches(
   allPlayers: MatchPlayer[],
   courtCount: number,
   history: MatchHistory,
   seed: number,
-  iterations = 2500,
+  iterations = 20000,
 ): MatchmakingResult {
   const random = rng(seed);
-  const capacity = Math.min(
-    courtCount * 4,
-    Math.floor(allPlayers.length / 4) * 4,
-  );
-  const sitOutCount = allPlayers.length - capacity;
-  const sittingOut = shuffle(allPlayers, random)
-    .sort((a, b) => a.sitOuts - b.sitOuts)
-    .slice(0, sitOutCount)
-    .map((player) => player.id);
-  const sittingOutSet = new Set(sittingOut);
-  const playing = allPlayers.filter((player) => !sittingOutSet.has(player.id));
+  const seats = 4 * Math.min(courtCount, Math.floor(allPlayers.length / 4));
+  // Reihenfolge = Sitzordnung: je vier Plätze ein Match (0+1 gegen 2+3), der Rest setzt aus.
+  const order = shuffle(allPlayers, random).sort((a, b) => a.plays - b.plays);
+  const size = order.length;
 
-  if (playing.length === 0) {
-    return {
-      matches: [],
-      sittingOut,
-      repeatedPartners: 0,
-      repeatedOpponents: 0,
-    };
+  const together = new Int32Array(size * size);
+  const against = new Int32Array(size * size);
+  for (let a = 0; a < size; a += 1)
+    for (let b = a + 1; b < size; b += 1) {
+      const key = pairKey(order[a].id, order[b].id);
+      const partners = history.partners.get(key) ?? 0;
+      const opponents = history.opponents.get(key) ?? 0;
+      together[a * size + b] = together[b * size + a] = partnerCost(
+        partners,
+        opponents,
+      );
+      against[a * size + b] = against[b * size + a] = opponentCost(
+        partners,
+        opponents,
+      );
+    }
+
+  const seat = order.map((_, index) => index);
+  const matchCost = (match: number) => {
+    const base = match * 4;
+    const a = seat[base] * size;
+    const b = seat[base + 1] * size;
+    const c = seat[base + 2];
+    const d = seat[base + 3];
+    return (
+      together[a + seat[base + 1]] +
+      together[c * size + d] +
+      against[a + c] +
+      against[a + d] +
+      against[b + c] +
+      against[b + d]
+    );
+  };
+  const benchCost = (index: number) =>
+    order[seat[index]].satOutLast ? SAT_OUT_TWICE_RUNNING : 0;
+  const costAt = (index: number) =>
+    index < seats ? matchCost(index >> 2) : benchCost(index);
+  const swap = (a: number, b: number) => {
+    [seat[a], seat[b]] = [seat[b], seat[a]];
+  };
+
+  let cost = 0;
+  for (let match = 0; match < seats / 4; match += 1) cost += matchCost(match);
+  for (let index = seats; index < size; index += 1) cost += benchCost(index);
+  let best = [...seat];
+  let bestCost = cost;
+
+  // Simuliertes Abkühlen: anfangs sind auch Verschlechterungen erlaubt.
+  for (
+    let step = 0;
+    seats > 0 && bestCost > 0 && step < iterations;
+    step += 1
+  ) {
+    const a = Math.floor(random() * seats);
+    const b = Math.floor(random() * size);
+    if (a === b) continue;
+    // Spielen und Aussetzen tauschen darf nur, wer gleich oft gespielt hat.
+    if (b >= seats && order[seat[a]].plays !== order[seat[b]].plays) continue;
+    const sameMatch = b < seats && a >> 2 === b >> 2;
+    const before = costAt(a) + (sameMatch ? 0 : costAt(b));
+    swap(a, b);
+    const change = costAt(a) + (sameMatch ? 0 : costAt(b)) - before;
+    const temperature = 6 * (1 - step / iterations) + 0.01;
+    if (change > 0 && random() >= Math.exp(-change / temperature)) {
+      swap(a, b);
+      continue;
+    }
+    cost += change;
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = [...seat];
+    }
   }
 
-  let best = buildCandidate(playing, history, random);
-  for (let attempt = 1; attempt < iterations; attempt += 1) {
-    const candidate = buildCandidate(playing, history, random);
-    if (compareScore(candidate.score, best.score) < 0) best = candidate;
-    if (
-      best.score[0] === 0 &&
-      best.score[1] === 0 &&
-      best.score[2] <= 3 &&
-      best.score[3] <= 2
-    )
-      break;
+  const ids = best.map((index) => order[index].id);
+  const matches: MatchAssignment[] = [];
+  let repeatedPartners = 0;
+  let repeatedOpponents = 0;
+  for (let base = 0; base < seats; base += 4) {
+    const teamA: [string, string] = [ids[base], ids[base + 1]];
+    const teamB: [string, string] = [ids[base + 2], ids[base + 3]];
+    matches.push({ court: base / 4 + 1, teamA, teamB });
+    for (const team of [teamA, teamB])
+      repeatedPartners += history.partners.get(pairKey(...team)) ?? 0;
+    for (const a of teamA)
+      for (const b of teamB)
+        repeatedOpponents += history.opponents.get(pairKey(a, b)) ?? 0;
   }
-
   return {
-    matches: best.matches,
-    sittingOut,
-    repeatedPartners: best.score[0],
-    repeatedOpponents: best.score[1],
+    matches,
+    sittingOut: ids.slice(seats),
+    repeatedPartners,
+    repeatedOpponents,
   };
 }

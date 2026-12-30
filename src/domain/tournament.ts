@@ -7,7 +7,6 @@ export type Player = {
   emoji: string;
   active: number;
   wins: number;
-  gameDifference: number;
   sitOuts: number;
   playedMatches: number;
   rank: number;
@@ -21,6 +20,8 @@ export type Court = {
   skin?: CourtSkin;
 };
 
+export type Winner = "teamA" | "teamB";
+
 export type Match = {
   id: string;
   court_number: number;
@@ -30,8 +31,7 @@ export type Match = {
   team_a_player_2_id: string;
   team_b_player_1_id: string;
   team_b_player_2_id: string;
-  team_a_games: number | null;
-  team_b_games: number | null;
+  winner: Winner | null;
   result_type: string;
 };
 
@@ -75,6 +75,10 @@ export const matchPlayerIds = (match: Match) => [
   match.team_b_player_1_id,
   match.team_b_player_2_id,
 ];
+
+/** Only a played match with a recorded winner counts as a result. */
+export const confirmedWinner = (match: Match): Winner | null =>
+  match.result_type === "played" ? match.winner : null;
 
 export const courtName = (match: Match) =>
   match.court_name_snapshot || `Platz ${match.court_number}`;

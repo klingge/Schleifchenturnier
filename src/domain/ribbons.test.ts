@@ -18,8 +18,7 @@ const rounds: Round[] = Array.from({ length: 17 }, (_, i) => ({
       team_a_player_2_id: "partner",
       team_b_player_1_id: "x",
       team_b_player_2_id: "y",
-      team_a_games: 6,
-      team_b_games: 3,
+      winner: "teamA",
       result_type: "played",
     },
   ],
@@ -31,20 +30,18 @@ describe("Schleifchensammlung", () => {
     ).toBe(12);
     expect(ribbonIndex(13)).toBe(ribbonIndex(1));
   });
-  it("counts confirmed wins before completion and identifies partner and score", () => {
+  it("counts confirmed wins before completion and identifies partner", () => {
     expect(wonRibbons(rounds, "p")).toHaveLength(17);
     expect(wonRibbons(rounds, "p")[16]).toMatchObject({
       roundNumber: 17,
       partnerId: "partner",
-      ownScore: 6,
-      opponentScore: 3,
     });
     expect(wonRibbons(rounds, "x")).toHaveLength(0);
     expect(wonRibbons(rounds.slice(0, 5), "p")).toHaveLength(5);
   });
   it("reflects corrections and excludes pending or missing results", () => {
     const changed = structuredClone(rounds);
-    changed[0].matches[0].team_b_games = 7;
+    changed[0].matches[0].winner = "teamB";
     changed[1].matches[0].result_type = "pending";
     changed[2].matches[0].result_type = "missing";
     expect(wonRibbons(changed, "p")).toHaveLength(14);

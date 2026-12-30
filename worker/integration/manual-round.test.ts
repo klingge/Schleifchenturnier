@@ -82,11 +82,7 @@ describe("manuelle Runden mit D1", () => {
       );
     expect(counts(published)).toEqual([0, 0, 0, 0, 0, 0]);
     await ok(`/rounds/${round.id}/action`, { action: "start" });
-    await ok(
-      `/matches/${matchId}/result`,
-      { teamAGames: 6, teamBGames: 4 },
-      "PUT",
-    );
+    await ok(`/matches/${matchId}/result`, { winner: "teamA" }, "PUT");
     const running = await data(initial.event.id);
     expect(running.currentRound?.state).toBe("running");
     expect(counts(running)).toEqual([1, 1, 1, 1, 0, 0]);
@@ -94,7 +90,7 @@ describe("manuelle Runden mit D1", () => {
       1, 1, 1, 1, 0, 0,
     ]);
     expect(running.leaderboard.map((player) => player.rank)).toEqual([
-      1, 1, 3, 3, 5, 5,
+      1, 1, 3, 3, 3, 3,
     ]);
     const publicResponse = await SELF.fetch(
       `https://example.test/api/public/events/${initial.event.public_slug}`,
@@ -104,11 +100,7 @@ describe("manuelle Runden mit D1", () => {
       1, 1, 1, 1, 0, 0,
     ]);
     await ok(`/rounds/${round.id}/complete`, {});
-    await ok(
-      `/matches/${matchId}/result`,
-      { teamAGames: 3, teamBGames: 6 },
-      "PUT",
-    );
+    await ok(`/matches/${matchId}/result`, { winner: "teamB" }, "PUT");
     const corrected = await data(initial.event.id);
     expect(counts(corrected)).toEqual([1, 1, 1, 1, 0, 0]);
     expect(
@@ -118,12 +110,12 @@ describe("manuelle Runden mit D1", () => {
     ).toBe(1);
 
     // Defensive loading of incomplete legacy data must not manufacture a game.
-    await env.DB.prepare("UPDATE matches SET team_a_games = NULL WHERE id = ?")
+    await env.DB.prepare("UPDATE matches SET winner = NULL WHERE id = ?")
       .bind(matchId)
       .run();
     expect(counts(await data(initial.event.id))).toEqual([0, 0, 0, 0, 0, 0]);
     await env.DB.prepare(
-      "UPDATE matches SET team_a_games = 3, result_type = 'missing' WHERE id = ?",
+      "UPDATE matches SET winner = 'teamA', result_type = 'missing' WHERE id = ?",
     )
       .bind(matchId)
       .run();
@@ -153,7 +145,7 @@ describe("manuelle Runden mit D1", () => {
     await ok(`/rounds/${round.id}/action`, { action: "start" });
     await ok(
       `/matches/${round.matches[0].id}/result`,
-      { teamAGames: 6, teamBGames: 4 },
+      { winner: "teamA" },
       "PUT",
     );
     await ok(`/rounds/${round.id}/complete`, {});

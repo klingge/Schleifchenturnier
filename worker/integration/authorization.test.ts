@@ -188,8 +188,8 @@ beforeEach(async () => {
       env.DB.prepare(
         `INSERT INTO matches (id, round_id, court_number, team_a_player_1_id,
           team_a_player_2_id, team_b_player_1_id, team_b_player_2_id,
-          team_a_games, team_b_games, result_type)
-         VALUES (?, ?, 1, ?, ?, ?, ?, 6, 4, 'played')`,
+          winner, result_type)
+         VALUES (?, ?, 1, ?, ?, ?, ?, 'teamA', 'played')`,
       ).bind(
         `match-${name}`,
         `round-${name}`,
@@ -363,7 +363,7 @@ describe("Keine fremden Turnierressourcen", () => {
     ["DELETE", "/courts/court-b", undefined],
     ["POST", "/rounds/round-b/action", { action: "start" }],
     ["POST", "/rounds/round-b/complete", {}],
-    ["PUT", "/matches/match-b/result", { teamAGames: 8, teamBGames: 2 }],
+    ["PUT", "/matches/match-b/result", { winner: "teamA" }],
   ] as const)(
     "rejects %s %s before reading or changing tournament data",
     async (method, path, body) => {
@@ -422,8 +422,7 @@ describe("Organisatoraktionen und Betreibergrenzen", () => {
     expect(
       (
         await request("/admin/matches/match-a/result", "PUT", {
-          teamAGames: 7,
-          teamBGames: 5,
+          winner: "teamA",
         })
       ).status,
     ).toBe(200);
@@ -432,7 +431,7 @@ describe("Organisatoraktionen und Betreibergrenzen", () => {
       data.players.find((player) => player.id === "player-a-1")?.display_name,
     ).toBe("Anna");
     expect(data.event.default_round_duration_seconds).toBe(1200);
-    expect(data.currentRound?.matches[0].team_a_games).toBe(7);
+    expect(data.currentRound?.matches[0].winner).toBe("teamA");
   });
 
   test("allows drawing, running, completing, finishing and resuming the own tournament", async () => {
@@ -449,8 +448,7 @@ describe("Organisatoraktionen und Betreibergrenzen", () => {
       expect(
         (
           await request(`/admin/matches/${match.id}/result`, "PUT", {
-            teamAGames: 6,
-            teamBGames: 2,
+            winner: "teamA",
           })
         ).status,
       ).toBe(200);

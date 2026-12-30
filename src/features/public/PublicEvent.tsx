@@ -14,7 +14,12 @@ import { Input as UiInput } from "@/components/ui/input";
 import { Empty, Loading, Shell } from "@/components/app-shell";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { courtName, type EventData, type Player } from "@/domain/tournament";
+import {
+  confirmedWinner,
+  courtName,
+  type EventData,
+  type Player,
+} from "@/domain/tournament";
 import { ribbonIndex, ribbonNames, wonRibbons } from "@/domain/ribbons";
 import { Leaderboard } from "@/features/tournament/Leaderboard";
 import { COURT_REVEAL_MS, useMoment } from "@/features/tournament/useMoment";
@@ -275,12 +280,7 @@ export function PublicEvent() {
           (win) => win.matchId === match.id,
         )
       : undefined;
-    const ownScore = a ? match.team_a_games : match.team_b_games;
-    const opponentScore = a ? match.team_b_games : match.team_a_games;
-    const hasResult =
-      match.result_type === "played" &&
-      ownScore !== null &&
-      opponentScore !== null;
+    const winner = confirmedWinner(match);
     detail = (
       <article
         className={cn(
@@ -304,19 +304,11 @@ export function PublicEvent() {
           opponents={opps}
           wonRoundNumber={won?.roundNumber}
         />
-        {hasResult && (
+        {winner && (
           <div className="public-assignment-result">
-            <div
-              className="public-result-score"
-              role="group"
-              aria-label={`Dein Doppel ${ownScore}, Gegner ${opponentScore}, Ergebnis bestätigt`}
-            >
-              <span>Euer Doppel</span>
-              <strong>
-                {ownScore} : {opponentScore}
-              </strong>
-              <span>Gegner</span>
-            </div>
+            <p className="public-result-outcome">
+              {won ? "Ihr habt gewonnen" : "Die Gegner haben gewonnen"}
+            </p>
             {won && (
               <p className="public-win-message">
                 <strong>Euer Schleifchen!</strong>
@@ -401,7 +393,7 @@ export function PublicEvent() {
           <DialogHeader>
             <DialogTitle>Bestenliste</DialogTitle>
             <DialogDescription>
-              Schleifchen für Siege und die ergänzende Spieldifferenz.
+              Ein Schleifchen für jeden Sieg.
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -486,8 +478,7 @@ export function PublicEvent() {
                 <div>
                   <h2>Bestenliste</h2>
                   <span className="title-note">
-                    Schleifchen · Spieldifferenz aus gewonnenen und verlorenen
-                    Spielen
+                    Ein Schleifchen für jeden Sieg
                   </span>
                 </div>
                 <Trophy />
