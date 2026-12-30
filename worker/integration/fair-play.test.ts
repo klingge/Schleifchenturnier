@@ -51,11 +51,7 @@ async function play(data: EventData) {
   const round = data.currentRound!;
   await send(`/rounds/${round.id}/action`, { action: "start" });
   for (const match of round.matches)
-    await send(
-      `/matches/${match.id}/result`,
-      { teamAGames: 6, teamBGames: 3 },
-      "PUT",
-    );
+    await send(`/matches/${match.id}/result`, { winner: "teamA" }, "PUT");
   await send(`/rounds/${round.id}/complete`, {});
 }
 
