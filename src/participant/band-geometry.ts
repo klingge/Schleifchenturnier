@@ -50,13 +50,28 @@ function softShape(sides: Point[][]) {
   const lengths = sides.map((side) =>
     side.slice(1).reduce((sum, p, i) => sum + distance(side[i], p), 0),
   );
-  const radii = sides.map((_, i) =>
-    Math.min(
-      FOLD_RADIUS,
-      lengths[i] / 2,
-      lengths[(i + sides.length - 1) % sides.length] / 2,
-    ),
-  );
+  const direction = (a: Point, b: Point): Point => {
+    const length = distance(a, b) || 1;
+    return [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  };
+  const radii = sides.map((side, i) => {
+    const before = (i + sides.length - 1) % sides.length;
+    const arriving = [...sides[before]].reverse();
+    // Cosine between the directions, right at the corner and a bit around it.
+    const straightness = (from: Point, to: Point) => {
+      const [ax, ay] = direction(from, side[0]);
+      const [bx, by] = direction(side[0], to);
+      return ax * bx + ay * by;
+    };
+    const near = straightness(arriving[1], side[1]);
+    const wide = straightness(
+      trimStart(arriving, FOLD_RADIUS)[0],
+      trimStart(side, FOLD_RADIUS)[0],
+    );
+    // Where the curve already runs on smoothly there is nothing to soften.
+    const turn = Math.max(clamp(2 * (1 - near)), clamp(5 * (0.5 - wide)));
+    return Math.min(FOLD_RADIUS * turn, lengths[i] / 2, lengths[before] / 2);
+  });
   const path = sides.map((side, i) => {
     const started = trimStart(side, radii[i]);
     const line = trimStart(
@@ -146,7 +161,7 @@ export function layoutBand(
     endWidth: number,
     slack: number,
   ) => {
-    const samples = 16;
+    const samples = 40;
     const segments = xs.length - 1;
     const points: [x: number, y: number, width: number][] = [];
     for (let q = 0; q < segments; q++)
@@ -170,6 +185,9 @@ export function layoutBand(
       }
     const line = (list: Point[], shift = 0) =>
       list.map(([x, y]) => coordinates([x, y + shift])).join("L");
+    // The seam ends before the softened corners.
+    const inner = (list: Point[]) =>
+      trimStart(trimStart(list, FOLD_RADIUS).reverse(), FOLD_RADIUS).reverse();
     let from = 0;
     for (let i = 1; i < points.length; i++) {
       const forward = points[i][0] >= points[i - 1][0];
@@ -187,7 +205,7 @@ export function layoutBand(
       ]);
       if (forward) {
         front += path;
-        seam += `M${line(upper, 4)}M${line(lower, -4)}`;
+        seam += `M${line(inner(upper), 4)}M${line(inner(lower), -4)}`;
       } else back += path;
       from = i;
     }
