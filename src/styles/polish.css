@@ -834,19 +834,8 @@ main:has(.login) {
   }
 }
 
-/* Utility admin surfaces and public orientation */
+/* Utility admin surfaces */
 
 .detail {
   align-content: stretch;
-}
-
-@keyframes public-status-change {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }

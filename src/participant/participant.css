@@ -1,0 +1,366 @@
+@import "@fontsource-variable/gabarito";
+
+:root {
+  --sky: #bfe0f2;
+  --navy: #152b52;
+  --ribbon: #d81e4a;
+  --ribbon-dark: #930f31;
+  --gold: #f2c230;
+  color: var(--navy);
+  background: var(--sky);
+  font-family: "Gabarito Variable", "Trebuchet MS", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body,
+h1,
+p,
+ul {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The scene: bow, ribbon, spool and tower */
+.screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  width: 390px;
+  transform-origin: 0 0;
+}
+.band,
+.tower {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.band {
+  height: 100%;
+  scroll-snap-type: y mandatory;
+}
+.band::-webkit-scrollbar,
+.tower::-webkit-scrollbar {
+  display: none;
+}
+.band:focus-visible,
+.tower:focus-visible {
+  outline-offset: -4px;
+}
+.snap {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  scroll-snap-align: start;
+}
+.band-view {
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+.band-view > svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.tower > svg {
+  display: block;
+}
+.tower[data-scrolls] {
+  mask-image: linear-gradient(
+    transparent 112px,
+    #000 142px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+.bow,
+.spool {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.spool {
+  left: -70px;
+  transform-origin: 195px 85px;
+}
+
+.round {
+  position: absolute;
+  left: 36px;
+  width: 318px;
+  height: 190px;
+  color: #fff;
+  pointer-events: none;
+}
+.round-big {
+  position: absolute;
+  inset: 0;
+}
+.round-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.round-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  font-size: 22px;
+  font-weight: 500;
+}
+.round-title {
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.round-line {
+  line-height: 1.1;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.round-detail {
+  font-size: 18px;
+  line-height: 1.15;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.round-small {
+  position: absolute;
+  left: 0;
+  top: 71px;
+  width: 318px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: rotate(-3.3deg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.round-small:focus-visible {
+  outline-color: #fff;
+}
+.round-number {
+  min-width: 72px;
+  font-weight: 500;
+}
+.round-short {
+  flex: 1;
+}
+.round-short,
+.round-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.round-status {
+  max-width: 130px;
+}
+.round-small svg {
+  flex: none;
+}
+
+.rank {
+  position: absolute;
+  left: 24px;
+  width: 210px;
+  height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.rank button,
+.watch {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.switch {
+  position: absolute;
+  right: 20px;
+  width: 124px;
+  height: 88px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--navy);
+}
+.switch.is-quiet {
+  color: inherit;
+  background: transparent;
+  border: 2px solid;
+}
+.offline {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 5px 12px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--navy);
+}
+
+/* Pages around the scene: choosing a name, loading, errors */
+.page {
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: auto;
+  padding: 0 20px 40px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.page-bow {
+  display: block;
+  width: min(100%, 300px);
+  margin: 0 auto;
+}
+.page-event {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.page-message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.primary {
+  margin-top: 20px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 16px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--navy);
+}
+.search {
+  display: block;
+  margin-bottom: 18px;
+  font-weight: 700;
+}
+.search input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: 2px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+}
+.names {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.names button {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 40px 8px 18px;
+  border: 0;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ribbon);
+  overflow-wrap: anywhere;
+  /* Cut like the end of a ribbon. */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%);
+}
+.names button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -7px;
+}
+.names button[aria-current] {
+  color: var(--navy);
+  background: var(--gold);
+}
+.watch {
+  display: block;
+  margin: 16px auto 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .round-content {
+    animation: arrive 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+}

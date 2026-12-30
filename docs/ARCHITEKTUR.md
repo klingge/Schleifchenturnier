@@ -28,14 +28,15 @@ sequenceDiagram
 - `src/features/admin/`: Turnierleitung, Ergebnisdialoge und Verwaltungskomponenten
 - `src/features/admin/ManualRoundEditor.tsx`: lokaler Entwurf für Doppel, Plätze und Aussetzende mit Abbruchschutz
 - `src/features/admin/results/`: deep module für die Ergebnisführung mit den interfaces `useRoundResults` und `useResultCorrection`
-- `src/features/public/`: öffentliche, mobile Teilnehmeransicht
+- `src/main.tsx`: Weiche zwischen zwei getrennt geladenen Apps: `/event/:slug` öffnet die Teilnehmer-App, alles andere die Turnierleitung
+- `src/participant/`: Teilnehmer-App mit Schleifenband (`band-geometry.ts`), Garnrollen-Rangliste (`tower-layout.ts`), Namenswahl und eigenem Stylesheet, ohne Router, Tailwind oder Code der Turnierleitung
 - `src/features/tournament/`: gemeinsam genutzte Turnierdarstellung
 - `src/domain/round-rules.ts`: gemeinsames Rundenregel-Modul für Client und Worker
 - `src/domain/event-rules.ts`: gemeinsame Regeln für Rundenlimit, Turnierabschluss, Fortsetzung und Konfigurationssperren
 - `src/domain/fair-play.ts`: eigenständige Berechnung für gleich viele Spiele: Turniervorschläge, Plätze der nächsten Runde und faire Rundenzahlen
 - `src/domain/tournament.ts`: zentrale DTOs für Events, Spieler, Plätze, Runden und Matches
 - `src/lib/api.ts`: eine zentrale Fetch-/CSRF-Implementierung
-- `src/styles/`: Basis-, Admin-, Public- und nachgelagerte Polish-Regeln
+- `src/styles/`: Basis-, Admin- und nachgelagerte Polish-Regeln der Turnierleitung
 
 ### Worker
 
@@ -212,7 +213,7 @@ Die Bestenliste ordnet allein nach Siegen. Gleich viele Siege ergeben denselben 
 
 Migration `0005_court_skins.sql` ergänzt `courts.skin` und `events.last_court_skin`, jeweils mit dem Standard `green` und einem Constraint für `green`, `clay` und `hard`. Dadurch beginnen bestehende Turniere und Plätze mit Grün. Die bestehenden POST-/PATCH-Endpunkte für Plätze akzeptieren optional `skin`. Ohne Angabe erbt ein neuer Platz den zuletzt bestätigten Skin seines Turniers. Änderung und gemerkter Standard werden im selben Batch mit der bisherigen Versionsprüfung geschrieben. Namensänderungen ohne Skin ändern den Standard nicht. Berechtigungen, Konfigurationssperren und Konfliktantworten bleiben erhalten. Beide Event-DTOs liefern die Platzfarbe auch an die öffentliche Darstellung.
 
-`src/domain/ribbons.ts` ordnet jeder Rundennummer eine von zwölf Varianten zu; nach zwölf Runden wiederholt sich die Folge. Neuauslosungen derselben Rundennummer behalten die Variante. Die persönliche Sammlung wird ausschließlich aus bestätigten `played`-Ergebnissen gewonnen; ausstehende Ergebnisse zählen nicht. Gespeicherte Siege in einer offenen Runde zählen wie in der Bestenliste bereits vor deren Abschluss. Korrekturen verändern die abgeleitete Sammlung beim nächsten bestätigten Abruf. Zusätzliche Datenbankfelder, Endpunkte oder Belohnungsregeln sind hierfür nicht erforderlich.
+`src/domain/ribbons.ts` ordnet jeder Rundennummer eine von zwölf Varianten zu; nach zwölf Runden wiederholt sich die Folge. Neuauslosungen derselben Rundennummer behalten die Variante. Die Teilnehmer-App zeigt Siege ausschließlich aus bestätigten `played`-Ergebnissen; ausstehende Ergebnisse zählen nicht. Gespeicherte Siege in einer offenen Runde zählen wie in der Bestenliste bereits vor deren Abschluss. Korrekturen erscheinen beim nächsten bestätigten Abruf. Zusätzliche Datenbankfelder, Endpunkte oder Belohnungsregeln sind hierfür nicht erforderlich.
 
 ## Matchmaking
 

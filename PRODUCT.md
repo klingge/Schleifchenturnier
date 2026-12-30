@@ -24,7 +24,7 @@ The interface should feel practical and event-ready, with enough club identity t
 
 ## Anti-references
 
-Avoid a corporate SaaS dashboard, dark gamer UI, or a childish cartoon-heavy Gartic clone. All views, including login and global operator administration, use SGA blue, white, anthracite and the real club logo. Prioritize phones and tablets for participants and organizers. The three selectable court surfaces retain their own colors. Nunito Sans connects login and administration. The public view uses Outfit. The Gartic Phone lobby is a structural reference for the waiting-room topology, player slots, and host-led setup state.
+Avoid a corporate SaaS dashboard, dark gamer UI, or a childish cartoon-heavy Gartic clone. All views, including login and global operator administration, use SGA blue, white, anthracite and the real club logo. Prioritize phones and tablets for participants and organizers. The three selectable court surfaces retain their own colors. Nunito Sans connects login and administration. The participant app has its own look: a ribbon running from a bow to a spool of thread, set in Gabarito. The Gartic Phone lobby is a structural reference for the waiting-room topology, player slots, and host-led setup state.
 
 Avoid decorative card grids, overproduced landing-page sections, vague stock imagery, and playful illustration that makes the tournament controls feel less authoritative.
 
@@ -34,7 +34,7 @@ Make the next tournament action obvious for the organizer.
 
 Treat lobby and waiting states as first-class event moments, not empty placeholders.
 
-Keep player identity quick to scan through names, role, active state, and current court. In the public court, names and explicit labels identify opponents, yourself, and your partner without avatars; rank belongs in the leaderboard, and name selection stays alphabetical.
+Keep player identity quick to scan through names, role, active state, and current court. In the participant app, names and the words “mit” and “gegen” identify partner and opponents without avatars; rank belongs in the leaderboard, and name selection stays alphabetical.
 
 Use SG Arheilgen identity through the real club logo, tennis context, and disciplined color rather than ornamental branding. A confirmed win earns the round's real ribbon; winners and ribbons come from confirmed results and remain visible before round completion.
 

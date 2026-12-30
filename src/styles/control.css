@@ -13,10 +13,8 @@
   color: var(--muted);
 }
 .control-page,
-.public-screen,
 .admin-dialog,
-.admin-menu,
-.public-dialog {
+.admin-menu {
   font-family: "Nunito Sans Variable", "Segoe UI", system-ui, sans-serif;
   font-size: 1rem;
   color: var(--ink);
@@ -36,28 +34,11 @@ body:has(.control-page) .shell-event-header {
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
 }
 .control-page :is(button, a, input),
-.admin-dialog :is(button, input),
-.public-dialog button {
+.admin-dialog :is(button, input) {
   min-height: 44px;
 }
-.shell-public-header {
-  font-family: "Nunito Sans Variable", "Segoe UI", system-ui, sans-serif;
-}
-:where(
-    .control-page,
-    .public-screen,
-    .admin-dialog,
-    .public-dialog,
-    .admin-menu
-  )
-  :is(button, input, select) {
-  font-family: inherit;
-  font-size: 1rem;
-}
 .control-page button,
-.admin-dialog button,
-.public-screen button,
-.public-dialog button {
+.admin-dialog button {
   font-size: 1rem;
   height: auto;
   white-space: normal;
@@ -102,8 +83,7 @@ body:has(.control-page) .shell-event-header {
   overflow-wrap: anywhere;
 }
 .control-page :is(button, a, input):focus-visible,
-.admin-dialog :is(button, input):focus-visible,
-.public-dialog button:focus-visible {
+.admin-dialog :is(button, input):focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
@@ -970,18 +950,15 @@ body:has(.control-page) .shell-event-header {
 .setup-continue {
   margin-top: 20px;
 }
-.admin-dialog,
-.public-dialog {
+.admin-dialog {
   max-height: min(90dvh, var(--dialog-viewport-height, 90dvh));
 }
-.admin-dialog :is([data-slot="dialog-body"], .dialog-body),
-.public-dialog .dialog-body {
+.admin-dialog :is([data-slot="dialog-body"], .dialog-body) {
   overflow: auto;
   min-width: 0;
   max-height: 65dvh;
 }
-.admin-dialog :is([data-slot="dialog-title"], h2),
-.public-dialog h2 {
+.admin-dialog :is([data-slot="dialog-title"], h2) {
   overflow-wrap: anywhere;
 }
 .history-dialog [data-slot="dialog-title"] {

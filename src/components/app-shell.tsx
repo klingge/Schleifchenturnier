@@ -42,13 +42,7 @@ export function Shell({
         Zum Inhalt springen
       </a>
       <header
-        className={
-          eventMenuOwnsLogout
-            ? "shell-event-header"
-            : location.pathname.startsWith("/event/")
-              ? "shell-public-header"
-              : undefined
-        }
+        className={eventMenuOwnsLogout ? "shell-event-header" : undefined}
       >
         <a className="brand" href={logout ? "/admin" : "/"}>
           <img

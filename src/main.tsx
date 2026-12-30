@@ -1,13 +1,10 @@
-import "./styles.css";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import App from "./App";
+import { eventSlug } from "./participant/event-path";
 
-const router = createBrowserRouter([{ path: "*", element: <App /> }]);
+// Two separate apps share one address: participants never load the
+// organizer's code or styles, and the other way round.
+const root = document.getElementById("root")!;
+const slug = eventSlug(window.location.pathname);
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
-);
+if (slug)
+  void import("./participant/mount").then(({ mount }) => mount(root, slug));
+else void import("./admin-mount").then(({ mount }) => mount(root));

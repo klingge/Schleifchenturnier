@@ -11,6 +11,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import App from "@/App";
+import { ParticipantApp } from "@/participant/ParticipantApp";
 import { api, clearCsrfToken } from "@/lib/api";
 import type { EventData } from "@/domain/tournament";
 import type { OrganizerKey, SessionResponse } from "./types";
@@ -452,7 +453,8 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       path === "/api/public/events/demo"
         ? response(event)
         : response({ error: "Nicht gefunden" }, 404);
-    open("/event/demo");
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+    render(<ParticipantApp slug="demo" />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(
       fetchMock.mock.calls.some(([path]) => path === "/api/auth/session"),
