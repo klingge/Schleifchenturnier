@@ -84,9 +84,6 @@ export function RibbonCollection({
                         {players.find((p) => p.id === w.partnerId)
                           ?.display_name ?? "unbekanntem Partner"}
                       </span>
-                      <b>
-                        {w.ownScore} : {w.opponentScore}
-                      </b>
                     </div>
                   </li>
                 ))}

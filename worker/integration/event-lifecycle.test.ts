@@ -60,11 +60,7 @@ async function draw(id: string) {
 async function score(round: NonNullable<EventData["currentRound"]>) {
   await ok(`/rounds/${round.id}/action`, { action: "start" });
   for (const match of round.matches)
-    await ok(
-      `/matches/${match.id}/result`,
-      { teamAGames: 6, teamBGames: 4 },
-      "PUT",
-    );
+    await ok(`/matches/${match.id}/result`, { winner: "teamA" }, "PUT");
 }
 async function play(id: string) {
   const round = await draw(id);
@@ -148,18 +144,14 @@ describe("Turnierdauer und Abschluss mit D1", () => {
           .status,
       ).toBe(409);
       const match = final.currentRound!.matches[0];
-      await ok(
-        `/matches/${match.id}/result`,
-        { teamAGames: 1, teamBGames: 6 },
-        "PUT",
-      );
+      await ok(`/matches/${match.id}/result`, { winner: "teamB" }, "PUT");
       const publicResponse = await SELF.fetch(
         `https://example.test/api/public/events/${final.event.public_slug}`,
       );
       expect(publicResponse.status).toBe(200);
       const publicData = await publicResponse.json<EventData>();
       expect(publicData.event.finished_at).toBe(final.event.finished_at);
-      expect(publicData.currentRound!.matches[0].team_a_games).toBe(1);
+      expect(publicData.currentRound!.matches[0].winner).toBe("teamB");
     },
   );
 

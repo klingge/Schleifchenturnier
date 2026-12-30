@@ -15,7 +15,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { CourtSurface } from "@/features/tournament/CourtSurface";
-import { ScoreSelection } from "./ScoreSelection";
+import { WinnerSelection } from "./WinnerSelection";
 import {
   courtSkinNames,
   courtSkins,
@@ -57,6 +57,7 @@ import { Skeleton as UiSkeleton } from "@/components/ui/skeleton";
 import { getRoundPolicy } from "@/domain/round-rules";
 import { cn } from "@/lib/utils";
 import {
+  confirmedWinner,
   courtName,
   type Court,
   type Match,
@@ -141,9 +142,8 @@ export function MatchCard({
   revealDelay?: number;
   skin?: CourtSkin;
 }) {
-  const { teamA: a, teamB: b } = entry.draft;
   const result = entry.editable;
-  const canSave = entry.validation === "valid";
+  const canSave = entry.draft !== null;
   const saved = entry.persistence === "saved";
   const saving = entry.persistence === "saving";
   const failed = entry.persistence === "failed";
@@ -156,6 +156,10 @@ export function MatchCard({
         : canSave
           ? "Noch nicht gespeichert"
           : "Offen";
+  const teamName = (ids: string[]) =>
+    ids.map((id) => players.get(id)?.display_name).join(" & ");
+  const teamA = teamName([m.team_a_player_1_id, m.team_a_player_2_id]);
+  const teamB = teamName([m.team_b_player_1_id, m.team_b_player_2_id]);
   const n = (id: string) => (
     <span className="player-pill">
       <i>{players.get(id)?.emoji}</i>
@@ -219,21 +223,19 @@ export function MatchCard({
       </CourtSurface>
       <footer className="court-result-footer">
         {result ? (
-          <ScoreSelection
+          <WinnerSelection
             court={courtName(m)}
-            teamA={[m.team_a_player_1_id, m.team_a_player_2_id]
-              .map((id) => players.get(id)?.display_name)
-              .join(" & ")}
-            teamB={[m.team_b_player_1_id, m.team_b_player_2_id]
-              .map((id) => players.get(id)?.display_name)
-              .join(" & ")}
+            teamA={teamA}
+            teamB={teamB}
             value={entry.draft}
             onSave={entry.save}
             fullCardTrigger={!canSave}
           />
         ) : (
           <strong className="court-read-score">
-            {a ?? "–"} : {b ?? "–"}
+            {entry.draft
+              ? `Sieger: ${entry.draft === "teamA" ? teamA : teamB}`
+              : "Noch offen"}
           </strong>
         )}
       </footer>
@@ -241,7 +243,7 @@ export function MatchCard({
   );
 }
 
-export function ScoreCorrection({
+export function ResultCorrection({
   round,
   match,
   players,
@@ -255,10 +257,10 @@ export function ScoreCorrection({
   mutate: ResultMutation;
 }) {
   const correction = useResultCorrection({ match, mutate });
-  const { teamA: a, teamB: b } =
+  const winner =
     correction.persistence === "saved"
       ? correction.draft
-      : { teamA: match.team_a_games, teamB: match.team_b_games };
+      : confirmedWinner(match);
   const playerName = (id: string) => (
     <span className={id === playerId ? "selected-player" : undefined}>
       {players.get(id)?.display_name}
@@ -281,7 +283,7 @@ export function ScoreCorrection({
             <small>Als fehlend gewertet</small>
           ) : null}
         </div>
-        <ScoreSelection
+        <WinnerSelection
           compact
           court={courtName(match)}
           teamA={[match.team_a_player_1_id, match.team_a_player_2_id]
@@ -300,12 +302,12 @@ export function ScoreCorrection({
           {playerName(match.team_a_player_1_id)} &amp;{" "}
           {playerName(match.team_a_player_2_id)}
         </div>
-        <b>{a ?? "–"}</b>
+        {winner === "teamA" && <b>Sieg</b>}
         <div>
           {playerName(match.team_b_player_1_id)} &amp;{" "}
           {playerName(match.team_b_player_2_id)}
         </div>
-        <b>{b ?? "–"}</b>
+        {winner === "teamB" && <b>Sieg</b>}
       </div>
       {correction.committed && <p role="status">Ergebnis aktualisiert.</p>}
     </article>

@@ -36,7 +36,7 @@ Treat lobby and waiting states as first-class event moments, not empty placehold
 
 Keep player identity quick to scan through names, role, active state, and current court. In the public court, names and explicit labels identify opponents, yourself, and your partner without avatars; rank belongs in the leaderboard, and name selection stays alphabetical.
 
-Use SG Arheilgen identity through the real club logo, tennis context, and disciplined color rather than ornamental branding. A confirmed win earns the round's real ribbon; scores and ribbons come from confirmed results and remain visible before round completion.
+Use SG Arheilgen identity through the real club logo, tennis context, and disciplined color rather than ornamental branding. A confirmed win earns the round's real ribbon; winners and ribbons come from confirmed results and remain visible before round completion.
 
 Design for outdoor, social, time-pressured use: large touch targets, explicit states, resilient German copy, and strong contrast.
 

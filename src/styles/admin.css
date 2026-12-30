@@ -361,13 +361,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.game-difference {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .ranking b {
   width: 34px;
   height: 34px;

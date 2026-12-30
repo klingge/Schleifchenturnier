@@ -42,15 +42,14 @@ INSERT INTO rounds (
 
 INSERT INTO matches (
   id, round_id, court_number, team_a_player_1_id, team_a_player_2_id,
-  team_b_player_1_id, team_b_player_2_id, team_a_games, team_b_games,
-  result_type, result_locked_at, court_id, court_name_snapshot
+  team_b_player_1_id, team_b_player_2_id, winner, result_type, result_locked_at, court_id, court_name_snapshot
 ) VALUES
-  ('demo-match-1-1', 'demo-round-1', 1, 'demo-player-01', 'demo-player-02', 'demo-player-03', 'demo-player-04', 6, 3, 'played', '2026-08-15T09:16:00.000Z', 'demo-court-1', 'Center Court'),
-  ('demo-match-1-2', 'demo-round-1', 2, 'demo-player-05', 'demo-player-06', 'demo-player-07', 'demo-player-08', 4, 6, 'played', '2026-08-15T09:16:00.000Z', 'demo-court-2', 'Platz 2'),
-  ('demo-match-1-3', 'demo-round-1', 3, 'demo-player-09', 'demo-player-10', 'demo-player-11', 'demo-player-12', 6, 5, 'played', '2026-08-15T09:16:00.000Z', 'demo-court-3', 'Platz 3'),
-  ('demo-match-2-1', 'demo-round-2', 1, 'demo-player-01', 'demo-player-05', 'demo-player-08', 'demo-player-11', NULL, NULL, 'pending', NULL, 'demo-court-1', 'Center Court'),
-  ('demo-match-2-2', 'demo-round-2', 2, 'demo-player-02', 'demo-player-07', 'demo-player-04', 'demo-player-10', NULL, NULL, 'pending', NULL, 'demo-court-2', 'Platz 2'),
-  ('demo-match-2-3', 'demo-round-2', 3, 'demo-player-03', 'demo-player-09', 'demo-player-06', 'demo-player-12', NULL, NULL, 'pending', NULL, 'demo-court-3', 'Platz 3');
+  ('demo-match-1-1', 'demo-round-1', 1, 'demo-player-01', 'demo-player-02', 'demo-player-03', 'demo-player-04', 'teamA', 'played', '2026-08-15T09:16:00.000Z', 'demo-court-1', 'Center Court'),
+  ('demo-match-1-2', 'demo-round-1', 2, 'demo-player-05', 'demo-player-06', 'demo-player-07', 'demo-player-08', 'teamB', 'played', '2026-08-15T09:16:00.000Z', 'demo-court-2', 'Platz 2'),
+  ('demo-match-1-3', 'demo-round-1', 3, 'demo-player-09', 'demo-player-10', 'demo-player-11', 'demo-player-12', 'teamA', 'played', '2026-08-15T09:16:00.000Z', 'demo-court-3', 'Platz 3'),
+  ('demo-match-2-1', 'demo-round-2', 1, 'demo-player-01', 'demo-player-05', 'demo-player-08', 'demo-player-11', NULL, 'pending', NULL, 'demo-court-1', 'Center Court'),
+  ('demo-match-2-2', 'demo-round-2', 2, 'demo-player-02', 'demo-player-07', 'demo-player-04', 'demo-player-10', NULL, 'pending', NULL, 'demo-court-2', 'Platz 2'),
+  ('demo-match-2-3', 'demo-round-2', 3, 'demo-player-03', 'demo-player-09', 'demo-player-06', 'demo-player-12', NULL, 'pending', NULL, 'demo-court-3', 'Platz 3');
 
 INSERT INTO round_participation (round_id, player_id, status)
 SELECT 'demo-round-1', id, 'playing'

@@ -98,7 +98,7 @@ erDiagram
 - `players` speichert eventbezogen eindeutige Emoji-Identitäten und Aktivität.
 - `courts` hält stabile Namen und Positionen; Matches bewahren zusätzlich einen Namens-Snapshot.
 - `rounds` bildet Nummer, Laufzeit, Zeitstempel und Matchmaking-Seed ab.
-- `matches` referenziert vier Spieler und optional ein Ergebnis.
+- `matches` referenziert vier Spieler und optional den Sieger (`winner`: `teamA` oder `teamB`). Spielstände werden nicht mehr erfasst.
 - `round_participation` hält Spielen/Aussetzen pro Runde fest.
 
 Migrationen liegen unveränderlich nummeriert unter `migrations/`. Mehrteilige fachliche Änderungen werden mit `D1Database.batch()` atomar geschrieben, etwa Runde, Matches und Teilnahmeprotokoll oder Abschluss und Ergebnis-Sperrzeitpunkt.
@@ -171,7 +171,7 @@ Die öffentliche Ansicht zeigt bei `finished_at` die Endwertung und aktualisiert
 
 Einstellungen, Auslosung, Rundenaktionen, Rundenabschluss, `/finish` und `/resume` akzeptieren optional `expectedRevision`. Die neuen Planungsdialoge und Auslosung senden die angezeigte Version; bestehende Aufrufer bleiben ohne dieses Feld nutzbar. Unabhängig davon beginnt jeder Konfigurations- und Lebenszyklusschreibvorgang mit einer Versionsprüfung im selben D1-Batch. Bei Abweichung verletzt die Prüfung gezielt den benannten Constraint `event_revision_conflict`: D1 rollt den gesamten Batch zurück, der Worker antwortet mit HTTP 409 und `code: "event_conflict"`. Ein gewöhnliches bedingtes UPDATE würde nur null Zeilen ändern und nachfolgende Statements trotzdem zulassen.
 
-Spielstandänderungen erhöhen diese Version bewusst nicht, damit parallele Ergebniseingaben auf verschiedenen Plätzen unabhängig bleiben. Veraltete Planungsdialoge behalten ihre Eingaben und übernehmen keine neue Version stillschweigend; nach einem Konflikt müssen sie geschlossen und erneut geöffnet werden.
+Ergebnisänderungen erhöhen diese Version bewusst nicht, damit parallele Ergebniseingaben auf verschiedenen Plätzen unabhängig bleiben. Veraltete Planungsdialoge behalten ihre Eingaben und übernehmen keine neue Version stillschweigend; nach einem Konflikt müssen sie geschlossen und erneut geöffnet werden.
 
 ## Manuelle Rundenaufstellung
 
@@ -193,15 +193,19 @@ flowchart LR
     RESULTS --> STATE[private Zustandsmaschine]
 ```
 
-Schreibvorgänge werden pro Match serialisiert. Ändert die Turnierleitung einen Spielstand während des Speicherns erneut, bestätigt die Antwort nur den tatsächlich versendeten Snapshot; danach wird der neueste gültige Entwurf gespeichert. Verschiedene Matches dürfen weiterhin parallel speichern. Das interface ist zugleich die Testfläche und wird mit React Testing Library geprüft.
+Schreibvorgänge werden pro Match serialisiert. Während ein Ergebnis gespeichert wird, ist ein weiterer Schreibvorgang für dasselbe Match gesperrt. Verschiedene Matches dürfen weiterhin parallel speichern. Das interface ist zugleich die Testfläche und wird mit React Testing Library geprüft.
 
-`ScoreSelection.tsx` hält beide Zahlenauswahlen zunächst lokal. Erst ein vollständiges, ungleiches Paar wird mit `replace()` atomar an die Ergebnisführung übergeben. Die Schnellauswahl enthält 0–12; ein anwendungseigenes Ziffernfeld erlaubt weitere nichtnegative ganze Zahlen innerhalb des vorhandenen Zahlentyps. Es gibt keine neue fachliche Obergrenze und kein Texteingabefeld, das die Handytastatur öffnet. Abbrechen schreibt nichts. Laufende Ergebnisse speichern automatisch, frühere Ergebnisse erst nach der bestehenden ausdrücklichen Speicheraktion.
+`WinnerSelection.tsx` hält die Auswahl zunächst lokal. „Ergebnis speichern“ sendet `{ "winner": "teamA" | "teamB" }` an `PUT /api/admin/matches/:id/result`. Abbrechen schreibt nichts.
+
+Migration `0006_match_winner.sql` ergänzt `matches.winner` und leitet den Sieger bestehender Ergebnisse aus dem alten Spielstand ab. `team_a_games` und `team_b_games` bleiben als Archiv unverändert in der Datenbank, werden aber weder gelesen noch beschrieben noch über die API ausgeliefert. Spätere Korrekturen ändern nur `winner`. Die Migration muss vor dem neuen Worker angewendet werden, und zwar nicht während einer laufenden Runde: Ergebnisse, die der alte Worker nach der Migration speichert, haben keinen `winner`.
+
+Die Bestenliste ordnet allein nach Siegen. Gleich viele Siege ergeben denselben Rang; danach wird gezählt wie im Sport üblich (1, 1, 3). Innerhalb eines Rangs wird alphabetisch sortiert.
 
 ## Platz-Skins und Schleifchen
 
 Migration `0005_court_skins.sql` ergänzt `courts.skin` und `events.last_court_skin`, jeweils mit dem Standard `green` und einem Constraint für `green`, `clay` und `hard`. Dadurch beginnen bestehende Turniere und Plätze mit Grün. Die bestehenden POST-/PATCH-Endpunkte für Plätze akzeptieren optional `skin`. Ohne Angabe erbt ein neuer Platz den zuletzt bestätigten Skin seines Turniers. Änderung und gemerkter Standard werden im selben Batch mit der bisherigen Versionsprüfung geschrieben. Namensänderungen ohne Skin ändern den Standard nicht. Berechtigungen, Konfigurationssperren und Konfliktantworten bleiben erhalten. Beide Event-DTOs liefern die Platzfarbe auch an die öffentliche Darstellung.
 
-`src/domain/ribbons.ts` ordnet jeder Rundennummer eine von zwölf Varianten zu; nach zwölf Runden wiederholt sich die Folge. Neuauslosungen derselben Rundennummer behalten die Variante. Die persönliche Sammlung wird ausschließlich aus bestätigten `played`-Ergebnissen gewonnen; ausstehende Ergebnisse und Gleichstände zählen nicht. Gespeicherte Siege in einer offenen Runde zählen wie in der Bestenliste bereits vor deren Abschluss. Korrekturen verändern die abgeleitete Sammlung beim nächsten bestätigten Abruf. Zusätzliche Datenbankfelder, Endpunkte oder Belohnungsregeln sind hierfür nicht erforderlich.
+`src/domain/ribbons.ts` ordnet jeder Rundennummer eine von zwölf Varianten zu; nach zwölf Runden wiederholt sich die Folge. Neuauslosungen derselben Rundennummer behalten die Variante. Die persönliche Sammlung wird ausschließlich aus bestätigten `played`-Ergebnissen gewonnen; ausstehende Ergebnisse zählen nicht. Gespeicherte Siege in einer offenen Runde zählen wie in der Bestenliste bereits vor deren Abschluss. Korrekturen verändern die abgeleitete Sammlung beim nächsten bestätigten Abruf. Zusätzliche Datenbankfelder, Endpunkte oder Belohnungsregeln sind hierfür nicht erforderlich.
 
 ## Matchmaking
 
