@@ -3,7 +3,6 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  defaultPlanOptions,
   suggestPlans,
   type PlanInput,
   type TournamentPlan,
@@ -20,9 +19,12 @@ function courtSummary(plan: TournamentPlan) {
     : `${plural(most, "Platz", "Plätze")}, in ${plural(fewer, "Runde", "Runden")} nur ${most - 1}`;
 }
 
+const hours = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+
 function deviation(plan: TournamentPlan, input: PlanInput) {
   if (plan.fit === "duration")
-    return `Dauert etwa ${plan.totalMinutes} statt ${input.totalMinutes} Minuten`;
+    return `Dauert ${hours(plan.totalMinutes)} statt ${hours(input.totalMinutes)} Stunden`;
   if (plan.fit === "players")
     return `Geht nur mit ${plan.players} statt ${input.players} Leuten auf`;
   return null;
@@ -142,9 +144,8 @@ export function TournamentPlanner({
             })}
           </ToggleGroup>
           <FieldDescription>
-            Gerechnet mit {defaultPlanOptions.changeoverMinutes} Minuten Wechsel
-            zwischen den Runden. Rundendauer und Rundenzahl kannst du unten
-            ändern.
+            Die Gesamtdauer ist geschätzt, mit etwas Luft zwischen den Runden.
+            Rundendauer und Rundenzahl kannst du unten ändern.
           </FieldDescription>
         </Field>
       )}

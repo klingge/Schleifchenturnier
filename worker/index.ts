@@ -558,8 +558,10 @@ admin.post("/events/:id/generate", async (c) => {
   const result = generateMatches(
     active.map((player) => ({
       id: String(player.id),
-      rank: Number(player.rank),
       plays: plays.get(player.id)!,
+      satOutLast: playedRounds
+        .at(-1)
+        ?.sitting_out_player_ids.includes(player.id),
     })),
     courtsForNextRound(
       [...plays.values()],

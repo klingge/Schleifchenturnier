@@ -19,9 +19,8 @@ function drawTournament(plays: number[], courts: number, rounds: number) {
   const used: number[] = [];
   for (let round = 0; round < rounds; round += 1) {
     const result = generateMatches(
-      [...counts].map(([id, count], index) => ({
+      [...counts].map(([id, count]) => ({
         id,
-        rank: index + 1,
         plays: count,
       })),
       courtsForNextRound([...counts.values()], courts, round, rounds),
@@ -83,24 +82,26 @@ describe("dynamic round count", () => {
 });
 
 describe("suggestPlans", () => {
-  it("offers three exact plans for 23 people on 5 courts", () => {
+  it("offers three plans without changing the number of 23 people on 5 courts", () => {
     const plans = suggestPlans({ courts: 5, players: 23, totalMinutes: 180 });
     expect(plans.map(({ fit, rounds }) => [fit, rounds])).toEqual([
-      ["exact", 5],
+      ["duration", 10],
       ["exact", 6],
-      ["exact", 10],
+      ["duration", 5],
     ]);
     expect(plans[0]).toMatchObject({
-      gamesPerPlayer: 4,
-      sitOutsPerPlayer: 1,
-      roundMinutes: 32,
-      totalMinutes: 180,
+      gamesPerPlayer: 8,
+      sitOutsPerPlayer: 2,
+      roundMinutes: 15,
+      totalMinutes: 195,
+      tradeoffs: { durationDelta: 15, playersDelta: 0, idleMatches: 4 },
     });
   });
 
   it("never lets anybody sit out with perfect numbers", () => {
     const plans = suggestPlans({ courts: 3, players: 12, totalMinutes: 180 });
-    expect(plans).toHaveLength(3);
+    expect(plans.map((plan) => plan.rounds)).toEqual([7, 8, 6]);
+    expect(plans.every((plan) => plan.fit === "exact")).toBe(true);
     expect(plans.every((plan) => plan.sitOutsPerPlayer === 0)).toBe(true);
   });
 
@@ -113,8 +114,8 @@ describe("suggestPlans", () => {
         totalMinutes,
       ]),
     ).toEqual([
-      ["duration", 5, 80],
-      ["players", 4, 59],
+      ["duration", 5, 95],
+      ["players", 4, 58],
       ["players", 6, 58],
     ]);
   });
@@ -156,9 +157,15 @@ describe("suggestPlans", () => {
             expect(plan.roundMinutes, label).toBeLessThanOrEqual(
               maxRoundMinutes,
             );
-            if (plan.fit !== "players")
-              expect(plan.players, label).toBe(players);
-            if (plan.fit !== "duration")
+            expect(plan.players - plan.tradeoffs.playersDelta, label).toBe(
+              players,
+            );
+            if (plan.fit === "duration")
+              expect(
+                plan.totalMinutes - plan.tradeoffs.durationDelta,
+                label,
+              ).toBe(totalMinutes);
+            else
               expect(plan.totalMinutes, label).toBeLessThanOrEqual(
                 totalMinutes,
               );

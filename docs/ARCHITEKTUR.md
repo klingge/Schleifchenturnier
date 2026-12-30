@@ -138,7 +138,7 @@ Nach einer konkurrierenden Erstellung oder einer verlorenen Antwort wird die akt
 
 Wer bisher am häufigsten gespielt hat, setzt aus. Gezählt werden Einsätze statt Pausen, damit Nachzügler nicht zusätzlich warten; eine veröffentlichte Runde, die neu ausgelost wird, zählt nicht mit. Bei fester Rundenzahl plant `courtsForNextRound` die Plätze so, dass am Ende alle gleich oft gespielt haben, und lässt dafür einzelne Plätze frei. Höchstens ein Viertel der möglichen Matches darf so entfallen, sonst bleiben alle Plätze belegt und der Unterschied beträgt bei gleichbleibendem Feld höchstens ein Spiel.
 
-`suggestPlans({ courts, players, totalMinutes })` liefert bis zu drei Pläne. Annahmen sind 5 Minuten Wechsel, 12 bis 40 Minuten Spielzeit und 20 Minuten Wunschlänge; alle sind als Optionen änderbar. `fit` kennzeichnet Pläne, die von der Dauer (`duration`) oder der Personenzahl (`players`) abweichen.
+`suggestPlans({ courts, players, totalMinutes })` liefert bis zu drei Pläne. Eine Runde hat 15 bis 25 Minuten Spielzeit, dazu rechnet nur die Schätzung der Gesamtdauer 5 Minuten Puffer zwischen den Runden; beides ist als Option änderbar. Plätze und Leute gelten als gesetzt, die Dauer ist ein Wunsch. Bewertet werden vier Einbußen: Abweichung von der Dauer, freie Plätze, Leute, die man nicht treffen kann, und eine Rundenlänge abseits von 20 Minuten. Pläne mit ein oder zwei Leuten mehr oder weniger füllen nur die Liste auf. `fit` und `tradeoffs` nennen die Abweichungen.
 
 ## Rundenstatus
 
@@ -212,16 +212,15 @@ Migration `0005_court_skins.sql` ergänzt `courts.skin` und `events.last_court_s
 
 ## Matchmaking
 
-Die Funktion erhält aktive Spieler, verfügbare Plätze, bisherige Paarungen und einen Seed. Zuerst wird die Kapazität auf volle Vierergruppen begrenzt. Aussetzende werden primär nach der bisher kleinsten Aussetzerzahl ausgewählt; der Seed löst Gleichstände reproduzierbar auf.
+Die Funktion erhält aktive Spieler mit ihren bisherigen Einsätzen, die Zahl der Plätze, bisherige Paarungen und einen Seed. Die Spielstärke spielt keine Rolle; der Rang entsteht nur aus den Ergebnissen für die Bestenliste.
 
-Für die Spielenden werden bis zu 2.500 Kandidaten erzeugt. Jede Teamaufteilung erhält einen vierteiligen Score, der lexikografisch minimiert wird:
+Wer am häufigsten gespielt hat, setzt aus. Bei Gleichstand entscheidet die Rotation, und niemand soll zweimal hintereinander aussetzen. Danach sucht ein simuliertes Abkühlen mit 20.000 Tauschschritten die Aufstellung mit den kleinsten Kosten:
 
-1. wiederholte Partnerschaften
-2. wiederholte Gegnerbegegnungen
-3. größte Rangspannweite innerhalb eines Courts
-4. Differenz der addierten Teamränge
+1. wiederholte Partnerschaften (Gewicht 30, mit dem Quadrat der Häufigkeit)
+2. wiederholte Gegner (Gewicht 4, mit dem Quadrat der Häufigkeit)
+3. Begegnungen in der anderen Rolle (Gewicht 2), damit zuerst neue Leute zusammenkommen
 
-Damit hat Wiederholungsvermeidung bewusst Vorrang vor einer feineren Spielstärkebalance. Gleicher Datenstand plus gleicher Seed liefert dieselbe Auslosung; Unit-Tests sichern diese Deterministik.
+So spielt jeder erst mit und gegen alle anderen, bevor sich Paarungen häufen. Gleicher Datenstand plus gleicher Seed liefert dieselbe Auslosung; Unit-Tests sichern Deterministik und Rotation.
 
 ## Fehlergrenzen und Protokollierung
 

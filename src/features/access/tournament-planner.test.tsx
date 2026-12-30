@@ -20,11 +20,12 @@ describe("TournamentPlanner", () => {
     const plans = screen.getAllByRole("radio");
     expect(plans).toHaveLength(3);
     expect(plans[0].textContent).toContain(
-      "Alle spielen 4× und setzen 1× aus · 5 Plätze, in 2 Runden nur 4",
+      "Alle spielen 8× und setzen 2× aus · 5 Plätze, in 4 Runden nur 4",
     );
+    expect(plans[0].textContent).toContain("Dauert 3:15 statt 3:00 Stunden");
     fireEvent.click(plans[0]);
     expect(onSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ rounds: 5, roundMinutes: 32 }),
+      expect.objectContaining({ rounds: 10, roundMinutes: 15 }),
     );
   });
 
@@ -35,7 +36,7 @@ describe("TournamentPlanner", () => {
     enter("Plätze", 1);
     enter("Leute", 5);
     enter("Dauer in Minuten", 60);
-    expect(screen.getByText("Dauert etwa 80 statt 60 Minuten")).toBeTruthy();
+    expect(screen.getByText("Dauert 1:35 statt 1:00 Stunden")).toBeTruthy();
     expect(screen.getByText("Geht nur mit 4 statt 5 Leuten auf")).toBeTruthy();
   });
 });

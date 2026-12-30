@@ -26,33 +26,40 @@ export type PlanInput = {
 };
 
 export type PlanOptions = {
-  /** Wechselzeit zwischen zwei Runden. */
+  /** Puffer zwischen zwei Runden. Fließt nur in die geschätzte Gesamtdauer ein. */
   changeoverMinutes: number;
-  /** Angestrebte Spielzeit je Runde. */
-  preferredRoundMinutes: number;
+  /** Grenzen der reinen Spielzeit je Runde. */
   minRoundMinutes: number;
   maxRoundMinutes: number;
 };
 
 export const defaultPlanOptions: PlanOptions = {
   changeoverMinutes: 5,
-  preferredRoundMinutes: 20,
-  minRoundMinutes: 12,
-  maxRoundMinutes: 40,
+  minRoundMinutes: 15,
+  maxRoundMinutes: 25,
 };
 
 export type TournamentPlan = {
-  /** "exact" erfüllt alle Eingaben, sonst weicht genau dieser Wert ab. */
+  /** "exact" passt zu Dauer und Leuten, sonst weicht genau dieser Wert ab. */
   fit: "exact" | "duration" | "players";
   players: number;
   rounds: number;
   /** Reine Spielzeit je Runde. */
   roundMinutes: number;
-  /** Gesamtdauer einschließlich Wechselzeiten. */
+  /** Gesamtdauer einschließlich Puffer zwischen den Runden. */
   totalMinutes: number;
   courtsPerRound: number[];
   gamesPerPlayer: number;
   sitOutsPerPlayer: number;
+  /** Was der Plan gegenüber den Wünschen kostet. */
+  tradeoffs: {
+    /** Minuten länger (positiv) oder kürzer (negativ) als gewünscht. */
+    durationDelta: number;
+    /** Leute mehr oder weniger als angegeben. */
+    playersDelta: number;
+    /** Matches, die entfallen, damit alle gleich oft spielen. */
+    idleMatches: number;
+  };
 };
 
 export const usableCourts = (players: number, courts: number) =>
@@ -189,17 +196,48 @@ export function countPlays(playerIds: string[], rounds: PlayedRound[]) {
   return counts;
 }
 
+/** Einbußen eines Plans, jeweils 0 (keine) bis etwa 1. */
+type Losses = {
+  duration: number;
+  idleCourts: number;
+  /** Anteil der anderen, die man im besten Fall nicht trifft. */
+  unmet: number;
+  /** Abstand der Rundenlänge von der Mitte des erlaubten Bereichs. */
+  roundLength: number;
+};
+
+const lossWeights: Losses = {
+  duration: 1,
+  idleCourts: 1,
+  unmet: 0.5,
+  roundLength: 0.25,
+};
+
+const lossKeys = Object.keys(lossWeights) as (keyof Losses)[];
+
+type Candidate = { plan: TournamentPlan; losses: Losses };
+
+/** Gleich viele Spiele, aber weiter weg von der Wunschdauer oder mit mehr freien Plätzen. */
+const isPointless = (own: Candidate, other: Candidate) =>
+  own.plan.gamesPerPlayer === other.plan.gamesPerPlayer &&
+  other.losses.duration <= own.losses.duration &&
+  other.losses.idleCourts <= own.losses.idleCourts &&
+  (other.losses.duration < own.losses.duration ||
+    other.losses.idleCourts < own.losses.idleCourts);
+
+/** Alle fairen Pläne für genau diese Personenzahl, der mit den kleinsten Einbußen zuerst. */
 function plansFor(
   { courts, players, totalMinutes }: PlanInput,
   options: PlanOptions,
-  allowedDeviation: number,
-) {
+): TournamentPlan[] {
   const { changeoverMinutes: changeover } = options;
-  const plans: { plan: TournamentPlan; score: number }[] = [];
+  const middle = (options.minRoundMinutes + options.maxRoundMinutes) / 2;
+  const maxDeviation = Math.max(45, Math.floor(totalMinutes / 3));
   const maxRounds = Math.floor(
-    (totalMinutes + allowedDeviation + changeover) /
+    (totalMinutes + maxDeviation + changeover) /
       (options.minRoundMinutes + changeover),
   );
+  const candidates: Candidate[] = [];
   for (let rounds = 1; rounds <= maxRounds; rounds += 1) {
     const available = Math.floor(
       (totalMinutes + changeover) / rounds - changeover,
@@ -209,20 +247,18 @@ function plansFor(
       Math.max(options.minRoundMinutes, available),
     );
     const total = rounds * (roundMinutes + changeover) - changeover;
-    const exact = roundMinutes === available;
-    if (!exact && Math.abs(total - totalMinutes) > allowedDeviation) continue;
+    // Übrige Minuten, die sich nur nicht glatt auf die Runden verteilen, zählen nicht.
+    const durationDelta = roundMinutes === available ? 0 : total - totalMinutes;
+    if (Math.abs(durationDelta) > maxDeviation) continue;
     const schedule = fairSchedule(Array(players).fill(0), courts, rounds);
     if (!schedule) continue;
 
-    // Anteil der Platzzeit, in der wirklich gespielt wird. Freie Plätze, Wechsel
-    // und eine zu kurze Gesamtdauer senken ihn.
-    const matches = schedule.courtsPerRound.reduce((sum, used) => sum + used);
-    const playShare =
-      (matches * roundMinutes) /
-      (usableCourts(players, courts) * Math.max(total, totalMinutes));
-    plans.push({
+    const slots = rounds * usableCourts(players, courts);
+    const idleMatches =
+      slots - schedule.courtsPerRound.reduce((sum, used) => sum + used);
+    candidates.push({
       plan: {
-        fit: exact ? "exact" : "duration",
+        fit: durationDelta === 0 ? "exact" : "duration",
         players,
         rounds,
         roundMinutes,
@@ -230,22 +266,30 @@ function plansFor(
         courtsPerRound: schedule.courtsPerRound,
         gamesPerPlayer: schedule.gamesPerPlayer,
         sitOutsPerPlayer: rounds - schedule.gamesPerPlayer,
+        tradeoffs: { durationDelta, playersDelta: 0, idleMatches },
       },
-      // Runden nahe der Wunschlänge und viel Spielzeit sind am besten.
-      score:
-        Math.abs(Math.log(roundMinutes / options.preferredRoundMinutes)) +
-        2 * (1 - playShare) +
-        (exact ? 0 : Math.abs(total - totalMinutes) / totalMinutes),
+      losses: {
+        duration: Math.abs(durationDelta) / totalMinutes,
+        idleCourts: idleMatches / slots,
+        // Jedes Spiel bringt höchstens drei neue Leute.
+        unmet: Math.max(0, 1 - (3 * schedule.gamesPerPlayer) / (players - 1)),
+        roundLength: Math.abs(roundMinutes - middle) / middle,
+      },
     });
   }
-  return plans.sort((a, b) => a.score - b.score).map(({ plan }) => plan);
+  const score = (losses: Losses) =>
+    lossKeys.reduce((sum, key) => sum + lossWeights[key] * losses[key], 0);
+  return candidates
+    .filter((own) => !candidates.some((other) => isPointless(own, other)))
+    .sort((a, b) => score(a.losses) - score(b.losses))
+    .map(({ plan }) => plan);
 }
 
 /**
- * Bis zu drei Turnierpläne, bei denen alle gleich oft spielen, der beste zuerst.
- * Reichen die exakten Lösungen nicht, folgen Pläne mit etwas anderer Dauer und
- * danach solche mit ein oder zwei Leuten mehr oder weniger. `fit` nennt die
- * Abweichung.
+ * Bis zu drei Turnierpläne, bei denen alle gleich oft spielen, der mit den
+ * kleinsten Einbußen zuerst. Plätze und Leute gelten als gesetzt, die Dauer ist
+ * ein Wunsch. Erst wenn das keine drei Pläne ergibt, folgen am Ende solche mit
+ * ein oder zwei Leuten mehr oder weniger. `tradeoffs` nennt die Einbußen.
  */
 export function suggestPlans(
   input: PlanInput,
@@ -260,21 +304,20 @@ export function suggestPlans(
   )
     return [];
   const options = { ...defaultPlanOptions, ...overrides };
-  const deviation = Math.min(30, Math.floor(totalMinutes / 3));
-  const own = plansFor(input, options, deviation);
-  const plans = [
-    ...own.filter((plan) => plan.fit === "exact"),
-    ...own.filter((plan) => plan.fit === "duration"),
-  ];
-  for (const delta of [-1, 1, -2, 2]) {
+  const plans = plansFor(input, options);
+  for (const playersDelta of [-1, 1, -2, 2]) {
     if (plans.length >= 3) break;
-    if (players + delta < 4) continue;
-    const [best] = plansFor(
-      { ...input, players: players + delta },
+    if (players + playersDelta < 4) continue;
+    const best = plansFor(
+      { ...input, players: players + playersDelta },
       options,
-      0,
-    ).filter((plan) => plan.fit === "exact");
-    if (best) plans.push({ ...best, fit: "players" });
+    ).find((plan) => plan.fit === "exact");
+    if (best)
+      plans.push({
+        ...best,
+        fit: "players",
+        tradeoffs: { ...best.tradeoffs, playersDelta },
+      });
   }
   return plans.slice(0, 3);
 }
