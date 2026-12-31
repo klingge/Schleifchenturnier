@@ -68,17 +68,16 @@ export function TournamentsPage({ logout }: { logout(): void }) {
   }
 
   function below() {
+    // Nothing to press until it is clear what: buttons must not move under a finger.
     if (!events)
-      return (
+      return loadError ? (
         <>
-          {loadError && (
-            <MainButton onClick={() => void load()}>Noch einmal</MainButton>
-          )}
+          <MainButton onClick={() => void load()}>Noch einmal</MainButton>
           <div className="zweit">
             <QuietButton onClick={logout}>Abmelden</QuietButton>
           </div>
         </>
-      );
+      ) : null;
     if (chosen)
       return (
         <>

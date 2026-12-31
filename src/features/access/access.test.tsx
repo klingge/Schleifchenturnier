@@ -472,6 +472,20 @@ describe("Turnierübersicht", () => {
     fireEvent.click(screen.getByRole("button", { name: "Noch einmal" }));
     await screen.findByRole("button", { name: /^Vereinsturnier/ });
   });
+  it("shows no buttons that could change under a finger while loading", async () => {
+    session = operator;
+    const normal = handler;
+    let answer = () => {};
+    handler = (path, init) =>
+      new Promise((resolve) => {
+        answer = () => resolve(normal(path, init));
+      });
+    open();
+    await screen.findByText("Einen Moment …");
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    answer();
+    await screen.findByRole("button", { name: "Abmelden" });
+  });
   it("returns to the operator's login after signing out", async () => {
     session = operator;
     const normal = handler;
@@ -507,7 +521,10 @@ describe("Schlüsselverwaltung", () => {
     (normal: typeof handler): typeof handler =>
     (path, init) =>
       path === "/api/admin/keys" && init?.method === "POST"
-        ? response({ key: rawKey, organizerKey: key }, 201)
+        ? response(
+            { key: rawKey, organizerKey: { ...key, id: "new-key" } },
+            201,
+          )
         : normal(path, init);
   const secret = async () =>
     (await screen.findByTestId("schluessel")).textContent;
