@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { suggestPlans, type PlanInput } from "@/domain/fair-play";
+import { suggestPlans, usableCourts } from "@/domain/fair-play";
 import type { EventData } from "@/domain/tournament";
 import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
-import { expectPeople } from "./expected-people";
-import { Board, MainButton, Notice, QuietButton, Sheet } from "./parts";
+import { tilt } from "./board-layout";
+import { clearDraft, loadDraft, saveDraft, type Draft } from "./draft";
+import { Board, cx, MainButton, Notice, QuietButton, Sheet } from "./parts";
 import {
   bothTimes,
   counted,
@@ -15,46 +16,61 @@ import {
   planCost,
   type RoundsAndTime,
 } from "./plan-text";
+import { SlipPicker } from "./SlipPicker";
 import { Stepper } from "./Stepper";
 
 const today = () =>
   new Intl.DateTimeFormat("de-DE", { dateStyle: "long" }).format(new Date());
 
 const MAX_ROUNDS = 30;
+const MAX_COURTS = 13;
+const MAX_PEOPLE = 100;
+
+type Step = "people" | "courts" | "time";
 
 /**
- * A new tournament: three numbers, then one of the plans that are fair to all.
- * Or rounds and minutes set by hand.
+ * A new tournament, one question after the other: who is there, how many
+ * courts, how long. The last page suggests plans that are fair to all, or one
+ * sets rounds and minutes by hand.
  */
 export function CreatePage({
   refreshSession,
-  onCreated,
   logout,
 }: {
   /** Only organizers: their key is bound to the tournament they create. */
   refreshSession?: RefreshSession;
-  /** Called before the new session arrives. */
-  onCreated?(): void;
   logout?(): Promise<boolean>;
 }) {
   const navigate = useNavigate();
-  const [input, setInput] = useState<PlanInput>({
-    courts: 3,
-    players: 14,
-    totalMinutes: 180,
-  });
+  const [draft, setDraft] = useState<Draft>(loadDraft);
+  const [step, setStep] = useState<Step>("people");
   const [choice, setChoice] = useState(0);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const plans = useMemo(() => suggestPlans(input), [input]);
-  const plan = plans[choice] ?? plans[0];
   /** Set by hand instead of choosing a plan. */
   const [own, setOwn] = useState<RoundsAndTime | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const people = draft.people.filter((slip) => slip.active);
+  const fillable = Math.max(1, usableCourts(people.length, MAX_COURTS));
+  const input = useMemo(
+    () => ({
+      courts: draft.courts ?? fillable,
+      players: people.length,
+      totalMinutes: draft.totalMinutes,
+    }),
+    [draft.courts, draft.totalMinutes, fillable, people.length],
+  );
+  const plans = useMemo(() => suggestPlans(input), [input]);
+  const plan = plans[choice] ?? plans[0];
   const chosen = own ?? plan;
-  const change = (values: Partial<PlanInput>) => {
-    setInput({ ...input, ...values });
+
+  useEffect(() => saveDraft(draft), [draft]);
+
+  const change = (values: Partial<Draft>) => {
+    setDraft((current) => ({ ...current, ...values }));
     setChoice(0);
   };
+  const changePeople = (update: (slips: Draft["people"]) => Draft["people"]) =>
+    setDraft((current) => ({ ...current, people: update(current.people) }));
 
   async function create() {
     if (pending || !chosen) return;
@@ -68,14 +84,13 @@ export function CreatePage({
           durationMinutes: chosen.roundMinutes,
           plannedRoundCount: chosen.rounds,
           courts: input.courts,
+          players: people.map((slip) => slip.name),
         }),
       });
-      expectPeople(event.id, own ? input.players : plan.players);
+      clearDraft();
       // The new session leads an organizer to the tournament by itself.
-      if (refreshSession) {
-        onCreated?.();
-        await refreshSession();
-      } else void navigate(`/admin/events/${event.id}/leute`);
+      if (refreshSession) await refreshSession();
+      else void navigate(`/admin/events/${event.id}`);
     } catch (cause) {
       // Another device may already have used the key, or the answer may have
       // been lost. Look for the tournament before offering another attempt.
@@ -84,6 +99,7 @@ export function CreatePage({
           const session = await refreshSession();
           if (!session.authenticated) return;
           if (session.role === "organizer" && session.eventId) {
+            clearDraft();
             void navigate(`/admin/events/${session.eventId}`, {
               replace: true,
             });
@@ -99,27 +115,123 @@ export function CreatePage({
     }
   }
 
-  const times = chosen && bothTimes(chosen);
+  const leave = refreshSession ? (
+    <QuietButton
+      disabled={pending}
+      onClick={() =>
+        void logout?.().then((done) => {
+          if (done) clearDraft();
+        })
+      }
+    >
+      Abmelden
+    </QuietButton>
+  ) : (
+    <a className="knopf" href="/admin">
+      Alle Turniere
+    </a>
+  );
+  const notice = <Notice text={error} onClose={() => setError("")} />;
 
+  if (step === "people")
+    return (
+      <Board>
+        <SlipPicker
+          title="Wer spielt mit?"
+          slips={draft.people}
+          hint={people.length ? String(people.length) : ""}
+          notes={
+            people.length < 4
+              ? "Schreib alle Namen auf, mindestens vier."
+              : `${people.length} Teilnehmer. Wer doch nicht spielt: Zettel antippen.`
+          }
+          placeholder="Name"
+          inputLabel="Name"
+          states={{ on: "spielt mit", off: "spielt nicht mit" }}
+          limit={MAX_PEOPLE}
+          locked={false}
+          done="Weiter"
+          doneDisabled={people.length < 4}
+          extra={leave}
+          onDone={() => setStep("courts")}
+          onAdd={(name) => {
+            changePeople((slips) => [
+              ...slips,
+              { id: `neu:${name}`, name, active: true },
+            ]);
+            return Promise.resolve(true);
+          }}
+          onToggle={(slip) =>
+            changePeople((slips) =>
+              slips.map((item) =>
+                item.id === slip.id ? { ...item, active: !item.active } : item,
+              ),
+            )
+          }
+          onRename={(slip, name) => {
+            changePeople((slips) =>
+              slips.map((item) =>
+                item.id === slip.id
+                  ? { ...item, id: `neu:${name}`, name }
+                  : item,
+              ),
+            );
+            return Promise.resolve(true);
+          }}
+        />
+        {notice}
+      </Board>
+    );
+
+  if (step === "courts")
+    return (
+      <Board>
+        <Sheet title={<h1 className="titel">Wie viele Plätze?</h1>}>
+          <div className="liste platzzahlen" role="group" aria-label="Plätze">
+            {Array.from({ length: MAX_COURTS }, (_, index) => index + 1).map(
+              (count) => (
+                <button
+                  key={count}
+                  type="button"
+                  className={cx(
+                    "platzzahl",
+                    count === input.courts && "ist-gewaehlt",
+                  )}
+                  aria-label={counted(count, "Platz", "Plätze")}
+                  aria-pressed={count === input.courts}
+                  onClick={() => change({ courts: count })}
+                >
+                  <span
+                    className="zettel"
+                    style={{ transform: `rotate(${tilt(count)}deg)` }}
+                  >
+                    {count}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
+        </Sheet>
+        <div className="unten">
+          <MainButton onClick={() => setStep("time")}>Weiter</MainButton>
+          <p className="notiz" aria-live="polite">
+            {`${people.length} Teilnehmer füllen ${counted(fillable, "Platz", "Plätze")}.`}
+          </p>
+          <div className="zweit">
+            <QuietButton onClick={() => setStep("people")}>Zurück</QuietButton>
+          </div>
+        </div>
+      </Board>
+    );
+
+  const times = chosen && bothTimes(chosen);
   return (
     <Board>
-      <Sheet title={<h1 className="titel">Neues Turnier</h1>}>
-        <Stepper
-          label="Plätze"
-          value={input.courts}
-          min={1}
-          max={13}
-          disabled={pending}
-          onChange={(courts) => change({ courts })}
-        />
-        <Stepper
-          label="Teilnehmer"
-          value={input.players}
-          min={4}
-          max={60}
-          disabled={pending}
-          onChange={(players) => change({ players })}
-        />
+      <Sheet
+        title={
+          <h1 className="titel">{own ? "Selbst einstellen" : "Wie lange?"}</h1>
+        }
+      >
         {own ? (
           <>
             <Stepper
@@ -156,18 +268,16 @@ export function CreatePage({
               onChange={(totalMinutes) => change({ totalMinutes })}
             />
             <h2 className="balken" id="vorschlaege">
-              {!plan
-                ? "Das geht nicht auf"
-                : plans.some((option) => option.fit !== "players")
-                  ? "Alle spielen gleich oft: ankreuzen"
-                  : "So spielen alle gleich oft:"}
+              {plan
+                ? "Alle spielen gleich oft: ankreuzen"
+                : "Das geht nicht auf"}
             </h2>
             <div className="liste" role="group" aria-labelledby="vorschlaege">
               {plans.map((option, index) => {
                 const cost = planCost(option, input);
                 return (
                   <button
-                    key={`${option.players}-${option.rounds}`}
+                    key={option.rounds}
                     type="button"
                     className="vorschlag"
                     aria-pressed={option === plan}
@@ -215,8 +325,8 @@ export function CreatePage({
               })}
               {!plan && (
                 <p className="text">
-                  Bei dieser Spielzeit kommen nicht alle gleich oft dran. Plane
-                  mehr Zeit ein oder ändere die Zahl der Teilnehmer.
+                  In dieser Zeit kommen nicht alle gleich oft dran. Plane mehr
+                  Zeit ein oder stell Runden und Minuten selbst ein.
                 </p>
               )}
             </div>
@@ -225,7 +335,7 @@ export function CreatePage({
       </Sheet>
       <div className="unten">
         <MainButton disabled={!chosen || pending} onClick={() => void create()}>
-          <span>{pending ? "Moment …" : "Weiter"}</span>
+          <span>{pending ? "Moment …" : "Fertig"}</span>
           {times && (
             <span className="zeiten">
               <b>{times.playing} Spielzeit</b>
@@ -233,6 +343,9 @@ export function CreatePage({
             </span>
           )}
         </MainButton>
+        <p className="notiz">
+          {`${people.length} Teilnehmer, ${counted(input.courts, "Platz", "Plätze")}`}
+        </p>
         <div className="zweit">
           <QuietButton
             disabled={pending}
@@ -242,18 +355,12 @@ export function CreatePage({
           >
             {own ? "Vorschläge" : "Selbst einstellen"}
           </QuietButton>
-          {refreshSession ? (
-            <QuietButton disabled={pending} onClick={() => void logout?.()}>
-              Abmelden
-            </QuietButton>
-          ) : (
-            <a className="knopf" href="/admin">
-              Alle Turniere
-            </a>
-          )}
+          <QuietButton disabled={pending} onClick={() => setStep("courts")}>
+            Zurück
+          </QuietButton>
         </div>
       </div>
-      <Notice text={error} onClose={() => setError("")} />
+      {notice}
     </Board>
   );
 }

@@ -82,19 +82,15 @@ describe("dynamic round count", () => {
 });
 
 describe("suggestPlans", () => {
-  it("offers three plans without changing the number of 23 people on 5 courts", () => {
+  it("offers three plans for 23 people on 5 courts", () => {
     const plans = suggestPlans({ courts: 5, players: 23, totalMinutes: 180 });
-    expect(plans.map(({ fit, rounds }) => [fit, rounds])).toEqual([
-      ["duration", 10],
-      ["duration", 14],
-      ["exact", 12],
-    ]);
+    expect(plans.map((plan) => plan.rounds)).toEqual([10, 14, 12]);
     expect(plans[0]).toMatchObject({
       gamesPerPlayer: 8,
       sitOutsPerPlayer: 2,
       roundMinutes: 20,
       totalMinutes: 200,
-      tradeoffs: { durationDelta: 20, playersDelta: 0, idleMatches: 4 },
+      tradeoffs: { durationDelta: 20, idleMatches: 4 },
     });
   });
 
@@ -108,19 +104,14 @@ describe("suggestPlans", () => {
     expect(plans.every((plan) => plan.sitOutsPerPlayer === 0)).toBe(true);
   });
 
-  it("marks plans that need more time or other people", () => {
-    const plans = suggestPlans({ courts: 1, players: 5, totalMinutes: 60 });
-    expect(
-      plans.map(({ fit, players, totalMinutes }) => [
-        fit,
-        players,
-        totalMinutes,
-      ]),
-    ).toEqual([
-      ["duration", 5, 75],
-      ["players", 4, 60],
-      ["players", 6, 60],
-    ]);
+  it("offers only what is fair to exactly these people", () => {
+    const plans = (players: number, totalMinutes: number) =>
+      suggestPlans({ courts: 1, players, totalMinutes }).map((plan) => [
+        plan.rounds,
+        plan.tradeoffs.durationDelta,
+      ]);
+    expect(plans(5, 60)).toEqual([[5, 15]]);
+    expect(plans(9, 60)).toEqual([]);
   });
 
   it("rejects unusable input", () => {
@@ -140,11 +131,7 @@ describe("suggestPlans", () => {
         for (const totalMinutes of [60, 120, 180, 240])
           for (const plan of suggestPlans({ courts, players, totalMinutes })) {
             const label = `${courts}/${players}/${totalMinutes}/${plan.rounds}`;
-            const drawn = drawTournament(
-              fresh(plan.players),
-              courts,
-              plan.rounds,
-            );
+            const drawn = drawTournament(fresh(players), courts, plan.rounds);
             expect(drawn.used, label).toEqual(plan.courtsPerRound);
             expect(new Set(drawn.counts), label).toEqual(
               new Set([plan.gamesPerPlayer]),
@@ -158,16 +145,11 @@ describe("suggestPlans", () => {
             expect(plan.roundMinutes, label).toBeLessThanOrEqual(
               maxRoundMinutes,
             );
-            expect(plan.players - plan.tradeoffs.playersDelta, label).toBe(
-              players,
-            );
             expect(plan.roundMinutes % 5, label).toBe(0);
             expect(
               plan.totalMinutes - plan.tradeoffs.durationDelta,
               label,
             ).toBe(totalMinutes);
-            if (plan.fit === "exact")
-              expect(plan.totalMinutes, label).toBe(totalMinutes);
           }
   });
 });

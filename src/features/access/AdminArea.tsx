@@ -56,8 +56,6 @@ export function AdminArea() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [wasOperator, setWasOperator] = useState(false);
-  // After creating a tournament, the names are written down first.
-  const [created, setCreated] = useState(false);
   const generation = useRef(0);
   const accept = useCallback((next: SessionResponse) => {
     generation.current++;
@@ -146,13 +144,7 @@ export function AdminArea() {
         </Routes>
       );
     if (!session.eventId)
-      return (
-        <CreatePage
-          refreshSession={refreshSession}
-          onCreated={() => setCreated(true)}
-          logout={logout}
-        />
-      );
+      return <CreatePage refreshSession={refreshSession} logout={logout} />;
     return (
       <Routes>
         <Route
@@ -161,12 +153,7 @@ export function AdminArea() {
         />
         <Route
           path="*"
-          element={
-            <Navigate
-              to={`/admin/events/${session.eventId}${created ? "/leute" : ""}`}
-              replace
-            />
-          }
+          element={<Navigate to={`/admin/events/${session.eventId}`} replace />}
         />
       </Routes>
     );

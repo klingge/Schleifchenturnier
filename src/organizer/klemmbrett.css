@@ -653,11 +653,27 @@ body {
   display: block;
   animation: kleben 0.42s ease-in;
 }
-.luecke {
-  place-self: center;
-  width: 108px;
-  height: 34px;
-  border: 2px dashed var(--linie-blass);
+
+/* Choosing the number of courts */
+.platzzahlen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 74px;
+  align-content: start;
+  padding: 10px 8px;
+}
+.brett .platzzahl {
+  display: grid;
+  place-items: center;
+}
+.platzzahl .zettel {
+  width: 62px;
+  height: 56px;
+  font-size: 34px;
+  line-height: 56px;
+}
+.platzzahl.ist-gewaehlt .zettel {
+  outline: 3px solid var(--kuli);
 }
 
 /* Ranking */

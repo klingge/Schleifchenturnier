@@ -412,7 +412,13 @@ describe("Genau ein Turnier pro Schlüssel", () => {
             keyVersion: 1,
             eventId: null,
           },
-          { name, durationMinutes: 15, plannedRoundCount: null, courts: 0 },
+          {
+            name,
+            durationMinutes: 15,
+            plannedRoundCount: null,
+            courts: 1,
+            players: ["Petra"],
+          },
         ),
       ).toBeNull();
       expect(
@@ -424,6 +430,37 @@ describe("Genau ein Turnier pro Schlüssel", () => {
       ).toEqual({ count: 0 });
     },
   );
+
+  test("creates the tournament together with its courts and people", async () => {
+    const names = Array.from({ length: 70 }, (_, index) => `Person ${index}`);
+    const response = await request("/admin/events", {
+      name: "Mit Namen",
+      durationMinutes: 20,
+      courts: 13,
+      players: ["  Petra ", 'O\'Neill "Jo"', ...names],
+    });
+    expect(response.status).toBe(201);
+    const { players, courts } = await response.json<{
+      players: { display_name: string; emoji: string; active: number }[];
+      courts: unknown[];
+    }>();
+    expect(courts).toHaveLength(13);
+    expect(players.map((player) => player.display_name)).toEqual([
+      "Petra",
+      'O\'Neill "Jo"',
+      ...names,
+    ]);
+    expect(new Set(players.map((player) => player.emoji)).size).toBe(72);
+    expect(
+      (
+        await request("/admin/events", {
+          name: "Leer",
+          durationMinutes: 20,
+          players: ["Petra", " "],
+        })
+      ).status,
+    ).toBe(400);
+  });
 
   test("rolls back the inserted event if storing the key assignment fails", async () => {
     const key = await newKey();
@@ -442,7 +479,13 @@ describe("Genau ein Turnier pro Schlüssel", () => {
             keyVersion: 1,
             eventId: null,
           },
-          { name, durationMinutes: 15, plannedRoundCount: null, courts: 0 },
+          {
+            name,
+            durationMinutes: 15,
+            plannedRoundCount: null,
+            courts: 1,
+            players: ["Petra"],
+          },
         ),
       ).rejects.toThrow("test_assignment_failure");
       expect(

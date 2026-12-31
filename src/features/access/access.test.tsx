@@ -128,74 +128,130 @@ afterEach(() => {
   clearCsrfToken();
 });
 
+/** Leads through the creation with names that are already written down. */
+async function finishDraft() {
+  for (const name of ["Weiter", "Weiter", /^Fertig/])
+    fireEvent.click(await screen.findByRole("button", { name }));
+}
+const writeDraft = () =>
+  localStorage.setItem(
+    "neues-turnier",
+    JSON.stringify({
+      people: ["Petra", "Tom", "Klaus", "Ines"].map((name) => ({
+        id: `neu:${name}`,
+        name,
+        active: true,
+      })),
+    }),
+  );
+
 describe("Zugang und rollenbezogene Oberfläche", () => {
-  it("suggests fair plans for a new tournament and creates the chosen one", async () => {
-    session = { ...organizer, eventId: null };
-    const normal = handler;
-    let body: Record<string, unknown> = {};
-    handler = (path, init) => {
-      if (path === "/api/admin/events" && init?.method === "POST") {
-        body = JSON.parse(String(init.body));
-        session = organizer;
-        return response(event, 201);
-      }
-      return normal(path, init);
-    };
-    const router = open();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Teilnehmer verringern" }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Teilnehmer verringern" }),
-    );
-    const plans = within(
-      screen.getByRole("group", { name: /spielen (alle )?gleich oft/ }),
-    ).getAllByRole("button");
-    expect(plans[0].getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(plans[1]);
-    expect(plans[1].getAttribute("aria-pressed")).toBe("true");
-    const [, rounds, minutes] = /(\d+) Runden? mit (\d+) Min/.exec(
-      plans[1].textContent,
-    )!;
-    fireEvent.click(screen.getByRole("button", { name: /^Weiter/ }));
-    await screen.findByRole("heading", { name: "Leute" });
-    expect(router.state.location.pathname).toBe("/admin/events/own/leute");
-    expect(body).toMatchObject({
-      plannedRoundCount: Number(rounds),
-      durationMinutes: Number(minutes),
-      courts: 3,
-    });
-    expect(screen.getByText("Noch 12 Namen")).toBeTruthy();
-  });
-  it("creates a tournament with rounds and minutes set by hand", async () => {
-    session = { ...organizer, eventId: null };
-    const normal = handler;
-    let body: Record<string, unknown> = {};
-    handler = (path, init) => {
-      if (path === "/api/admin/events" && init?.method === "POST") {
-        body = JSON.parse(String(init.body));
-        session = organizer;
-        return response(event, 201);
-      }
-      return normal(path, init);
-    };
-    open();
+  describe("Neues Turnier", () => {
+    let body: Record<string, unknown>;
+    const names = "Petra Tom Klaus Ines Ralf Sabine Jan Lena".split(" ");
     const press = async (name: string | RegExp) =>
       fireEvent.click(await screen.findByRole("button", { name }));
-    // Starts from the suggestion for 14 people: 7 rounds of 25 minutes.
-    await press("Selbst einstellen");
-    await press("Teilnehmer verringern");
-    await press("Runden verringern");
-    await press("Min. je Runde verringern");
-    expect(screen.getByText(/^Nicht alle spielen gleich oft/)).toBeTruthy();
-    expect(screen.getByText("2:24 Std. Spielzeit")).toBeTruthy();
-    expect(screen.getByText("mit Pausen ca. 2:49 Std.")).toBeTruthy();
-    await press(/^Weiter/);
-    await screen.findByText("Noch 13 Namen");
-    expect(body).toMatchObject({
-      plannedRoundCount: 6,
-      durationMinutes: 24,
-      courts: 3,
+    const write = async (name: string) => {
+      fireEvent.change(await screen.findByLabelText("Name"), {
+        target: { value: name },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Dazu" }));
+    };
+    beforeEach(() => {
+      session = { ...organizer, eventId: null };
+      body = {};
+      const normal = handler;
+      handler = (path, init) => {
+        if (path === "/api/admin/events" && init?.method === "POST") {
+          body = JSON.parse(String(init.body));
+          session = organizer;
+          return response(event, 201);
+        }
+        return normal(path, init);
+      };
+    });
+
+    it("asks for names, courts and time and creates the chosen suggestion", async () => {
+      const router = open();
+      for (const name of [...names, "Uwe", "Petra"]) await write(name);
+      expect(screen.getByText("Petra ist schon da")).toBeTruthy();
+      fireEvent.change(screen.getByLabelText("Name"), {
+        target: { value: "" },
+      });
+      await press("Uwe, spielt mit");
+      await press("Weiter");
+      expect(screen.getByText("8 Teilnehmer füllen 2 Plätze.")).toBeTruthy();
+      expect(
+        screen
+          .getByRole("button", { name: "2 Plätze" })
+          .getAttribute("aria-pressed"),
+      ).toBe("true");
+      await press("1 Platz");
+      await press("Weiter");
+      const plans = within(
+        screen.getByRole("group", { name: /spielen gleich oft/ }),
+      ).getAllByRole("button");
+      expect(plans[0].getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(plans[1]);
+      const [, rounds, minutes] = /(\d+) Runden? mit (\d+) Min/.exec(
+        plans[1].textContent,
+      )!;
+      await press(/^Fertig/);
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/admin/events/own"),
+      );
+      expect(body).toMatchObject({
+        plannedRoundCount: Number(rounds),
+        durationMinutes: Number(minutes),
+        courts: 1,
+        players: names,
+      });
+      expect(localStorage.length).toBe(0);
+    });
+
+    it("creates a tournament with rounds and minutes set by hand", async () => {
+      open();
+      for (const name of names.slice(0, 6)) await write(name);
+      await press("Weiter");
+      await press("Weiter");
+      await press("Selbst einstellen");
+      const value = (label: string) =>
+        Number(
+          /\d+/.exec(
+            screen.getByRole("group", { name: label }).textContent.slice(-3),
+          )![0],
+        );
+      while (value("Runden") > 4) await press("Runden verringern");
+      while (value("Runden") < 4) await press("Runden erhöhen");
+      while (value("Min. je Runde") > 14)
+        await press("Min. je Runde verringern");
+      expect(screen.getByText(/^Nicht alle spielen gleich oft/)).toBeTruthy();
+      expect(screen.getByText("0:56 Std. Spielzeit")).toBeTruthy();
+      expect(screen.getByText("mit Pausen ca. 1:11 Std.")).toBeTruthy();
+      await press(/^Fertig/);
+      await waitFor(() =>
+        expect(body).toMatchObject({
+          plannedRoundCount: 4,
+          durationMinutes: 14,
+          courts: 1,
+        }),
+      );
+    });
+
+    it("keeps the names after a reload and adds one that is still in the field", async () => {
+      open();
+      for (const name of names.slice(0, 3)) await write(name);
+      cleanup();
+      open();
+      await screen.findByRole("button", { name: "Klaus, spielt mit" });
+      fireEvent.change(screen.getByLabelText("Name"), {
+        target: { value: "Ines" },
+      });
+      await press("Weiter");
+      await press("Ines, spielt mit");
+      expect(
+        screen.getByRole("button", { name: "Weiter" }).hasAttribute("disabled"),
+      ).toBe(true);
     });
   });
   it("uses key login by default and opens the assigned tournament without requesting global data", async () => {
@@ -307,6 +363,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     });
   });
   it("recovers simultaneous creation by opening the existing assignment", async () => {
+    writeDraft();
     session = { ...organizer, eventId: null };
     const normal = handler;
     handler = (path, init) => {
@@ -320,7 +377,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       return normal(path, init);
     };
     const router = open();
-    fireEvent.click(await screen.findByRole("button", { name: /^Weiter/ }));
+    await finishDraft();
     await screen.findByRole("heading", { name: "Runde 1" });
     expect(router.state.location.pathname).toContain("/admin/events/own");
     expect(
@@ -331,6 +388,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     ).toHaveLength(1);
   });
   it("recovers a lost creation response without making a second creation request", async () => {
+    writeDraft();
     session = { ...organizer, eventId: null };
     const normal = handler;
     handler = (path, init) => {
@@ -341,7 +399,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       return normal(path, init);
     };
     open();
-    fireEvent.click(await screen.findByRole("button", { name: /^Weiter/ }));
+    await finishDraft();
     await screen.findByRole("heading", { name: "Runde 1" });
     expect(
       fetchMock.mock.calls.filter(

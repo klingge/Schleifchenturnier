@@ -40,9 +40,6 @@ export const defaultPlanOptions: PlanOptions = {
 };
 
 export type TournamentPlan = {
-  /** Was vom Wunsch abweicht. Bei "players" darf auch die Dauer etwas abweichen. */
-  fit: "exact" | "duration" | "players";
-  players: number;
   rounds: number;
   /** Reine Spielzeit je Runde. */
   roundMinutes: number;
@@ -55,8 +52,6 @@ export type TournamentPlan = {
   tradeoffs: {
     /** Minuten länger (positiv) oder kürzer (negativ) als gewünscht. */
     durationDelta: number;
-    /** Leute mehr oder weniger als angegeben. */
-    playersDelta: number;
     /** Matches, die entfallen, damit alle gleich oft spielen. */
     idleMatches: number;
   };
@@ -206,9 +201,6 @@ type Losses = {
   roundLength: number;
 };
 
-/** Bei anderer Personenzahl höchstens dieser Anteil der Spielzeit daneben. */
-const MAX_PLAYERS_DEVIATION = 0.1;
-
 const lossWeights: Losses = {
   duration: 1,
   idleCourts: 1,
@@ -258,15 +250,13 @@ function plansFor(
       slots - schedule.courtsPerRound.reduce((sum, used) => sum + used);
     candidates.push({
       plan: {
-        fit: durationDelta === 0 ? "exact" : "duration",
-        players,
         rounds,
         roundMinutes,
         totalMinutes: total,
         courtsPerRound: schedule.courtsPerRound,
         gamesPerPlayer: schedule.gamesPerPlayer,
         sitOutsPerPlayer: rounds - schedule.gamesPerPlayer,
-        tradeoffs: { durationDelta, playersDelta: 0, idleMatches },
+        tradeoffs: { durationDelta, idleMatches },
       },
       losses: {
         duration: Math.abs(durationDelta) / totalMinutes,
@@ -288,8 +278,7 @@ function plansFor(
 /**
  * Bis zu drei Turnierpläne, bei denen alle gleich oft spielen, der mit den
  * kleinsten Einbußen zuerst. Plätze und Leute gelten als gesetzt, die
- * Spielzeit ist ein Wunsch. Erst wenn das keine drei Pläne ergibt, folgen am Ende solche mit
- * ein oder zwei Leuten mehr oder weniger. `tradeoffs` nennt die Einbußen.
+ * Spielzeit ist ein Wunsch. `tradeoffs` nennt die Einbußen.
  */
 export function suggestPlans(
   input: PlanInput,
@@ -303,25 +292,5 @@ export function suggestPlans(
     totalMinutes < 1
   )
     return [];
-  const options = { ...defaultPlanOptions, ...overrides };
-  const plans = plansFor(input, options);
-  for (const playersDelta of [-1, 1, -2, 2]) {
-    if (plans.length >= 3) break;
-    if (players + playersDelta < 4) continue;
-    const best = plansFor(
-      { ...input, players: players + playersDelta },
-      options,
-    ).find(
-      ({ tradeoffs }) =>
-        Math.abs(tradeoffs.durationDelta) <=
-        totalMinutes * MAX_PLAYERS_DEVIATION,
-    );
-    if (best)
-      plans.push({
-        ...best,
-        fit: "players",
-        tradeoffs: { ...best.tradeoffs, playersDelta },
-      });
-  }
-  return plans.slice(0, 3);
+  return plansFor(input, { ...defaultPlanOptions, ...overrides }).slice(0, 3);
 }

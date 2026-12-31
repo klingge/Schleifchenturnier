@@ -1,5 +1,6 @@
 import type { Principal } from "./auth";
 import { base64Url } from "./crypto";
+import { nextPlayerEmoji } from "./player-emojis";
 
 type NewEvent = {
   name: string;
@@ -8,6 +9,8 @@ type NewEvent = {
   plannedRoundCount: number | null;
   /** Creates "Platz 1" to "Platz n" together with the event. */
   courts: number;
+  /** Names of the people who are already there. */
+  players: string[];
 };
 
 export async function createEvent(
@@ -48,12 +51,28 @@ export async function createEvent(
         eventId,
       ),
   );
+  // One statement for everybody: D1 limits the statements of a request.
+  const emojis = new Set<string>();
+  const people = input.players.map((name) => {
+    const emoji = nextPlayerEmoji(emojis);
+    emojis.add(emoji);
+    return { id: crypto.randomUUID(), name, emoji };
+  });
+  const players = db
+    .prepare(
+      `INSERT INTO players (id, event_id, display_name, emoji, created_at, updated_at)
+      SELECT json_extract(person.value, '$.id'), events.id,
+        json_extract(person.value, '$.name'), json_extract(person.value, '$.emoji'), ?, ?
+      FROM events, json_each(?) AS person WHERE events.id = ? ORDER BY person.key`,
+    )
+    .bind(timestamp, timestamp, JSON.stringify(people), eventId);
   if (principal.role === "operator") {
     await db.batch([
       db
         .prepare(`${insert} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .bind(...values),
       ...courts,
+      players,
     ]);
     return eventId;
   }
@@ -85,6 +104,7 @@ export async function createEvent(
         eventId,
       ),
     ...courts,
+    players,
   ]);
   return result[0].meta.changes === 1 && result[1].meta.changes === 1
     ? eventId

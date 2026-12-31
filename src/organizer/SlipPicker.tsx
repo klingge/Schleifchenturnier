@@ -5,8 +5,6 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
-import { useApp } from "./app-context";
 import { MainButton, NameSlip, QuietButton, Sheet } from "./parts";
 
 export type Slip = { id: string; name: string; active: boolean };
@@ -27,9 +25,12 @@ export function SlipPicker({
   inputLabel,
   suggestion = "",
   states,
-  gaps = 0,
   limit = Infinity,
   locked,
+  done = "Fertig",
+  doneDisabled = false,
+  extra,
+  onDone,
   onAdd,
   onToggle,
   onRename,
@@ -43,15 +44,17 @@ export function SlipPicker({
   /** Used when one adds without having typed a name. */
   suggestion?: string;
   states: { on: string; off: string };
-  gaps?: number;
   limit?: number;
   locked: boolean;
+  done?: string;
+  doneDisabled?: boolean;
+  /** Another quiet button next to the one for renaming. */
+  extra?: ReactNode;
+  onDone(): void;
   onAdd(name: string): Promise<boolean>;
   onToggle(slip: Slip): void;
   onRename(slip: Slip, name: string): Promise<boolean>;
 }) {
-  const { base } = useApp();
-  const navigate = useNavigate();
   const [text, setText] = useState("");
   const [refusal, setRefusal] = useState("");
   const [renaming, setRenaming] = useState(false);
@@ -62,13 +65,13 @@ export function SlipPicker({
   const count = useRef(slips.length);
 
   useEffect(() => {
-    if (slips.length > count.current && list.current && !gaps)
+    if (slips.length > count.current && list.current)
       list.current.scrollTop = list.current.scrollHeight;
     count.current = slips.length;
-  }, [slips.length, gaps]);
+  }, [slips.length]);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
     const name =
       text.trim().replace(/\s+/g, " ") || (renaming ? "" : suggestion);
     if (!name || (renaming && !chosen)) return input.current?.focus();
@@ -153,18 +156,21 @@ export function SlipPicker({
               onClick={() => tap(slip)}
             />
           ))}
-          {Array.from({ length: gaps }, (_, index) => (
-            <span key={index} aria-hidden="true" className="luecke" />
-          ))}
         </div>
       </Sheet>
       <div className="unten">
-        <MainButton onClick={() => void navigate(base)}>Fertig</MainButton>
+        <MainButton
+          disabled={doneDisabled && !text.trim()}
+          // A name that is still in the field is added first, never lost.
+          onClick={() => (text.trim() ? submit() : onDone())}
+        >
+          {done}
+        </MainButton>
         <p className="notiz" aria-live="polite">
           {renaming ? "Zettel antippen und neu beschriften." : notes}
         </p>
-        {!locked && slips.length > 0 && (
-          <div className="zweit">
+        <div className="zweit">
+          {!locked && slips.length > 0 && (
             <QuietButton
               onClick={() => {
                 setRenaming(!renaming);
@@ -175,8 +181,9 @@ export function SlipPicker({
             >
               {renaming ? "Namen passen" : "Namen ändern"}
             </QuietButton>
-          </div>
-        )}
+          )}
+          {extra}
+        </div>
       </div>
     </>
   );

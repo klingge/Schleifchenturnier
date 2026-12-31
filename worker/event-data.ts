@@ -42,7 +42,9 @@ async function assembleEvent(db: D1Database, event: DbRow) {
   const eventId = String(event.id);
   const players = await rows(
     db
-      .prepare("SELECT * FROM players WHERE event_id = ? ORDER BY created_at")
+      .prepare(
+        "SELECT * FROM players WHERE event_id = ? ORDER BY created_at, rowid",
+      )
       .bind(eventId),
   );
   const courts = await rows(
