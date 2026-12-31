@@ -4,6 +4,7 @@ import { useApp } from "./app-context";
 import { MainButton, QuietButton, Sheet } from "./parts";
 import { counted } from "./plan-text";
 import { roundStatus } from "./round-status";
+import { whistle } from "./whistle";
 
 type Question = "redraw" | "resume" | "archive";
 
@@ -100,6 +101,8 @@ export function MorePage() {
             `${event.planned_round_count === null ? "offen" : counted(event.planned_round_count, "Runde", "Runden")}, ${event.default_round_duration_seconds / 60} Min.`,
             "mehr/einstellungen",
           )}
+          {!policy.configurationLocked &&
+            row("Ton beim Abpfiff", "anhören", () => void whistle())}
           {published && !policy.configurationLocked && (
             <>
               {row("Leute tauschen", "von Hand", "mehr/tauschen")}
