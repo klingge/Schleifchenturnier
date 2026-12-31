@@ -60,8 +60,8 @@ Das Seed-Skript ist wiederholbar und betrifft ausschließlich die lokale D1-Inst
 
 ## Zugang lokal prüfen
 
-1. Betreiberzugang unter `/admin/betreiber` öffnen und einen beschrifteten Schlüssel in der Turnierübersicht über „Turnierschlüssel“ erzeugen.
-2. Schlüssel kopieren und den Dialog schließen. Die Liste zeigt anschließend nur Bezeichnung, Zuordnung und Status.
+1. Betreiberzugang unter `/admin/betreiber` öffnen und einen beschrifteten Schlüssel in der Turnierübersicht über „Schlüssel“ erzeugen.
+2. Schlüssel kopieren und mit „Fertig“ schließen. Die Liste zeigt anschließend nur Bezeichnung, Zuordnung und Status.
 3. In zwei getrennten Browserprofilen unter `/admin` mit demselben Schlüssel anmelden. Beide können die Erstellung öffnen; gleichzeitiges Absenden darf nur ein Turnier erzeugen und führt beide Geräte dorthin.
 4. Teilnehmer, Plätze und Turnierablauf prüfen. „Mehr“ enthält für Organisatoren weder Archivieren noch Löschen; Betreiber- und fremde Turnier-URLs öffnen das eigene Turnier.
 5. Als Betreiber sperren oder ersetzen. Bei der nächsten Verwaltungsanfrage beziehungsweise Fokusprüfung wechseln laufende Organisatorsitzungen zur Anmeldung. Der Ersatzschlüssel öffnet dasselbe Turnier; der alte bleibt ungültig.

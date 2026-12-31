@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { shortNames } from "@/participant/names";
 import { OrganizerContext } from "./app-context";
 import { CourtsPage } from "./CourtsPage";
@@ -54,9 +54,9 @@ export function EventApp({
             </MainButton>
             {operator && (
               <div className="zweit">
-                <a className="knopf" href="/admin">
+                <Link className="knopf" to="/admin">
                   Alle Turniere
-                </a>
+                </Link>
               </div>
             )}
           </div>

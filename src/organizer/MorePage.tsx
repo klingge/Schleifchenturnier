@@ -130,7 +130,7 @@ export function MorePage() {
             )}
           {operator && (
             <>
-              {row("Alle Turniere", "", () => window.location.assign("/admin"))}
+              {row("Alle Turniere", "", () => void navigate("/admin"))}
               {!policy.archived &&
                 row("Archivieren", "", () => setQuestion("archive"))}
             </>

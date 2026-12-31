@@ -31,16 +31,16 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 
 ## Technischer Stack
 
-| Bereich      | Technologien                                                        | Aufgabe                                                            |
-| ------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| UI           | React 19, TypeScript, React Router                                  | komponentenbasierte Admin- und Teilnehmeroberfläche                |
-| Designsystem | Tailwind CSS 4, shadcn/ui, Radix UI, Phosphor Icons                 | Betreiberseiten; beide Apps haben ein eigenes Stylesheet           |
-| Build        | Vite 7, Cloudflare Vite Plugin                                      | lokaler Full-Stack-Server und optimierter Produktions-Build        |
-| API          | Cloudflare Workers, Hono, Zod                                       | Edge-Routing, Middleware und Eingabevalidierung                    |
-| Daten        | Cloudflare D1 / SQLite, SQL-Migrationen                             | Veranstaltungen, Plätze, Spieler, Runden und Matches               |
-| Sicherheit   | Web Crypto API, HttpOnly-Cookie, HMAC, CSRF-Token                   | geschützte Turnierleitung ohne clientseitig gespeichertes Passwort |
-| Qualität     | Vitest, Cloudflare Vitest Integration, ESLint, Prettier, TypeScript | Verhalten, Runtime-Integration und statische Qualität              |
-| Betrieb      | Wrangler, GitHub Actions                                            | Typgenerierung, Migration, Audit, Build und Deployment             |
+| Bereich    | Technologien                                                        | Aufgabe                                                            |
+| ---------- | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| UI         | React 19, TypeScript, React Router                                  | komponentenbasierte Admin- und Teilnehmeroberfläche                |
+| Gestaltung | eigenes CSS, ein Stylesheet je App                                  | Klemmbrett für die Leitung, Schleifenband für Teilnehmer           |
+| Build      | Vite 7, Cloudflare Vite Plugin                                      | lokaler Full-Stack-Server und optimierter Produktions-Build        |
+| API        | Cloudflare Workers, Hono, Zod                                       | Edge-Routing, Middleware und Eingabevalidierung                    |
+| Daten      | Cloudflare D1 / SQLite, SQL-Migrationen                             | Veranstaltungen, Plätze, Spieler, Runden und Matches               |
+| Sicherheit | Web Crypto API, HttpOnly-Cookie, HMAC, CSRF-Token                   | geschützte Turnierleitung ohne clientseitig gespeichertes Passwort |
+| Qualität   | Vitest, Cloudflare Vitest Integration, ESLint, Prettier, TypeScript | Verhalten, Runtime-Integration und statische Qualität              |
+| Betrieb    | Wrangler, GitHub Actions                                            | Typgenerierung, Migration, Audit, Build und Deployment             |
 
 ## Architektur
 
