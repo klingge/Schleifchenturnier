@@ -85,23 +85,26 @@ describe("suggestPlans", () => {
   it("offers three plans without changing the number of 23 people on 5 courts", () => {
     const plans = suggestPlans({ courts: 5, players: 23, totalMinutes: 180 });
     expect(plans.map(({ fit, rounds }) => [fit, rounds])).toEqual([
-      ["exact", 10],
+      ["duration", 10],
       ["duration", 14],
-      ["duration", 5],
+      ["exact", 12],
     ]);
     expect(plans[0]).toMatchObject({
       gamesPerPlayer: 8,
       sitOutsPerPlayer: 2,
-      roundMinutes: 18,
-      totalMinutes: 180,
-      tradeoffs: { durationDelta: 0, playersDelta: 0, idleMatches: 4 },
+      roundMinutes: 20,
+      totalMinutes: 200,
+      tradeoffs: { durationDelta: 20, playersDelta: 0, idleMatches: 4 },
     });
   });
 
   it("never lets anybody sit out with perfect numbers", () => {
     const plans = suggestPlans({ courts: 3, players: 12, totalMinutes: 180 });
     expect(plans.map((plan) => plan.rounds)).toEqual([9, 8, 10]);
-    expect(plans.every((plan) => plan.fit === "exact")).toBe(true);
+    expect(plans.every((plan) => plan.roundMinutes === 20)).toBe(true);
+    expect(plans.map((plan) => plan.tradeoffs.durationDelta)).toEqual([
+      0, -20, 20,
+    ]);
     expect(plans.every((plan) => plan.sitOutsPerPlayer === 0)).toBe(true);
   });
 
@@ -158,15 +161,13 @@ describe("suggestPlans", () => {
             expect(plan.players - plan.tradeoffs.playersDelta, label).toBe(
               players,
             );
-            if (plan.fit === "duration")
-              expect(
-                plan.totalMinutes - plan.tradeoffs.durationDelta,
-                label,
-              ).toBe(totalMinutes);
-            else
-              expect(plan.totalMinutes, label).toBeLessThanOrEqual(
-                totalMinutes,
-              );
+            expect(plan.roundMinutes % 5, label).toBe(0);
+            expect(
+              plan.totalMinutes - plan.tradeoffs.durationDelta,
+              label,
+            ).toBe(totalMinutes);
+            if (plan.fit === "exact")
+              expect(plan.totalMinutes, label).toBe(totalMinutes);
           }
   });
 });

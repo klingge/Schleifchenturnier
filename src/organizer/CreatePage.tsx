@@ -6,13 +6,26 @@ import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
 import { expectPeople } from "./expected-people";
 import { Board, MainButton, Notice, QuietButton, Sheet } from "./parts";
-import { bothTimes, counted, halfHours, planCost } from "./plan-text";
+import {
+  bothTimes,
+  counted,
+  gamesText,
+  halfHours,
+  ownPlanText,
+  planCost,
+  type RoundsAndTime,
+} from "./plan-text";
 import { Stepper } from "./Stepper";
 
 const today = () =>
   new Intl.DateTimeFormat("de-DE", { dateStyle: "long" }).format(new Date());
 
-/** A new tournament: three numbers, then one of the plans that are fair to all. */
+const MAX_ROUNDS = 30;
+
+/**
+ * A new tournament: three numbers, then one of the plans that are fair to all.
+ * Or rounds and minutes set by hand.
+ */
 export function CreatePage({
   refreshSession,
   onCreated,
@@ -35,13 +48,16 @@ export function CreatePage({
   const [error, setError] = useState("");
   const plans = useMemo(() => suggestPlans(input), [input]);
   const plan = plans[choice] ?? plans[0];
+  /** Set by hand instead of choosing a plan. */
+  const [own, setOwn] = useState<RoundsAndTime | null>(null);
+  const chosen = own ?? plan;
   const change = (values: Partial<PlanInput>) => {
     setInput({ ...input, ...values });
     setChoice(0);
   };
 
   async function create() {
-    if (pending || !plan) return;
+    if (pending || !chosen) return;
     setPending(true);
     setError("");
     try {
@@ -49,12 +65,12 @@ export function CreatePage({
         method: "POST",
         body: JSON.stringify({
           name: `Schleifchenturnier, ${today()}`,
-          durationMinutes: plan.roundMinutes,
-          plannedRoundCount: plan.rounds,
+          durationMinutes: chosen.roundMinutes,
+          plannedRoundCount: chosen.rounds,
           courts: input.courts,
         }),
       });
-      expectPeople(event.id, plan.players);
+      expectPeople(event.id, own ? input.players : plan.players);
       // The new session leads an organizer to the tournament by itself.
       if (refreshSession) {
         onCreated?.();
@@ -83,7 +99,7 @@ export function CreatePage({
     }
   }
 
-  const times = plan && bothTimes(plan);
+  const times = chosen && bothTimes(chosen);
 
   return (
     <Board>
@@ -104,86 +120,111 @@ export function CreatePage({
           disabled={pending}
           onChange={(players) => change({ players })}
         />
-        <Stepper
-          label="Spielzeit"
-          value={input.totalMinutes}
-          text={halfHours(input.totalMinutes)}
-          width={90}
-          step={30}
-          min={60}
-          max={480}
-          disabled={pending}
-          onChange={(totalMinutes) => change({ totalMinutes })}
-        />
-        <h2 className="balken" id="vorschlaege">
-          {!plan
-            ? "Das geht nicht auf"
-            : plans.some((option) => option.fit !== "players")
-              ? "Alle spielen gleich oft: ankreuzen"
-              : "So spielen alle gleich oft:"}
-        </h2>
-        <div className="liste" role="group" aria-labelledby="vorschlaege">
-          {plans.map((option, index) => {
-            const cost = planCost(option, input);
-            return (
-              <button
-                key={`${option.players}-${option.rounds}`}
-                type="button"
-                className="vorschlag"
-                aria-pressed={option === plan}
-                disabled={pending}
-                onClick={() => setChoice(index)}
-              >
-                <span className="kasten">
-                  {option === plan && (
-                    <svg
-                      aria-hidden="true"
-                      width="42"
-                      height="44"
-                      viewBox="0 0 42 44"
-                    >
-                      <path
-                        className="strich"
-                        pathLength="1"
-                        d="M7 9C15 17 26 29 36 38"
-                      />
-                      <path
-                        className="strich"
-                        pathLength="1"
-                        d="M36 5C27 15 14 29 5 39"
-                      />
-                    </svg>
-                  )}
-                </span>
-                <span>
-                  <b>
-                    {counted(option.rounds, "Runde", "Runden")} mit{" "}
-                    {option.roundMinutes} Min.
-                  </b>
-                  <i>
-                    {counted(option.gamesPerPlayer, "Spiel", "Spiele")} für
-                    alle,{" "}
-                    {option.sitOutsPerPlayer
-                      ? counted(option.sitOutsPerPlayer, "Pause", "Pausen")
-                      : "keine Pause"}
-                  </i>
-                  <em style={{ fontSize: Math.min(20, 760 / cost.length) }}>
-                    {cost}
-                  </em>
-                </span>
-              </button>
-            );
-          })}
-          {!plan && (
-            <p className="text">
-              Bei dieser Spielzeit kommen nicht alle gleich oft dran. Plane mehr
-              Zeit ein oder ändere die Zahl der Teilnehmer.
+        {own ? (
+          <>
+            <Stepper
+              label="Runden"
+              value={own.rounds}
+              min={1}
+              max={MAX_ROUNDS}
+              disabled={pending}
+              onChange={(rounds) => setOwn({ ...own, rounds })}
+            />
+            <Stepper
+              label="Min. je Runde"
+              value={own.roundMinutes}
+              min={1}
+              max={240}
+              disabled={pending}
+              onChange={(roundMinutes) => setOwn({ ...own, roundMinutes })}
+            />
+            <p className="liste text" aria-live="polite">
+              {ownPlanText(input, own.rounds, MAX_ROUNDS)}
             </p>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            <Stepper
+              label="Spielzeit"
+              value={input.totalMinutes}
+              text={halfHours(input.totalMinutes)}
+              width={90}
+              step={30}
+              min={60}
+              max={480}
+              disabled={pending}
+              onChange={(totalMinutes) => change({ totalMinutes })}
+            />
+            <h2 className="balken" id="vorschlaege">
+              {!plan
+                ? "Das geht nicht auf"
+                : plans.some((option) => option.fit !== "players")
+                  ? "Alle spielen gleich oft: ankreuzen"
+                  : "So spielen alle gleich oft:"}
+            </h2>
+            <div className="liste" role="group" aria-labelledby="vorschlaege">
+              {plans.map((option, index) => {
+                const cost = planCost(option, input);
+                return (
+                  <button
+                    key={`${option.players}-${option.rounds}`}
+                    type="button"
+                    className="vorschlag"
+                    aria-pressed={option === plan}
+                    disabled={pending}
+                    onClick={() => setChoice(index)}
+                  >
+                    <span className="kasten">
+                      {option === plan && (
+                        <svg
+                          aria-hidden="true"
+                          width="42"
+                          height="44"
+                          viewBox="0 0 42 44"
+                        >
+                          <path
+                            className="strich"
+                            pathLength="1"
+                            d="M7 9C15 17 26 29 36 38"
+                          />
+                          <path
+                            className="strich"
+                            pathLength="1"
+                            d="M36 5C27 15 14 29 5 39"
+                          />
+                        </svg>
+                      )}
+                    </span>
+                    <span>
+                      <b>
+                        {counted(option.rounds, "Runde", "Runden")} mit{" "}
+                        {option.roundMinutes} Min.
+                      </b>
+                      <i>
+                        {gamesText(
+                          option.gamesPerPlayer,
+                          option.sitOutsPerPlayer,
+                        )}
+                      </i>
+                      <em style={{ fontSize: Math.min(20, 760 / cost.length) }}>
+                        {cost}
+                      </em>
+                    </span>
+                  </button>
+                );
+              })}
+              {!plan && (
+                <p className="text">
+                  Bei dieser Spielzeit kommen nicht alle gleich oft dran. Plane
+                  mehr Zeit ein oder ändere die Zahl der Teilnehmer.
+                </p>
+              )}
+            </div>
+          </>
+        )}
       </Sheet>
       <div className="unten">
-        <MainButton disabled={!plan || pending} onClick={() => void create()}>
+        <MainButton disabled={!chosen || pending} onClick={() => void create()}>
           <span>{pending ? "Moment …" : "Weiter"}</span>
           {times && (
             <span className="zeiten">
@@ -193,6 +234,14 @@ export function CreatePage({
           )}
         </MainButton>
         <div className="zweit">
+          <QuietButton
+            disabled={pending}
+            onClick={() =>
+              setOwn(own ? null : (plan ?? { rounds: 6, roundMinutes: 20 }))
+            }
+          >
+            {own ? "Vorschläge" : "Selbst einstellen"}
+          </QuietButton>
           {refreshSession ? (
             <QuietButton disabled={pending} onClick={() => void logout?.()}>
               Abmelden
