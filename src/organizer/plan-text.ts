@@ -7,11 +7,9 @@ import {
 export const counted = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** Rounded to five minutes: the total is only an estimate. */
-export function roughTime(minutes: number) {
-  const rounded = Math.round(minutes / 5) * 5;
-  const hours = Math.floor(rounded / 60);
-  const rest = rounded % 60;
+export function playingTime(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
   return [hours && `${hours} Std.`, rest && `${rest} Min.`]
     .filter(Boolean)
     .join(" ");
@@ -30,11 +28,11 @@ export function planCost(plan: TournamentPlan, input: PlanInput) {
     [
       playersDelta && `geht mit ${plan.players} statt ${input.players} Leuten`,
       durationDelta &&
-        `${roughTime(Math.max(5, Math.abs(durationDelta)))} ${durationDelta > 0 ? "länger" : "kürzer"}`,
+        `${playingTime(Math.abs(durationDelta))} ${durationDelta > 0 ? "länger" : "kürzer"}`,
       idle &&
         `in ${counted(idle, "Runde", "Runden")} ${several ? "Plätze" : "1 Platz"} frei`,
     ]
       .filter(Boolean)
-      .join(", ") || "passt genau"
+      .join(", ") || "passt"
   );
 }

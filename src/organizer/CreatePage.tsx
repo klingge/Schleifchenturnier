@@ -6,7 +6,7 @@ import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
 import { expectPeople } from "./expected-people";
 import { Board, MainButton, Notice, QuietButton, Sheet } from "./parts";
-import { counted, halfHours, planCost, roughTime } from "./plan-text";
+import { counted, halfHours, planCost, playingTime } from "./plan-text";
 import { Stepper } from "./Stepper";
 
 const today = () =>
@@ -103,7 +103,7 @@ export function CreatePage({
           onChange={(players) => change({ players })}
         />
         <Stepper
-          label="Dauer etwa"
+          label="Spielzeit"
           value={input.totalMinutes}
           text={halfHours(input.totalMinutes)}
           width={90}
@@ -174,7 +174,7 @@ export function CreatePage({
           })}
           {!plan && (
             <p className="text">
-              Bei dieser Dauer kommen nicht alle gleich oft dran. Plane mehr
+              Bei dieser Spielzeit kommen nicht alle gleich oft dran. Plane mehr
               Zeit ein oder ändere die Zahl der Leute.
             </p>
           )}
@@ -186,7 +186,7 @@ export function CreatePage({
           onClick={() => void create()}
           sub={
             plan &&
-            `${counted(plan.rounds, "Runde", "Runden")}, ${plan.players} Leute, ${roughTime(plan.totalMinutes)}`
+            `${counted(plan.rounds, "Runde", "Runden")}, ${plan.players} Leute, ${playingTime(plan.totalMinutes)}`
           }
         >
           {pending ? "Moment …" : "Weiter"}

@@ -21,20 +21,17 @@ export type FairSchedule = {
 export type PlanInput = {
   courts: number;
   players: number;
-  /** Gewünschte Gesamtdauer in Minuten. */
+  /** Gewünschte reine Spielzeit in Minuten, ohne die Wechsel zwischen den Runden. */
   totalMinutes: number;
 };
 
 export type PlanOptions = {
-  /** Puffer zwischen zwei Runden. Fließt nur in die geschätzte Gesamtdauer ein. */
-  changeoverMinutes: number;
   /** Grenzen der reinen Spielzeit je Runde. */
   minRoundMinutes: number;
   maxRoundMinutes: number;
 };
 
 export const defaultPlanOptions: PlanOptions = {
-  changeoverMinutes: 5,
   minRoundMinutes: 15,
   maxRoundMinutes: 25,
 };
@@ -46,7 +43,7 @@ export type TournamentPlan = {
   rounds: number;
   /** Reine Spielzeit je Runde. */
   roundMinutes: number;
-  /** Gesamtdauer einschließlich Puffer zwischen den Runden. */
+  /** Runden mal Spielzeit je Runde. */
   totalMinutes: number;
   courtsPerRound: number[];
   gamesPerPlayer: number;
@@ -230,23 +227,19 @@ function plansFor(
   { courts, players, totalMinutes }: PlanInput,
   options: PlanOptions,
 ): TournamentPlan[] {
-  const { changeoverMinutes: changeover } = options;
   const middle = (options.minRoundMinutes + options.maxRoundMinutes) / 2;
   const maxDeviation = Math.max(45, Math.floor(totalMinutes / 3));
   const maxRounds = Math.floor(
-    (totalMinutes + maxDeviation + changeover) /
-      (options.minRoundMinutes + changeover),
+    (totalMinutes + maxDeviation) / options.minRoundMinutes,
   );
   const candidates: Candidate[] = [];
   for (let rounds = 1; rounds <= maxRounds; rounds += 1) {
-    const available = Math.floor(
-      (totalMinutes + changeover) / rounds - changeover,
-    );
+    const available = Math.floor(totalMinutes / rounds);
     const roundMinutes = Math.min(
       options.maxRoundMinutes,
       Math.max(options.minRoundMinutes, available),
     );
-    const total = rounds * (roundMinutes + changeover) - changeover;
+    const total = rounds * roundMinutes;
     // Übrige Minuten, die sich nur nicht glatt auf die Runden verteilen, zählen nicht.
     const durationDelta = roundMinutes === available ? 0 : total - totalMinutes;
     if (Math.abs(durationDelta) > maxDeviation) continue;
@@ -287,8 +280,8 @@ function plansFor(
 
 /**
  * Bis zu drei Turnierpläne, bei denen alle gleich oft spielen, der mit den
- * kleinsten Einbußen zuerst. Plätze und Leute gelten als gesetzt, die Dauer ist
- * ein Wunsch. Erst wenn das keine drei Pläne ergibt, folgen am Ende solche mit
+ * kleinsten Einbußen zuerst. Plätze und Leute gelten als gesetzt, die
+ * Spielzeit ist ein Wunsch. Erst wenn das keine drei Pläne ergibt, folgen am Ende solche mit
  * ein oder zwei Leuten mehr oder weniger. `tradeoffs` nennt die Einbußen.
  */
 export function suggestPlans(
