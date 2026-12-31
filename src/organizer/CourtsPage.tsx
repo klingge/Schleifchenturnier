@@ -1,4 +1,5 @@
 import type { Court } from "@/domain/tournament";
+import { useNavigate } from "react-router-dom";
 import { useApp } from "./app-context";
 import { roundStatus } from "./round-status";
 import { SlipPicker } from "./SlipPicker";
@@ -6,7 +7,8 @@ import { SlipPicker } from "./SlipPicker";
 const MAX_COURTS = 13;
 
 export function CourtsPage() {
-  const { tournament } = useApp();
+  const { tournament, base } = useApp();
+  const navigate = useNavigate();
   const { data, change } = tournament;
   const { event, courts, currentRound: round } = data;
   const { policy } = roundStatus(data, 0);
@@ -63,6 +65,7 @@ export function CourtsPage() {
       states={{ on: "wird bespielt", off: "fällt aus" }}
       limit={MAX_COURTS}
       locked={policy.configurationLocked}
+      onDone={() => void navigate(base)}
       onAdd={(name) =>
         change({
           path: `/admin/events/${event.id}/courts`,

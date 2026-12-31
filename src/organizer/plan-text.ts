@@ -62,14 +62,12 @@ export function ownPlanText(
 
 /** What a plan costs, the way one would note it in the margin. */
 export function planCost(plan: TournamentPlan, input: PlanInput) {
-  const { durationDelta, playersDelta } = plan.tradeoffs;
-  const full = usableCourts(plan.players, input.courts);
+  const { durationDelta } = plan.tradeoffs;
+  const full = usableCourts(input.players, input.courts);
   const idle = plan.courtsPerRound.filter((used) => used < full).length;
   const several = plan.courtsPerRound.some((used) => used < full - 1);
   return (
     [
-      playersDelta &&
-        `geht mit ${plan.players} statt ${input.players} Teilnehmern`,
       durationDelta &&
         `${playingTime(Math.abs(durationDelta))} ${durationDelta > 0 ? "länger" : "kürzer"}`,
       idle &&

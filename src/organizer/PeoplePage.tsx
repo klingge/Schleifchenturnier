@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Player } from "@/domain/tournament";
 import { useApp } from "./app-context";
-import { expectedPeople } from "./expected-people";
 import { fairnessNote, roundStatus } from "./round-status";
 import { SlipPicker } from "./SlipPicker";
 
@@ -9,13 +8,12 @@ const people = (count: number) => (count === 1 ? "1 Person" : `${count} Leute`);
 
 /** Everybody in the tournament; tapping a slip means having a longer break. */
 export function PeoplePage() {
-  const { tournament } = useApp();
+  const { tournament, base } = useApp();
+  const navigate = useNavigate();
   const { data, change } = tournament;
   const { event, players, currentRound: round } = data;
-  const [expected] = useState(() => (round ? 0 : expectedPeople(event.id)));
   const { policy } = roundStatus(data, 0);
   const active = players.filter((player) => player.active).length;
-  const gaps = Math.max(0, expected - players.length);
   const away = players.length - active;
 
   const patchPlayer = (id: string, values: Partial<Player>) =>
@@ -39,15 +37,13 @@ export function PeoplePage() {
       ? "Ab vier Leuten kann es losgehen."
       : away
         ? `${people(away)} ${away === 1 ? "setzt" : "setzen"} aus.`
-        : gaps
-          ? ""
-          : "Wer aussetzt: Zettel antippen.";
+        : "Wer aussetzt: Zettel antippen.";
   // Changes never touch slips that already lie on a court.
   const second = round
     ? policy.finalRound
       ? ""
       : `Gilt ab Runde ${round.round_number + 1}.`
-    : active < 4 || gaps
+    : active < 4
       ? ""
       : fairnessNote(data);
 
@@ -59,13 +55,7 @@ export function PeoplePage() {
         name: player.display_name,
         active: player.active === 1,
       }))}
-      hint={
-        gaps
-          ? `Noch ${gaps} ${gaps === 1 ? "Name" : "Namen"}`
-          : active === 1
-            ? "1 spielt mit"
-            : `${active} spielen mit`
-      }
+      hint={active === 1 ? "1 spielt mit" : `${active} spielen mit`}
       notes={
         policy.configurationLocked ? (
           "Das Turnier ist beendet."
@@ -80,8 +70,8 @@ export function PeoplePage() {
       placeholder="Wer kommt dazu?"
       inputLabel="Name"
       states={{ on: "spielt mit", off: "setzt aus" }}
-      gaps={gaps}
       locked={policy.configurationLocked}
+      onDone={() => void navigate(base)}
       onAdd={(name) =>
         change({
           path: `/admin/events/${event.id}/players`,

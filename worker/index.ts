@@ -44,6 +44,8 @@ const plannedRoundCount = z
   .nullable();
 const expectedRevision = z.number().int().nonnegative().optional();
 
+const playerName = z.string().trim().min(1).max(40);
+const playerInput = z.object({ name: playerName });
 const eventInput = z.object({
   name: z.string().trim().min(1).max(100),
   eventDate: z
@@ -53,8 +55,8 @@ const eventInput = z.object({
   durationMinutes: z.coerce.number().int().min(1).max(240),
   plannedRoundCount: plannedRoundCount.default(null),
   courts: z.number().int().min(0).max(13).default(0),
+  players: z.array(playerName).max(100).default([]),
 });
-const playerInput = z.object({ name: z.string().trim().min(1).max(40) });
 const courtSkinInput = z.enum(["green", "clay", "hard"]);
 const courtInput = z.object({
   name: z.string().trim().min(1).max(40),
