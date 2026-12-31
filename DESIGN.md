@@ -92,7 +92,7 @@ Die Organisator-App unter `/admin` steht in `src/organizer/klemmbrett.css`; dort
 
 - **Bild:** Ein grünes Klemmbrett mit einem Blatt Papier. Oben steht, was gilt, unten liegt alles, was man drückt. Namen sind Zettel, Rundennummern werden überklebt, Siege gestempelt, Abwesende durchgestrichen.
 - **Losglas:** Der eine große Knopf der Hauptseite nennt immer den nächsten Schritt: Losen, Starten, Anhalten, Abpfiff, Losen. Ist noch etwas offen, liegt der Deckel auf dem Glas. Es gibt keinen zweiten hervorgehobenen Knopf.
-- **Zeit:** Während der Runde rieselt Aschesand ins Glas. Volles Glas bedeutet Abpfiff, dazu ertönt eine Trillerpfeife. Solange die Zeit läuft, bleibt der Bildschirm an. In der letzten Minute wird die Zeit gelb und der Strahl dicker. Es gibt keine Uhrzeiten, und nur die Turnierleitung sieht die Zeit.
+- **Zeit:** Während der Runde rieselt Aschesand ins Glas. Volles Glas bedeutet Abpfiff, dazu piept es wie ein Wecker, bis jemand tippt, höchstens acht Sekunden. Solange die Zeit läuft, bleibt der Bildschirm an. In der letzten Minute wird die Zeit gelb und der Strahl dicker. Es gibt keine Uhrzeiten, und nur die Turnierleitung sieht die Zeit.
 - **Auslosung:** Die Zettel fliegen in unter zwei Sekunden ins Glas, werden geschüttelt und verteilen sich. Ein Tipp überspringt das. Bei `prefers-reduced-motion: reduce` und in versteckten Tabs entfällt jede Bewegung.
 - **Schleifchen:** Die rote Schleife steht nur für einen Sieg.
 - **Schrift:** Archivo für Gedrucktes, Patrick Hand für alles von Hand. Namen werden kleiner statt abgeschnitten.

@@ -14,7 +14,7 @@ import { SharePage } from "./SharePage";
 import { SwapPage } from "./SwapPage";
 import { useDraw } from "./use-draw";
 import { useTournament, type Tournament } from "./use-tournament";
-import { useWhistle } from "./whistle";
+import { useAlarm } from "./alarm";
 
 const LOGOUT_FAILED = "Abmelden fehlgeschlagen. Bitte versuche es erneut.";
 
@@ -30,7 +30,7 @@ export function EventApp({
   const { data, ...actions } = useTournament(id);
   const tournament: Tournament | null = data ? { ...actions, data } : null;
   const draw = useDraw(tournament);
-  useWhistle(data?.currentRound ?? null);
+  useAlarm(data?.currentRound ?? null);
   const players = data?.players;
   const names = useMemo(() => shortNames(players ?? []), [players]);
   const fullNames = useMemo(

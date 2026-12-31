@@ -4,7 +4,7 @@ import { useApp } from "./app-context";
 import { MainButton, QuietButton, Sheet } from "./parts";
 import { counted } from "./plan-text";
 import { roundStatus } from "./round-status";
-import { whistle } from "./whistle";
+import { ring } from "./alarm";
 
 type Question = "redraw" | "resume" | "archive";
 
@@ -102,7 +102,7 @@ export function MorePage() {
             "mehr/einstellungen",
           )}
           {!policy.configurationLocked &&
-            row("Ton beim Abpfiff", "anhören", () => void whistle())}
+            row("Ton beim Abpfiff", "anhören", () => void ring(3))}
           {published && !policy.configurationLocked && (
             <>
               {row("Leute tauschen", "von Hand", "mehr/tauschen")}
