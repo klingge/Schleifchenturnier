@@ -17,10 +17,7 @@ import {
 import { api, clearCsrfToken, onUnauthorized, setCsrfToken } from "@/lib/api";
 import type { SessionResponse } from "./types";
 
-// The clipboard and the operator's pages have separate styles. Links between
-// them reload the page, so that only one of the two is ever loaded.
 const organizer = () => import("@/organizer");
-const operator = () => import("./OperatorArea");
 const EventApp = lazy(() =>
   organizer().then((module) => ({ default: module.EventApp })),
 );
@@ -33,16 +30,12 @@ const LoginPage = lazy(() =>
 const RetryPage = lazy(() =>
   organizer().then((module) => ({ default: module.RetryPage })),
 );
-const OperatorArea = lazy(() =>
-  operator().then((module) => ({ default: module.OperatorArea })),
-);
-const OperatorLogin = lazy(() =>
-  operator().then((module) => ({ default: module.OperatorLogin })),
+const OperatorApp = lazy(() =>
+  organizer().then((module) => ({ default: module.OperatorApp })),
 );
 
 const CHECK_FAILED =
   "Die Anmeldung konnte nicht geprüft werden. Bitte versuche es erneut.";
-const onClipboard = (path: string) => /^\/admin\/(events\/|neu\/?$)/.test(path);
 
 type Logout = () => Promise<boolean>;
 
@@ -109,10 +102,7 @@ export function AdminArea() {
       return false;
     }
     accept({ authenticated: false });
-    if (wasOperator) {
-      if (onClipboard(pathname)) window.location.assign("/admin/betreiber");
-      else void navigate("/admin/betreiber", { replace: true });
-    }
+    if (wasOperator) void navigate("/admin/betreiber", { replace: true });
     return true;
   }
 
@@ -128,11 +118,12 @@ export function AdminArea() {
         />
       ) : null;
     if (!session.authenticated)
-      return pathname === "/admin/betreiber" ||
-        (wasOperator && !onClipboard(pathname)) ? (
-        <OperatorLogin notice={notice} done={accept} />
-      ) : (
-        <LoginPage notice={notice} done={accept} />
+      return (
+        <LoginPage
+          operator={wasOperator || pathname === "/admin/betreiber"}
+          notice={notice}
+          done={accept}
+        />
       );
     if (session.role === "operator")
       return (
@@ -144,7 +135,13 @@ export function AdminArea() {
           />
           <Route
             path="*"
-            element={<OperatorArea error={error} logout={logout} />}
+            element={
+              <OperatorApp
+                error={error}
+                clearError={() => setError("")}
+                logout={logout}
+              />
+            }
           />
         </Routes>
       );

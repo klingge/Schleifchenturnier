@@ -24,20 +24,19 @@ sequenceDiagram
 ### Client
 
 - `src/main.tsx`: Weiche zwischen zwei getrennt geladenen Apps: `/event/:slug` öffnet die Teilnehmer-App, alles andere die Verwaltung
-- `src/features/access/AdminArea.tsx`: Sitzung, Rolle und Weiterleitung; lädt entweder das Klemmbrett oder die Betreiberseiten nach
-- `src/organizer/`: Organisator-App „Klemmbrett“ mit eigenem Stylesheet, ohne Tailwind
+- `src/features/access/AdminArea.tsx`: Sitzung, Rolle und Weiterleitung; lädt das Klemmbrett nach
+- `src/organizer/`: „Klemmbrett“ für Organisatoren und Betreiber mit eigenem Stylesheet
+  - `OperatorApp.tsx`: Betreiberseiten (`TournamentsPage.tsx`, `KeysPage.tsx`, `IssuedKey.tsx`)
   - `use-tournament.ts`: Turnierstand mit Abruf alle 10 Sekunden, Schreibwarteschlange und vorläufig angezeigten Änderungen
   - `round-status.ts`: der eine nächste Schritt, der auf dem Glas steht
   - `use-draw.ts`: Abschluss der Runde, Auslosung und zugehörige Animation
   - `stage.ts`, `board-layout.ts`, `glass-content.ts`: reine Berechnung von Bildschirmaufteilung, Zetteln und Sand
-- `src/features/access/OperatorArea.tsx`: Betreiberseiten (Turnierübersicht, Schlüsselverwaltung) mit Tailwind und `src/styles/`
-- `src/participant/`: Teilnehmer-App mit Schleifenband (`band-geometry.ts`), Garnrollen-Rangliste (`tower-layout.ts`), Namenswahl und eigenem Stylesheet, ohne Router, Tailwind oder Code der Turnierleitung
+- `src/participant/`: Teilnehmer-App mit Schleifenband (`band-geometry.ts`), Garnrollen-Rangliste (`tower-layout.ts`), Namenswahl und eigenem Stylesheet, ohne Router oder Code der Turnierleitung
 - `src/domain/round-rules.ts`: gemeinsames Rundenregel-Modul für Client und Worker
 - `src/domain/event-rules.ts`: gemeinsame Regeln für Rundenlimit, Turnierabschluss, Fortsetzung und Konfigurationssperren
 - `src/domain/fair-play.ts`: eigenständige Berechnung für gleich viele Spiele: Turniervorschläge, Plätze der nächsten Runde und faire Rundenzahlen
 - `src/domain/tournament.ts`: zentrale DTOs für Events, Spieler, Plätze, Runden und Matches
 - `src/lib/api.ts`: eine zentrale Fetch-/CSRF-Implementierung
-- `src/styles/`: Regeln der Betreiberseiten
 
 ### Worker
 
@@ -130,7 +129,7 @@ Ersetzen erzeugt einen neuen Schlüssel, erhöht dessen Version und hebt eine vo
 
 Beide Anmeldewege akzeptieren ausschließlich JSON und weisen Browseranfragen mit fremdem `Origin` vor der Anmeldung ab. Sie teilen das Binding `AUTH_RATE_LIMIT` mit 20 Versuchen pro 60 Sekunden und IP (`CF-Connecting-IP`; lokal ohne Header ein gemeinsamer Ersatzwert). Überschreitungen ergeben `429` und `Retry-After: 60`. Die Begrenzung betrifft die Anmeldung, nicht vorhandene Sitzungen oder öffentliches Polling. Cloudflares Binding ist ein Schutz gegen häufige Anfragen und kein weltweit exakt synchronisiertes Kontingent: [Zähler sind je Cloudflare-Standort lokal](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). Die Binding-Konfiguration ist im Repository vorbereitet; sie wird erst mit einem gesondert autorisierten Deployment produktiv eingerichtet.
 
-**Bedienung:** `/admin` ist die Schlüsselanmeldung, `/admin/betreiber` der getrennte Passwortzugang. Der Betreiber erreicht `/admin/keys` aus der Turnierübersicht. Schlüssel werden ausschließlich im Erzeugen-/Ersetzen-Dialog angezeigt und beim Schließen oder Verlassen der Verwaltung aus dem React-Zustand entfernt; sie stehen weder in URLs noch in Web Storage. Nach dem Schließen ist nur ein Ersatz möglich. Gelöschte Turniere erlauben keine erneute Schlüsselaktivierung.
+**Bedienung:** `/admin` ist die Schlüsselanmeldung, `/admin/betreiber` der getrennte Passwortzugang. Der Betreiber erreicht `/admin/keys` aus der Turnierübersicht. Schlüssel werden ausschließlich direkt nach dem Erzeugen oder Ersetzen angezeigt und beim Schließen oder Verlassen der Verwaltung aus dem React-Zustand entfernt; sie stehen weder in URLs noch in Web Storage. Nach dem Schließen ist nur ein Ersatz möglich. Gelöschte Turniere erlauben keine erneute Schlüsselaktivierung.
 
 `src/features/access/AdminArea.tsx` lädt Rolle und Turnierzuordnung und wählt Übersicht, Erstellung oder eigenes Turnier. Organisatoren werden auch bei direkten Betreiber- oder fremden Turnier-URLs zum eigenen Turnier geleitet. Der Worker bleibt die verbindliche Zugriffskontrolle. Die Seite „Mehr“ blendet Betreiberaktionen für Organisatoren aus, während Abschluss und Fortsetzung verfügbar bleiben.
 

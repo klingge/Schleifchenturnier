@@ -526,6 +526,7 @@ body {
   font-size: 22px;
   line-height: 26px;
   text-align: center;
+  text-wrap: balance;
 }
 .ist-knapp .notiz {
   font-size: 19px;
@@ -830,6 +831,48 @@ body {
 }
 .zeile:disabled i {
   color: var(--tinte-verloren);
+}
+.zeile.ist-doppelt b,
+.zeile.ist-doppelt i {
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.zeile .stand {
+  flex: none;
+  font-size: 16px;
+}
+.zeile[aria-pressed="true"] {
+  outline: 3px solid var(--kuli);
+  outline-offset: -3px;
+}
+.ausgabe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 20px;
+  text-align: center;
+  font-size: 23px;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+/* Printed on squared paper; I, l, 0 and O have to look different. */
+.schluessel {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 4px 12px;
+  padding: 14px 16px;
+  background: var(--karo);
+  box-shadow: 0 1px 3px rgba(28, 34, 32, 0.5);
+  font:
+    700 22px/32px ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  user-select: all;
+  -webkit-user-select: all;
 }
 .einladung {
   display: flex;

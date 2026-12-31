@@ -119,6 +119,39 @@ export function QuietButton({
   return <button type="button" className={cx("knopf", className)} {...props} />;
 }
 
+/** An entry of a list: what it is, a note by hand and how it stands. */
+export function TwoLineRow({
+  title,
+  note,
+  state,
+  pressed,
+  disabled,
+  onClick,
+}: {
+  title: string;
+  note: string;
+  state: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick(): void;
+}) {
+  return (
+    <button
+      type="button"
+      className="zeile ist-doppelt"
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span>
+        <b>{title}</b>
+        <i>{note}</i>
+      </span>
+      <span className="stand">{state}</span>
+    </button>
+  );
+}
+
 /** A refused change or a lost connection, stuck onto the clipboard. */
 export function Notice({ text, onClose }: { text: string; onClose(): void }) {
   if (!text) return null;
