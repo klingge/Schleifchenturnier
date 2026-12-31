@@ -7,15 +7,25 @@ import {
 export const counted = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** Rounded to five minutes: the total is only an estimate. */
-export function roughTime(minutes: number) {
-  const rounded = Math.round(minutes / 5) * 5;
-  const hours = Math.floor(rounded / 60);
-  const rest = rounded % 60;
+function playingTime(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
   return [hours && `${hours} Std.`, rest && `${rest} Min.`]
     .filter(Boolean)
     .join(" ");
 }
+
+/** Estimated break between two rounds, only for the overall duration. */
+const CHANGEOVER_MINUTES = 5;
+
+const clock = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} Std.`;
+
+/** Pure playing time and the estimated time including the breaks. */
+export const bothTimes = ({ rounds, totalMinutes }: TournamentPlan) => ({
+  playing: clock(totalMinutes),
+  overall: clock(totalMinutes + (rounds - 1) * CHANGEOVER_MINUTES),
+});
 
 export const halfHours = (minutes: number) =>
   `${Math.floor(minutes / 60)}${minutes % 60 ? "½" : ""} Std.`;
@@ -28,13 +38,14 @@ export function planCost(plan: TournamentPlan, input: PlanInput) {
   const several = plan.courtsPerRound.some((used) => used < full - 1);
   return (
     [
-      playersDelta && `geht mit ${plan.players} statt ${input.players} Leuten`,
+      playersDelta &&
+        `geht mit ${plan.players} statt ${input.players} Teilnehmern`,
       durationDelta &&
-        `${roughTime(Math.max(5, Math.abs(durationDelta)))} ${durationDelta > 0 ? "länger" : "kürzer"}`,
+        `${playingTime(Math.abs(durationDelta))} ${durationDelta > 0 ? "länger" : "kürzer"}`,
       idle &&
         `in ${counted(idle, "Runde", "Runden")} ${several ? "Plätze" : "1 Platz"} frei`,
     ]
       .filter(Boolean)
-      .join(", ") || "passt genau"
+      .join(", ") || "passt"
   );
 }

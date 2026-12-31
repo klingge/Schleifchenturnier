@@ -143,9 +143,11 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     };
     const router = open();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Leute verringern" }),
+      await screen.findByRole("button", { name: "Teilnehmer verringern" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Leute verringern" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Teilnehmer verringern" }),
+    );
     const plans = within(
       screen.getByRole("group", { name: /spielen (alle )?gleich oft/ }),
     ).getAllByRole("button");

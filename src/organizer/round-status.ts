@@ -24,7 +24,7 @@ export type Step =
   | "stamp"
   | "ranking";
 
-/** Seconds until the whistle; negative once the time is up. */
+/** Seconds until the end; negative once the time is up. */
 export function secondsLeft(round: Round, now = Date.now()) {
   if (!round.expires_at || round.state === "published")
     return round.duration_seconds;
