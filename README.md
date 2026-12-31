@@ -4,7 +4,10 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 
 > Portfolio-Repository: Der Quellcode ist öffentlich einsehbar, es gibt bewusst keine öffentliche Live-Demo und keine veröffentlichten Zugangsdaten.
 
-![Turnierleitung mit Platzplan und kompakter Ergebnisauswahl](docs/assets/admin-desktop.png)
+<p align="center">
+  <img src="docs/assets/organizer-draw.png" alt="Organisator-App: Die Namenszettel fliegen aus dem Losglas auf die Plätze" width="390">
+  <img src="docs/assets/organizer-round.png" alt="Organisator-App: Im Glas rieselt Aschesand, bis die Runde vorbei ist" width="390">
+</p>
 
 <p align="center">
   <img src="docs/assets/public-mobile.png" alt="Teilnehmer-App: Das Schleifenband zeigt Platz, Partner und Gegner" width="390">
@@ -15,11 +18,11 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 
 - komplette Turnierverwaltung von der Veranstaltung bis zur Ergebnis-Historie
 - feste Rundenanzahl oder manuelles Turnierende, mit öffentlicher Endwertung und späterer Fortsetzung
-- manuelle Rundenaufstellung mit frei gewählten Doppeln, Plätzen und Aussetzenden; veröffentlichte Paarungen sind vor dem Start bearbeitbar
+- ausgeloste Paarungen lassen sich vor dem Start von Hand tauschen
 - deterministisches Matchmaking mit fairer Aussetzerverteilung und Wiederholungsvermeidung
 - eigene Teilnehmer-App fürs Handy: Schleifenband mit allen persönlichen Runden, Rangliste als Turm aus Garnrollen und animierter Wechsel
-- ruhiger Platzplan mit Grün-, Sand- und Hartplatz-Skins; Schleifchen entstehen aus bestätigten Siegen
-- touchfreundliche Ergebnisauswahl: ein Tipp auf das Doppel, das gewonnen hat
+- eigene Organisator-App als Klemmbrett: Losglas mit Aschesand als Zeitanzeige, Namenszettel und Stempel
+- Ergebnis mit einem Tipp auf das Doppel, das gewonnen hat
 - Worker-API mit validierten Nutzdaten, signierten Sitzungen und CSRF-Schutz
 - serverseitige Trennung von Betreiber- und Organisatorrechten mit Prüfung der Turnierzugehörigkeit
 - relationales D1-Datenmodell mit versionierten SQL-Migrationen und atomaren Schreibvorgängen
@@ -31,7 +34,7 @@ Eine deutschsprachige Full-Stack-Anwendung zur Durchführung eines zeitgesteuert
 | Bereich      | Technologien                                                        | Aufgabe                                                            |
 | ------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | UI           | React 19, TypeScript, React Router                                  | komponentenbasierte Admin- und Teilnehmeroberfläche                |
-| Designsystem | Tailwind CSS 4, shadcn/ui, Radix UI, Phosphor Icons, Geist Variable | zugängliche Komponenten, Tokens und responsive Gestaltung          |
+| Designsystem | Tailwind CSS 4, shadcn/ui, Radix UI, Phosphor Icons                 | Betreiberseiten; beide Apps haben ein eigenes Stylesheet           |
 | Build        | Vite 7, Cloudflare Vite Plugin                                      | lokaler Full-Stack-Server und optimierter Produktions-Build        |
 | API          | Cloudflare Workers, Hono, Zod                                       | Edge-Routing, Middleware und Eingabevalidierung                    |
 | Daten        | Cloudflare D1 / SQLite, SQL-Migrationen                             | Veranstaltungen, Plätze, Spieler, Runden und Matches               |

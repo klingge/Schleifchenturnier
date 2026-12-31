@@ -293,11 +293,6 @@ label {
   color: var(--danger);
 }
 
-.success {
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-}
-
 .events {
   overflow: hidden;
   border: 1px solid var(--line);
@@ -351,8 +346,7 @@ label {
   background: var(--surface-tint);
 }
 
-.event-open:focus-visible,
-.ranking > li > button:focus-visible {
+.event-open:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }

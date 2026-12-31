@@ -72,19 +72,11 @@ components:
 
 **Creative North Star: "Der Platzplan am Vereinsheim"**
 
-Beim Turnier soll ein Blick aufs Handy genügen, um Platz, Mitspieler und Restzeit zu finden. Die Turnierleitung sieht auf dem Tablet mehrere Begegnungen gleichzeitig und trägt Ergebnisse direkt am Platz ein.
-
-Das SGA-Logo, blaue Bedienelemente und anthrazitfarbene Schrift verbinden alle Ansichten. Platzbeläge und textile Schleifchen bringen die Atmosphäre des Vereinsfests auf den Bildschirm. Jeder bestätigte Sieg bringt ein Schleifchen.
-
-**Key Characteristics:**
-
-- Helle Oberfläche mit dem Original-Logo der SGA und Phosphor-Symbolen
-- Große Namen und klare Rollen auf vollständigen Spielfeldern
-- Kompakte Turnierleitung und großzügigere persönliche Zuordnung
+Drei Bereiche mit eigener Gestaltung: die Teilnehmer-App, die Organisator-App „Klemmbrett“ und die Betreiberseiten. Alles, was man beim Turnier in der Hand hat, soll sich wie Papier, Stift und Sand anfühlen. Jeder Sieg bringt ein Schleifchen.
 
 ## Teilnehmer-App
 
-Die Teilnehmer-App unter `/event/:slug` hat eine eigene Gestaltung und teilt keine Styles mit der Turnierleitung. Alle folgenden Abschnitte ab „Colors“ gelten für die Turnierleitung.
+Die Teilnehmer-App unter `/event/:slug` hat eine eigene Gestaltung und teilt keine Styles mit der Turnierleitung. Die Abschnitte ab „Colors“ und die Werte am Dateianfang gelten nur für die Betreiberseiten.
 
 - **Bild:** Ein Schleifenband läuft von der gebundenen Schleife durch alle eigenen Runden zur Garnrolle. Die Zahl im Knoten ist die Anzahl der Schleifchen; ohne Sieg hängen die Enden noch lose. Ist wenig auf dem Band, hängt es in lockeren Schlingen. An den Falten ist es weich gerundet, geschnittene Enden bleiben spitz.
 - **Rangliste:** Ein Turm aus Garnrollen, eine Rolle je Schleifchenzahl, die höchste oben. Die eigene Person heißt „Du“ und ist gelb markiert. Reicht der Platz nicht, scrollt der Turm und öffnet bei der eigenen Rolle.
@@ -94,17 +86,26 @@ Die Teilnehmer-App unter `/event/:slug` hat eine eigene Gestaltung und teilt kei
 - **Maße:** Die Szene ist 390 Einheiten breit und wird auf den Bildschirm skaliert, höchstens auf das 1,25-Fache. Die Höhe des Bands passt sich an.
 - **Inhalt:** Sieg oder Niederlage ohne Spielstände, keine Uhrzeiten und kein Timer.
 
+## Organisator-App „Klemmbrett“
+
+Die Organisator-App unter `/admin` steht in `src/organizer/klemmbrett.css`; dort sind alle Farben als Variablen festgelegt.
+
+- **Bild:** Ein grünes Klemmbrett mit einem Blatt Papier. Oben steht, was gilt, unten liegt alles, was man drückt. Namen sind Zettel, Rundennummern werden überklebt, Siege gestempelt, Abwesende durchgestrichen.
+- **Losglas:** Der eine große Knopf der Hauptseite nennt immer den nächsten Schritt: Losen, Starten, Anhalten, Abpfiff, Losen. Ist noch etwas offen, liegt der Deckel auf dem Glas. Es gibt keinen zweiten hervorgehobenen Knopf.
+- **Zeit:** Während der Runde rieselt Aschesand ins Glas. Volles Glas bedeutet Abpfiff. In der letzten Minute wird die Zeit gelb und der Strahl dicker. Es gibt keine Uhrzeiten, und nur die Turnierleitung sieht die Zeit.
+- **Auslosung:** Die Zettel fliegen in unter zwei Sekunden ins Glas, werden geschüttelt und verteilen sich. Ein Tipp überspringt das. Bei `prefers-reduced-motion: reduce` und in versteckten Tabs entfällt jede Bewegung.
+- **Schleifchen:** Die rote Schleife steht nur für einen Sieg.
+- **Schrift:** Archivo für Gedrucktes, Patrick Hand für alles von Hand. Namen werden kleiner statt abgeschnitten.
+- **Maße:** Die Fläche ist 390 Einheiten breit und wird auf den Bildschirm skaliert, höchstens auf das 1,6-Fache. Platzreihen werden bis 50 Einheiten niedriger, danach scrollt das Blatt.
+- **Fragen:** Nur was andere betrifft oder schwer rückgängig zu machen ist, fragt nach, und zwar an der Stelle des Knopfes statt in einem Dialog.
+
 ## Colors
 
-Aktionsblau trägt weiße Schaltflächentexte und zeichnet den Fokus auf hellen Flächen. In der dunkelblauen Navigation ist die Fokuslinie weiß. Die hellblaue Rundenleiste bündelt Status und Zeit. Anthrazit und gedämpftes Blaugrau trennen Namen von Zusatzangaben auf weißen Flächen. Fehler erscheinen dunkelrot mit erklärendem Text. Das gilt auch für Anmeldung, Betreiberverwaltung, Ladezustände und Dialoge.
-
-**The Platzbeläge Rule.** Die Wahl des Platzbelags verändert nur das Spielfeld. Bedienelemente behalten die Vereinsfarben.
-
-Grün, Sand und Hartplatz bleiben die drei gemeinsam konfigurierten Platz-Skins. Die Leitung verwendet die bestehenden Rasterbilder. Alle Feldbegrenzungen bleiben sichtbar.
+Aktionsblau trägt weiße Schaltflächentexte und zeichnet den Fokus auf hellen Flächen. Anthrazit und gedämpftes Blaugrau trennen Namen von Zusatzangaben auf weißen Flächen. Fehler erscheinen dunkelrot mit erklärendem Text. Das gilt auch für Anmeldung, Betreiberverwaltung, Ladezustände und Dialoge.
 
 ## Typography
 
-Nunito Sans Variable verbindet Turnierleitung, Anmeldung und Betreiberverwaltung. Segoe UI und die Systemschrift dienen als Ersatz.
+Nunito Sans Variable verbindet Betreiberanmeldung, Turnierübersicht und Schlüsselverwaltung. Segoe UI und die Systemschrift dienen als Ersatz.
 
 - Admin-Hauptüberschriften: maximal `2rem`
 - Kartenüberschriften: `1.15–1.55rem`, abhängig von der Hierarchie
@@ -114,9 +115,7 @@ Nunito Sans Variable verbindet Turnierleitung, Anmeldung und Betreiberverwaltung
 
 ## Layout
 
-Handy und Tablet haben in beiden Ansichten Vorrang. Bei 390 × 844 px sollen nach der Namenswahl Runde, Zeit, Platz und Rollen im ersten Bildschirm stehen. In der laufenden Turnierleitung muss dort die erste vollständige Platzkarte samt „Ergebnis eintragen“ erkennbar sein. Bei längeren Namen wächst die Karte.
-
-Die Leitung verteilt Plätze automatisch auf Spalten ab 312 px, auf schmaleren Flächen auf eine Spalte. Ab 1024 px stehen zwei, ab 1400 px drei und ab 1440 px vier Plätze nebeneinander. In der Viererreihe genügen 260 px pro Platz. Die Verwaltungsbestenliste bleibt auf 56 rem begrenzt.
+Die Seiten sind einspaltig und funktionieren ab 320 px Breite. Die Schlüsselverwaltung stapelt Eingaben und Aktionen bis 700 px.
 
 ## Elevation & Depth
 
@@ -130,19 +129,10 @@ Karten und Dialoge haben weiche Ecken (14–16 px), Eingaben und Schaltflächen 
 
 ### Navigation und Bedienung
 
-Die feste Seitenleiste ist ab 1024 px 224 px breit. Die Anmeldung zeigt das beschriftete Feld für den Turnierschlüssel und einen separaten Link zum Betreiberzugang. Die Schlüsselverwaltung stapelt Eingaben und Aktionen bis 700 px.
-
-- Die Turnierleitung bündelt Logo, Runde, Teilnehmer, Plätze, Bestenliste, Verlauf und Einstellungen in der Seitenleiste. Unter `1024px` wird dieselbe Navigation aufklappbar. Öffentliche Ansicht und QR-Code bleiben erreichbar.
-- Rundentitel, nächste Aktion und Zeitsteuerung stehen auf Desktop gemeinsam oberhalb der Begegnungen. Abmelden und Betreiberaktionen bleiben im Veranstaltungsmenü.
-- Bestehende Verwaltungsrouten bleiben erhalten; Verlauf und Einstellungen öffnen ihre Dialoge.
-- Veranstaltungen erscheinen als scanbare Listenzeilen, nicht als austauschbares Kartenraster.
-- Karten dienen der Gruppierung zusammengehöriger Arbeitsinhalte. Verschachtelte Karten werden vermieden.
-- Die nächste sinnvolle Turnieraktion ist visuell dominant. Sekundär- und Gefahrenaktionen bleiben erreichbar, konkurrieren aber nicht mit ihr.
-- Spieler und Teams stehen auf vollständigen Tennisplätzen auf gegenüberliegenden Seiten. Das Netz vermittelt die Gegenüberstellung ohne zusätzliches `VS`.
-- Namen stehen als umbrechender HTML-Text in den Spielfeldhälften. Die Karte wächst mit langen Namen und vergrößerter Schrift; ein `ResizeObserver` passt die SVG-Geometrie an die tatsächliche Größe an. Das Netz bleibt zwischen den Teams frei; bei sehr schmalem Kartencontainer (bis `13rem`) stehen die Namen je Team untereinander.
-- Buttons nutzen auf Desktop und Tablet ihre Inhaltsbreite. Nur bewusst gesetzte mobile Hauptaktionen dürfen die Breite füllen. Beschriftungen und lange Namen umbrechen.
-- Die Tasse zeigt die Aussetzeranzahl und öffnet eine alphabetische Liste.
-- Das Ergebnis öffnet eine Auswahl der beiden Doppel; erfasst wird nur, wer gewonnen hat. Ein vorhandener Sieger ist vorbelegt; die Auswahl bleibt lokal. Erst „Ergebnis speichern“ übermittelt sie, auch im Verlauf. Während der Speicherung bleibt der Dialog gesperrt offen; Fehler erhalten die Eingaben für einen ausdrücklichen neuen Versuch.
+- Veranstaltungen erscheinen als scanbare Listenzeilen, nicht als austauschbares Kartenraster. Ein Klick öffnet das Klemmbrett.
+- Verschachtelte Karten werden vermieden.
+- Sekundär- und Gefahrenaktionen bleiben erreichbar, konkurrieren aber nicht mit der Hauptaktion.
+- Beschriftungen und lange Namen umbrechen.
 
 ### Bewegung
 
@@ -152,25 +142,19 @@ Die feste Seitenleiste ist ab 1024 px 224 px breit. Die Anmeldung zeigt das besc
 - erlaubte Eigenschaften: `transform`, `opacity`, `background-color`, `border-color`
 - keine orchestrierten Seitenanimationen, kein dekoratives Scrollen
 - `prefers-reduced-motion: reduce` verkürzt Animationen und Übergänge auf unmittelbare Zustandswechsel
-- Auslosung als seltener Turniermoment: maximal `600ms` Emoji-Mischen während der Anfrage. Danach gleiten die vollständigen Admin-Platzkarten jeweils `360ms` von `24px` unterhalb ihrer Position hinein, mit `Kartenindex × 90ms` Startversatz. Easing für diese Karten: `cubic-bezier(0.25, 1, 0.5, 1)`.
-- Der Platz für alle Karten wird sofort reserviert, Folge-Karten bleiben bis zu ihrem Auftritt ausgeblendet. Aktionen sind unabhängig davon sofort verfügbar; beim Rundenstart erscheinen alle Karten unmittelbar. Erstbesuch, Namenswechsel und unveränderte Abrufe wiederholen die Enthüllung nicht; versteckte Tabs und reduzierte Bewegung übernehmen den Zustand unmittelbar.
-- Rundenstart: einmaliger `360ms` Impuls am vorhandenen Rundensymbol beim beobachteten Wechsel derselben Runde von veröffentlicht zu laufend. Fortsetzen nach einer Pause bleibt ruhig. Eine neue Zuordnung im selben Abruf erhält ausschließlich ihre Enthüllung.
-- Turnierabschluss: einmaliger `700ms` Pokalakzent in beiden Ansichten beim neu beobachteten Abschluss, mit Vorrang vor Auslosung und Start. Der Admin-Pokal ersetzt dann das Häkchen im Veranstaltungskopf. Erstes Laden einer bereits abgeschlossenen Veranstaltung bleibt ruhig. Zeitgesteuerte Bereinigung funktioniert unabhängig von Animationsereignissen.
 
 ### Umsetzung
 
-Für die Gestaltung werden die lokalen UI-Komponenten unter `src/components/ui` und Radix-Primitives verwendet. `@radix-ui/themes` ist nicht Teil des Designsystems. Dialog-Portale erhalten ausdrücklich `.admin-dialog` oder `.public-dialog`. Platz-Skins sind über die additive Migration `0005_court_skins.sql` und das optionale Feld `skin` in bestehenden Platz-Endpunkten gespeichert. Schleifchen werden aus bestehenden bestätigten Ergebnissen abgeleitet. Turnierregeln, Zugriffsrechte und Matchmaking bleiben unverändert.
+Für die Gestaltung werden die lokalen UI-Komponenten unter `src/components/ui` und Radix-Primitives verwendet. Links zwischen Betreiberseiten und Klemmbrett laden die Seite neu, damit sich die Stylesheets nicht mischen.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Die Namenswahl alphabetisch sortieren und den Rang in der Bestenliste zeigen.
 - Bei 320 px Breite auch lange Namen und vergrößerte Schrift ohne horizontales Scrollen prüfen.
 - Zustände durch Text und sichtbaren Tastaturfokus kenntlich machen.
 
 ### Don't
 
-- Kein zusätzliches „VS“ oder Personensymbol auf dem Spielfeld.
 - Keine weiteren Punktewährungen neben den Schleifchen einführen.
 - Keine verschachtelten Karten oder doppelten Navigationsköpfe.

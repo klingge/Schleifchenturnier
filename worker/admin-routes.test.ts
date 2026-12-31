@@ -141,7 +141,7 @@ describe("admin configuration routes", () => {
         () => null,
         (sql, bindings) => {
           if (sql.includes("default_round_duration_seconds"))
-            savedDuration = bindings[3];
+            savedDuration = bindings[4];
           return { success: true };
         },
       ),
@@ -153,71 +153,6 @@ describe("admin configuration routes", () => {
 
     expect(response.status).toBe(200);
     expect(savedDuration).toBe(1500);
-  });
-
-  it("rejects adding a player while a round is open", async () => {
-    const env: TestEnv = {
-      ...baseEnv,
-      DB: mockDb((sql) =>
-        sql.includes("SELECT state") ? { state: "running" } : null,
-      ),
-    };
-
-    const response = await adminRequest(
-      env,
-      "/admin/events/event-1/players",
-      "POST",
-      { name: "Kim" },
-    );
-
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({
-      code: "round_locked",
-    });
-  });
-
-  it("rejects adding a court while a round is open", async () => {
-    const env: TestEnv = {
-      ...baseEnv,
-      DB: mockDb((sql) => {
-        if (sql.includes("SELECT id FROM events")) return { id: "event-1" };
-        if (sql.includes("SELECT state")) return { state: "published" };
-        return null;
-      }),
-    };
-
-    const response = await adminRequest(
-      env,
-      "/admin/events/event-1/courts",
-      "POST",
-      { name: "Platz 4" },
-    );
-
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({
-      code: "round_locked",
-    });
-  });
-
-  it("rejects changing a court while a round is open", async () => {
-    const env: TestEnv = {
-      ...baseEnv,
-      DB: mockDb((sql) => {
-        if (sql.includes("SELECT id, event_id FROM courts"))
-          return { id: "court-1", event_id: "event-1" };
-        if (sql.includes("SELECT state")) return { state: "results" };
-        return null;
-      }),
-    };
-
-    const response = await adminRequest(env, "/admin/courts/court-1", "PATCH", {
-      active: false,
-    });
-
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({
-      code: "round_locked",
-    });
   });
 
   it("disables court deletion", async () => {
@@ -286,32 +221,30 @@ describe("admin configuration routes", () => {
     },
   );
 
-  it.each([
-    {},
-    { winner: null },
-    { winner: "teamC" },
-    { teamAGames: 6, teamBGames: 4 },
-  ])("rejects a result without a valid winner: %o", async (body) => {
-    let updated = false;
-    const env: TestEnv = {
-      ...baseEnv,
-      DB: mockDb(
-        () => ({ state: "running" }),
-        () => {
-          updated = true;
-          return { success: true };
-        },
-      ),
-    };
-    const response = await adminRequest(
-      env,
-      "/admin/matches/match-1/result",
-      "PUT",
-      body,
-    );
-    expect(response.status).toBe(400);
-    expect(updated).toBe(false);
-  });
+  it.each([{}, { winner: "teamC" }, { teamAGames: 6, teamBGames: 4 }])(
+    "rejects a result without a valid winner: %o",
+    async (body) => {
+      let updated = false;
+      const env: TestEnv = {
+        ...baseEnv,
+        DB: mockDb(
+          () => ({ state: "running" }),
+          () => {
+            updated = true;
+            return { success: true };
+          },
+        ),
+      };
+      const response = await adminRequest(
+        env,
+        "/admin/matches/match-1/result",
+        "PUT",
+        body,
+      );
+      expect(response.status).toBe(400);
+      expect(updated).toBe(false);
+    },
+  );
 
   it("rejects saving results while a round is only published", async () => {
     let updated = false;

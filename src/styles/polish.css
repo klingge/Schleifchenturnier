@@ -10,208 +10,6 @@
   }
 }
 
-.duration-stepper {
-  display: grid;
-  grid-template-columns: 44px 64px 44px;
-  gap: var(--space-1);
-  align-items: center;
-}
-
-.event-settings-form .duration-stepper > button {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.event-settings-form .duration-stepper .duration-stepper-input {
-  width: 64px;
-  height: 44px;
-  padding-inline: var(--space-2);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  appearance: textfield;
-}
-
-.duration-stepper-input::-webkit-inner-spin-button,
-.duration-stepper-input::-webkit-outer-spin-button {
-  margin: 0;
-  appearance: none;
-}
-
-.event-settings-form {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.event-settings-form [data-slot="field"] {
-  gap: var(--space-3);
-}
-
-.manual-round-dialog {
-  min-width: 0;
-  max-height: calc(100dvh - 2rem);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 0;
-  overflow: hidden;
-  padding: 0;
-}
-
-.manual-round-dialog [data-slot="dialog-header"] {
-  padding: var(--space-4) var(--space-4) var(--space-3);
-}
-
-.manual-round-body {
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  overflow-y: auto;
-  padding: 0 var(--space-4) var(--space-4);
-}
-
-.manual-round-dialog [data-slot="dialog-footer"] {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-}
-
-.manual-round-courts {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.manual-round-court {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
-  background: var(--surface);
-}
-
-.manual-round-teams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.manual-round-court-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.manual-round-court-header > label,
-.manual-round-team,
-.manual-round-team label {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.manual-round-remove {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.manual-round-team {
-  flex: 1 1 220px;
-  min-width: 0;
-  border: 0;
-  padding: 0;
-}
-
-.manual-round-team legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  font-weight: 700;
-}
-
-.manual-select {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  color: var(--ink);
-  background: var(--surface-raised);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-}
-
-.manual-select:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.manual-round-sitting-out {
-  color: var(--muted);
-}
-
-.manual-round-sitting-out.has-sit-outs {
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--primary-soft);
-  color: var(--ink);
-}
-
-.manual-round-sitting-out p,
-.manual-round-hint {
-  margin: 0;
-}
-
-.manual-round-sitting-out.has-sit-outs p {
-  margin-top: var(--space-2);
-}
-
-.manual-round-add {
-  justify-self: start;
-}
-
-.round-plan-summary {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.round-plan-summary > span {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 650;
-}
-
-.round-plan-summary > strong {
-  color: var(--ink);
-}
-
-.round-plan-summary > p {
-  margin: var(--space-1) 0 0;
-  color: var(--muted);
-}
-
-.clock-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.control-rail {
-  min-width: 0;
-  display: grid;
-  gap: var(--space-4);
-}
-
-.court-edit-form {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.correction-dialog {
-  max-height: calc(100dvh - 2rem);
-  overflow: hidden;
-}
-
-.correction-dialog .correction-list {
-  max-height: min(54dvh, 600px);
-}
-
 /* --------------------------------------------------------------------------
    Shared club surfaces and interaction states.
    -------------------------------------------------------------------------- */
@@ -502,146 +300,16 @@ main:has(.login) {
   text-align: right;
 }
 
-/* Tournament control */
-
-.event-actions-trigger {
-  min-width: 44px;
-  min-height: 44px;
-}
-
 /* Courts and matches */
 
 .matches {
   gap: var(--space-4);
 }
 
-.match {
-  overflow: clip;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: var(--surface-raised);
-  box-shadow: 0 10px 26px rgb(0 42 71 / 8%);
-  transition:
-    transform var(--motion-state) var(--ease-out-expo),
-    border-color var(--motion-control) var(--ease-out-expo),
-    box-shadow var(--motion-control) var(--ease-out-expo);
-}
-
-.match:hover {
-  transform: translateY(-2px);
-  border-color: var(--primary);
-  box-shadow: 0 16px 34px rgb(0 42 71 / 12%);
-}
-
-.court-label {
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-raised);
-}
-
-.court-label strong {
-  color: var(--primary-strong);
-}
-
-.score-versus strong {
-  border-color: var(--line-strong);
-  background: var(--surface-raised);
-  color: var(--primary-strong);
-}
-
-.score-entry {
-  border-top-color: var(--line);
-  background: var(--surface-raised);
-}
-
-.score-picker button {
-  min-width: 44px;
-  min-height: 44px;
-}
-
 /* Participants and leaderboard */
 
-.players,
-.ranking {
+.players {
   gap: var(--space-2);
-}
-
-.player,
-.ranking > li > :is(button, .ranking-row) {
-  border-color: var(--line);
-  border-radius: 12px;
-  background: var(--surface-raised);
-}
-
-.player {
-  min-height: 64px;
-}
-
-.player:hover,
-.ranking > li > button:hover {
-  border-color: var(--line-strong);
-  background: var(--primary-soft);
-}
-
-.ranking > li > :is(button, .ranking-row).selected {
-  border-color: var(--primary);
-  background: var(--surface-tint);
-}
-
-.ranking-stats {
-  color: var(--primary-strong);
-}
-
-.win-tally {
-  color: var(--primary);
-}
-
-.player-status-button {
-  min-width: 104px;
-  min-height: 44px;
-  justify-self: end;
-  border-color: var(--line);
-  color: var(--muted);
-}
-
-.player-status-button:hover {
-  border-color: var(--line-strong);
-}
-
-.player-status-button.is-active {
-  border-color: var(--line-strong);
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-}
-
-.score-correction {
-  border-color: var(--line);
-  border-radius: 14px;
-  background: var(--surface-raised);
-}
-
-/* Public participant view */
-
-.detail {
-  border: 0;
-  border-radius: 16px;
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-soft);
-}
-
-/* State transitions */
-
-.save-state,
-.match.is-saving,
-.match.is-saved {
-  transition:
-    opacity var(--motion-state) var(--ease-out-expo),
-    transform var(--motion-state) var(--ease-out-expo),
-    background-color var(--motion-state) var(--ease-out-expo),
-    border-color var(--motion-state) var(--ease-out-expo);
-}
-
-.is-spinning {
-  animation-duration: 900ms;
 }
 
 /* Responsive behavior */
@@ -710,10 +378,6 @@ main:has(.login) {
   .events time {
     text-align: left;
   }
-
-  .match:hover {
-    transform: none;
-  }
 }
 
 @media (max-width: 520px) {
@@ -747,11 +411,6 @@ main:has(.login) {
   .event-meta {
     display: grid;
     gap: var(--space-1);
-  }
-
-  .player-status-button {
-    width: auto;
-    justify-self: start;
   }
 }
 
@@ -797,28 +456,6 @@ main:has(.login) {
 
 /* Public assignment hierarchy: court first, teams on the court, round tertiary */
 
-@media (max-width: 640px) {
-  .manual-round-dialog {
-    width: calc(100% - 1rem);
-    max-width: calc(100% - 1rem);
-    height: calc(100dvh - 1rem);
-    max-height: calc(100dvh - 1rem);
-  }
-
-  .manual-round-remove {
-    width: 44px;
-    padding: 0;
-  }
-
-  .manual-round-remove span {
-    display: none;
-  }
-
-  .manual-round-add {
-    width: 100%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -828,14 +465,4 @@ main:has(.login) {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-
-  .match:hover {
-    transform: none;
-  }
-}
-
-/* Utility admin surfaces */
-
-.detail {
-  align-content: stretch;
 }

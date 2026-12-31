@@ -1,5 +1,4 @@
 import type React from "react";
-import { useLocation } from "react-router-dom";
 import { DotsThreeVertical, SignOut } from "@phosphor-icons/react";
 import sgaLogo from "@/assets/sga-logo.png";
 import { Button as UiButton } from "@/components/ui/button";
@@ -32,18 +31,12 @@ export function Shell({
   children: React.ReactNode;
   logout?: LogoutHandler;
 }) {
-  const location = useLocation();
-  const eventMenuOwnsLogout = /^\/admin\/events\/[^/]+(?:\/|$)/.test(
-    location.pathname,
-  );
   return (
     <>
       <a className="skip-link" href="#main-content">
         Zum Inhalt springen
       </a>
-      <header
-        className={eventMenuOwnsLogout ? "shell-event-header" : undefined}
-      >
+      <header>
         <a className="brand" href={logout ? "/admin" : "/"}>
           <img
             src={sgaLogo}
@@ -57,7 +50,7 @@ export function Shell({
             <small>SG Arheilgen Tennis</small>
           </span>
         </a>
-        {logout && !eventMenuOwnsLogout && (
+        {logout && (
           <UiDropdownMenu>
             <UiDropdownMenuTrigger asChild>
               <UiButton

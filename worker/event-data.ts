@@ -2,10 +2,10 @@ import { pairKey, type MatchHistory } from "./matchmaker";
 
 export type DbRow = Record<string, unknown>;
 
-export const roundLockedBody = {
+export const eventClosedBody = {
   error:
-    "Teilnehmer und Plätze können nur zwischen Runden eines offenen Turniers geändert werden.",
-  code: "round_locked",
+    "Das Turnier ist beendet. Leute und Plätze lassen sich nicht mehr ändern.",
+  code: "event_closed",
 };
 
 export async function rows<T extends DbRow>(statement: D1PreparedStatement) {

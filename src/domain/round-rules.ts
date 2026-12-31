@@ -14,7 +14,6 @@ export type RoundState =
 export type VisibleRoundState = Exclude<RoundState, "discarded">;
 
 export type RoundPolicy = Readonly<{
-  configurationLocked: boolean;
   canGenerate: boolean;
   resultAccess: "closed" | "entry" | "correction";
   canComplete: boolean;
@@ -36,7 +35,6 @@ const transitions: Record<
 
 const policies = {
   published: {
-    configurationLocked: true,
     canGenerate: true,
     resultAccess: "closed",
     canComplete: false,
@@ -44,7 +42,6 @@ const policies = {
     allowedActions: ["start"],
   },
   running: {
-    configurationLocked: true,
     canGenerate: false,
     resultAccess: "entry",
     canComplete: true,
@@ -52,7 +49,6 @@ const policies = {
     allowedActions: ["pause", "end", "skip"],
   },
   paused: {
-    configurationLocked: true,
     canGenerate: false,
     resultAccess: "entry",
     canComplete: true,
@@ -60,7 +56,6 @@ const policies = {
     allowedActions: ["resume", "end", "skip"],
   },
   results: {
-    configurationLocked: true,
     canGenerate: false,
     resultAccess: "entry",
     canComplete: true,
@@ -68,7 +63,6 @@ const policies = {
     allowedActions: [],
   },
   completed: {
-    configurationLocked: false,
     canGenerate: true,
     resultAccess: "correction",
     canComplete: false,
@@ -76,7 +70,6 @@ const policies = {
     allowedActions: [],
   },
   discarded: {
-    configurationLocked: false,
     canGenerate: false,
     resultAccess: "closed",
     canComplete: false,
@@ -86,7 +79,6 @@ const policies = {
 } as const satisfies Record<RoundState, RoundPolicy>;
 
 const noRoundPolicy: RoundPolicy = {
-  configurationLocked: false,
   canGenerate: true,
   resultAccess: "closed",
   canComplete: false,

@@ -412,7 +412,7 @@ describe("Genau ein Turnier pro Schlüssel", () => {
             keyVersion: 1,
             eventId: null,
           },
-          { name, durationMinutes: 15, plannedRoundCount: null },
+          { name, durationMinutes: 15, plannedRoundCount: null, courts: 0 },
         ),
       ).toBeNull();
       expect(
@@ -442,7 +442,7 @@ describe("Genau ein Turnier pro Schlüssel", () => {
             keyVersion: 1,
             eventId: null,
           },
-          { name, durationMinutes: 15, plannedRoundCount: null },
+          { name, durationMinutes: 15, plannedRoundCount: null, courts: 0 },
         ),
       ).rejects.toThrow("test_assignment_failure");
       expect(

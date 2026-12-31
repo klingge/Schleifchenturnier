@@ -184,23 +184,19 @@ describe("Turnierdauer und Abschluss mit D1", () => {
     expect((await data(id)).event.finished_at).toBeNull();
   });
 
-  test("permits planning only before publication and between rounds", async () => {
+  test("allows changing the plan during a round but never below the current one", async () => {
     const id = await fixture();
     await ok(`/events/${id}`, { plannedRoundCount: 3 }, "PATCH");
-    const round = await draw(id);
-    expect(
-      (await request(`/events/${id}`, { plannedRoundCount: 4 }, "PATCH"))
-        .status,
-    ).toBe(409);
-    expect((await request(`/events/${id}/finish`, {})).status).toBe(409);
-    await score(round);
-    expect((await request(`/events/${id}/finish`, {})).status).toBe(409);
-    await ok(`/rounds/${round.id}/complete`, {});
+    await play(id);
     expect(
       (await request(`/events/${id}`, { plannedRoundCount: 1 }, "PATCH"))
         .status,
     ).toBe(400);
-    await ok(`/events/${id}`, { plannedRoundCount: null }, "PATCH");
+    const round = await draw(id);
+    expect(
+      (await request(`/events/${id}`, { plannedRoundCount: 1 }, "PATCH"))
+        .status,
+    ).toBe(400);
     const old = (await data(id)).event.revision;
     await ok(
       `/events/${id}`,
@@ -211,12 +207,108 @@ describe("Turnierdauer und Abschluss mit D1", () => {
       (
         await request(
           `/events/${id}`,
-          { plannedRoundCount: 2, expectedRevision: old },
+          { plannedRoundCount: 4, expectedRevision: old },
           "PATCH",
         )
       ).status,
     ).toBe(409);
-    expect((await data(id)).event.planned_round_count).toBeNull();
+    await ok(`/events/${id}`, { plannedRoundCount: 2 }, "PATCH");
+    await score(round);
+    await ok(`/rounds/${round.id}/complete`, {});
+    expect((await data(id)).event.finished_at).not.toBeNull();
+  });
+
+  test("lets people and courts change during a round, starting with the next draw", async () => {
+    const id = await fixture();
+    const round = await draw(id);
+    await ok(`/rounds/${round.id}/action`, { action: "start" });
+    for (const name of ["Emil", "Frida", "Gül", "Hans"])
+      await ok(`/events/${id}/players`, { name });
+    await ok(`/events/${id}/courts`, { name: "Platz 2" });
+    const anna = (await data(id)).players.find(
+      (player) => player.display_name === "Anna",
+    )!;
+    await ok(`/players/${anna.id}`, { active: false, name: "Annika" }, "PATCH");
+    const during = await data(id);
+    expect(during.currentRound!.matches).toEqual(round.matches);
+    expect(during.currentRound!.sitting_out_player_ids).toEqual([]);
+    await ok(
+      `/matches/${round.matches[0].id}/result`,
+      { winner: "teamA" },
+      "PUT",
+    );
+    await ok(`/rounds/${round.id}/complete`, {});
+    const next = await draw(id);
+    const people = [
+      ...next.matches.flatMap((match) => [
+        match.team_a_player_1_id,
+        match.team_a_player_2_id,
+        match.team_b_player_1_id,
+        match.team_b_player_2_id,
+      ]),
+      ...next.sitting_out_player_ids,
+    ];
+    expect(people).toHaveLength(7);
+    expect(people).not.toContain(anna.id);
+  });
+
+  test("takes a result back only while the round is open", async () => {
+    const id = await fixture();
+    const round = await draw(id);
+    await score(round);
+    const path = `/matches/${round.matches[0].id}/result`;
+    await ok(path, { winner: null }, "PUT");
+    const open = await data(id);
+    expect(open.currentRound!.matches[0]).toMatchObject({
+      winner: null,
+      result_type: "pending",
+    });
+    expect(open.leaderboard.every((player) => player.wins === 0)).toBe(true);
+    expect((await request(`/rounds/${round.id}/complete`, {})).status).toBe(
+      409,
+    );
+    await ok(path, { winner: "teamB" }, "PUT");
+    await ok(`/rounds/${round.id}/complete`, {});
+    expect((await request(path, { winner: null }, "PUT")).status).toBe(409);
+  });
+
+  test("drops a drawn but never started round when the tournament ends", async () => {
+    const id = await fixture(5);
+    await draw(id);
+    expect((await request(`/events/${id}/finish`, {})).status).toBe(409);
+    await play(id);
+    await draw(id);
+    await ok(`/events/${id}/finish`, {});
+    const final = await data(id);
+    expect(final.event.finished_at).not.toBeNull();
+    expect(final.rounds.map((round) => round.state)).toEqual(["completed"]);
+    expect(
+      final.leaderboard.reduce((sum, player) => sum + player.wins, 0),
+    ).toBe(2);
+  });
+
+  test("creates numbered courts with the event and renames it later", async () => {
+    const created = await (
+      await ok("/events", {
+        name: "Mit Plätzen",
+        durationMinutes: 20,
+        courts: 3,
+      })
+    ).json<EventData>();
+    expect(created.courts.map((court) => court.name)).toEqual([
+      "Platz 1",
+      "Platz 2",
+      "Platz 3",
+    ]);
+    await ok(`/events/${created.event.id}`, { name: "Sommerfest" }, "PATCH");
+    expect((await data(created.event.id)).event).toMatchObject({
+      name: "Sommerfest",
+      default_round_duration_seconds: 1200,
+    });
+    expect(
+      (await request("/events", { name: "X", durationMinutes: 20, courts: 14 }))
+        .status,
+    ).toBe(400);
   });
 
   test("redraws retain the round number and discarded pairs never enter the result", async () => {

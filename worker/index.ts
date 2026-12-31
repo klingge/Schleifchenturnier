@@ -23,7 +23,7 @@ import {
   buildHistory,
   loadEvent,
   loadPublicEvent,
-  roundLockedBody,
+  eventClosedBody,
   rows,
   type DbRow,
 } from "./event-data";
@@ -52,6 +52,7 @@ const eventInput = z.object({
     .optional(),
   durationMinutes: z.coerce.number().int().min(1).max(240),
   plannedRoundCount: plannedRoundCount.default(null),
+  courts: z.number().int().min(0).max(13).default(0),
 });
 const playerInput = z.object({ name: z.string().trim().min(1).max(40) });
 const courtSkinInput = z.enum(["green", "clay", "hard"]);
@@ -79,6 +80,7 @@ const manualRoundInput = z.object({
 });
 const eventUpdateInput = z
   .object({
+    name: z.string().trim().min(1).max(100).optional(),
     status: z.enum(["active", "archived"]).optional(),
     durationMinutes: durationMinutes.optional(),
     plannedRoundCount: plannedRoundCount.optional(),
@@ -86,6 +88,7 @@ const eventUpdateInput = z
   })
   .refine(
     (value) =>
+      value.name !== undefined ||
       value.status !== undefined ||
       value.durationMinutes !== undefined ||
       value.plannedRoundCount !== undefined,
@@ -156,9 +159,9 @@ admin.patch("/events/:id", async (c) => {
   if (!state) return c.json({ error: "Veranstaltung nicht gefunden." }, 404);
   checkRevision(state.event.revision, body.data.expectedRevision);
   if (
-    (body.data.durationMinutes !== undefined &&
-      (state.policy.finished || state.policy.archived)) ||
-    (body.data.plannedRoundCount !== undefined && !state.policy.canPlan)
+    (body.data.durationMinutes !== undefined ||
+      body.data.plannedRoundCount !== undefined) &&
+    state.policy.configurationLocked
   )
     return c.json(
       {
@@ -169,12 +172,12 @@ admin.patch("/events/:id", async (c) => {
     );
   if (
     body.data.plannedRoundCount !== undefined &&
-    !validRoundPlan(body.data.plannedRoundCount, state.round?.round_number ?? 0)
+    !validRoundPlan(body.data.plannedRoundCount, state.policy.minRounds)
   )
     return c.json(
       {
         error:
-          "Die Rundenanzahl muss über der bereits abgeschlossenen Rundenzahl liegen.",
+          "So viele Runden sind schon gespielt. Plane mindestens eine mehr.",
       },
       400,
     );
@@ -187,13 +190,15 @@ admin.patch("/events/:id", async (c) => {
   await mutateEvent(c.env.DB, state.event.id, state.event.revision, [
     c.env.DB.prepare(
       `UPDATE events
-     SET status = COALESCE(?, status),
+     SET name = COALESCE(?, name),
+         status = COALESCE(?, status),
          archived_at = CASE WHEN ? IS NULL THEN archived_at ELSE ? END,
          default_round_duration_seconds = COALESCE(?, default_round_duration_seconds),
          planned_round_count = CASE WHEN ? THEN ? ELSE planned_round_count END,
          updated_at = ?
      WHERE id = ?`,
     ).bind(
+      body.data.name ?? null,
       status,
       status,
       archivedAt,
@@ -229,6 +234,9 @@ admin.post("/events/:id/finish", async (c) => {
     c.env.DB.prepare(
       "UPDATE events SET finished_at = ?, updated_at = ? WHERE id = ?",
     ).bind(timestamp, timestamp, state.event.id),
+    c.env.DB.prepare(
+      "UPDATE rounds SET state = 'discarded', discarded_at = ? WHERE event_id = ? AND state = 'published'",
+    ).bind(timestamp, state.event.id),
   ]);
   return c.json({ ok: true });
 });
@@ -247,12 +255,7 @@ admin.post("/events/:id/resume", async (c) => {
       { error: "Dieses Turnier kann derzeit nicht fortgesetzt werden." },
       409,
     );
-  if (
-    !validRoundPlan(
-      input.data.plannedRoundCount,
-      state.round?.round_number ?? 0,
-    )
-  )
+  if (!validRoundPlan(input.data.plannedRoundCount, state.policy.minRounds))
     return c.json(
       {
         error: "Plane mindestens eine weitere Runde oder wähle Selbst beenden.",
@@ -299,7 +302,7 @@ admin.post("/events/:id/players", async (c) => {
   if (!configuration)
     return c.json({ error: "Veranstaltung nicht gefunden." }, 404);
   if (configuration.policy.configurationLocked)
-    return c.json(roundLockedBody, 409);
+    return c.json(eventClosedBody, 409);
   const used = new Set(
     (
       await rows(
@@ -350,7 +353,7 @@ admin.patch("/players/:id", async (c) => {
   if (!configuration)
     return c.json({ error: "Veranstaltung nicht gefunden." }, 404);
   if (configuration.policy.configurationLocked)
-    return c.json(roundLockedBody, 409);
+    return c.json(eventClosedBody, 409);
   await mutateEvent(
     c.env.DB,
     configuration.event.id,
@@ -385,7 +388,7 @@ admin.post("/events/:id/courts", async (c) => {
   if (!configuration)
     return c.json({ error: "Veranstaltung nicht gefunden." }, 404);
   if (configuration.policy.configurationLocked)
-    return c.json(roundLockedBody, 409);
+    return c.json(eventClosedBody, 409);
   const existing = await rows(
     c.env.DB.prepare(
       "SELECT id, name, position FROM courts WHERE event_id = ? ORDER BY position",
@@ -462,7 +465,7 @@ admin.patch("/courts/:id", async (c) => {
   if (!configuration)
     return c.json({ error: "Veranstaltung nicht gefunden." }, 404);
   if (configuration.policy.configurationLocked)
-    return c.json(roundLockedBody, 409);
+    return c.json(eventClosedBody, 409);
   if (input.data.name !== undefined) {
     const duplicate = await c.env.DB.prepare(
       "SELECT id FROM courts WHERE event_id = ? AND name = ? COLLATE NOCASE AND id <> ?",
@@ -732,7 +735,7 @@ admin.post("/rounds/:id/action", async (c) => {
 
 admin.put("/matches/:id/result", async (c) => {
   const input = z
-    .object({ winner: z.enum(["teamA", "teamB"]) })
+    .object({ winner: z.enum(["teamA", "teamB"]).nullable() })
     .safeParse(await c.req.json().catch(() => ({})));
   if (!input.success)
     return c.json({ error: "Bitte wählen, welches Doppel gewonnen hat." }, 400);
@@ -742,7 +745,9 @@ admin.put("/matches/:id/result", async (c) => {
     .bind(c.req.param("id"))
     .first<{ state: RoundState }>();
   if (!match) return c.json({ error: "Match nicht gefunden." }, 404);
-  if (getRoundPolicy(match.state).resultAccess === "closed")
+  const access = getRoundPolicy(match.state).resultAccess;
+  // Only an open round may lose a result again; a completed one always has a winner.
+  if (access === "closed" || (input.data.winner === null && access !== "entry"))
     return c.json(
       {
         error:
@@ -751,9 +756,13 @@ admin.put("/matches/:id/result", async (c) => {
       409,
     );
   await c.env.DB.prepare(
-    "UPDATE matches SET winner = ?, result_type = 'played' WHERE id = ?",
+    "UPDATE matches SET winner = ?, result_type = ? WHERE id = ?",
   )
-    .bind(input.data.winner, c.req.param("id"))
+    .bind(
+      input.data.winner,
+      input.data.winner === null ? "pending" : "played",
+      c.req.param("id"),
+    )
     .run();
   return c.json({ ok: true });
 });
