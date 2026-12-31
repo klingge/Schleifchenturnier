@@ -6,7 +6,7 @@ import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
 import { expectPeople } from "./expected-people";
 import { Board, MainButton, Notice, QuietButton, Sheet } from "./parts";
-import { counted, halfHours, planCost, playingTime } from "./plan-text";
+import { bothTimes, counted, halfHours, planCost } from "./plan-text";
 import { Stepper } from "./Stepper";
 
 const today = () =>
@@ -82,6 +82,8 @@ export function CreatePage({
       setPending(false);
     }
   }
+
+  const times = plan && bothTimes(plan);
 
   return (
     <Board>
@@ -181,15 +183,14 @@ export function CreatePage({
         </div>
       </Sheet>
       <div className="unten">
-        <MainButton
-          disabled={!plan || pending}
-          onClick={() => void create()}
-          sub={
-            plan &&
-            `${counted(plan.rounds, "Runde", "Runden")}, ${plan.players} Leute, ${playingTime(plan.totalMinutes)}`
-          }
-        >
-          {pending ? "Moment …" : "Weiter"}
+        <MainButton disabled={!plan || pending} onClick={() => void create()}>
+          <span>{pending ? "Moment …" : "Weiter"}</span>
+          {times && (
+            <span className="zeiten">
+              <b>{times.playing} Spielzeit</b>
+              <small>mit Pausen ca. {times.overall}</small>
+            </span>
+          )}
         </MainButton>
         <div className="zweit">
           {refreshSession ? (

@@ -7,13 +7,25 @@ import {
 export const counted = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-export function playingTime(minutes: number) {
+function playingTime(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return [hours && `${hours} Std.`, rest && `${rest} Min.`]
     .filter(Boolean)
     .join(" ");
 }
+
+/** Estimated break between two rounds, only for the overall duration. */
+const CHANGEOVER_MINUTES = 5;
+
+const clock = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} Std.`;
+
+/** Pure playing time and the estimated time including the breaks. */
+export const bothTimes = ({ rounds, totalMinutes }: TournamentPlan) => ({
+  playing: clock(totalMinutes),
+  overall: clock(totalMinutes + (rounds - 1) * CHANGEOVER_MINUTES),
+});
 
 export const halfHours = (minutes: number) =>
   `${Math.floor(minutes / 60)}${minutes % 60 ? "½" : ""} Std.`;
