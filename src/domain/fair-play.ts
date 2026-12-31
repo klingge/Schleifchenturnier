@@ -29,15 +29,18 @@ export type PlanOptions = {
   /** Grenzen der reinen Spielzeit je Runde. */
   minRoundMinutes: number;
   maxRoundMinutes: number;
+  /** Rundenlängen sind Vielfache davon, damit sie sich gut merken lassen. */
+  roundMinutesStep: number;
 };
 
 export const defaultPlanOptions: PlanOptions = {
   minRoundMinutes: 15,
   maxRoundMinutes: 25,
+  roundMinutesStep: 5,
 };
 
 export type TournamentPlan = {
-  /** "exact" passt zu Dauer und Leuten, sonst weicht genau dieser Wert ab. */
+  /** Was vom Wunsch abweicht. Bei "players" darf auch die Dauer etwas abweichen. */
   fit: "exact" | "duration" | "players";
   players: number;
   rounds: number;
@@ -203,11 +206,14 @@ type Losses = {
   roundLength: number;
 };
 
+/** Bei anderer Personenzahl höchstens dieser Anteil der Spielzeit daneben. */
+const MAX_PLAYERS_DEVIATION = 0.1;
+
 const lossWeights: Losses = {
   duration: 1,
   idleCourts: 1,
   unmet: 0.5,
-  roundLength: 0.25,
+  roundLength: 0.5,
 };
 
 const lossKeys = Object.keys(lossWeights) as (keyof Losses)[];
@@ -234,14 +240,15 @@ function plansFor(
   );
   const candidates: Candidate[] = [];
   for (let rounds = 1; rounds <= maxRounds; rounds += 1) {
-    const available = Math.floor(totalMinutes / rounds);
+    // Die glatte Rundenlänge, die der Wunschdauer am nächsten kommt.
+    const { roundMinutesStep: step } = options;
+    const nearest = Math.ceil(totalMinutes / rounds / step - 0.5) * step;
     const roundMinutes = Math.min(
       options.maxRoundMinutes,
-      Math.max(options.minRoundMinutes, available),
+      Math.max(options.minRoundMinutes, nearest),
     );
     const total = rounds * roundMinutes;
-    // Übrige Minuten, die sich nur nicht glatt auf die Runden verteilen, zählen nicht.
-    const durationDelta = roundMinutes === available ? 0 : total - totalMinutes;
+    const durationDelta = total - totalMinutes;
     if (Math.abs(durationDelta) > maxDeviation) continue;
     const schedule = fairSchedule(Array(players).fill(0), courts, rounds);
     if (!schedule) continue;
@@ -304,7 +311,11 @@ export function suggestPlans(
     const best = plansFor(
       { ...input, players: players + playersDelta },
       options,
-    ).find((plan) => plan.fit === "exact");
+    ).find(
+      ({ tradeoffs }) =>
+        Math.abs(tradeoffs.durationDelta) <=
+        totalMinutes * MAX_PLAYERS_DEVIATION,
+    );
     if (best)
       plans.push({
         ...best,

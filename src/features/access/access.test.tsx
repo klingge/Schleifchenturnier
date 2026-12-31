@@ -167,6 +167,37 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
     });
     expect(screen.getByText("Noch 12 Namen")).toBeTruthy();
   });
+  it("creates a tournament with rounds and minutes set by hand", async () => {
+    session = { ...organizer, eventId: null };
+    const normal = handler;
+    let body: Record<string, unknown> = {};
+    handler = (path, init) => {
+      if (path === "/api/admin/events" && init?.method === "POST") {
+        body = JSON.parse(String(init.body));
+        session = organizer;
+        return response(event, 201);
+      }
+      return normal(path, init);
+    };
+    open();
+    const press = async (name: string | RegExp) =>
+      fireEvent.click(await screen.findByRole("button", { name }));
+    // Starts from the suggestion for 14 people: 7 rounds of 25 minutes.
+    await press("Selbst einstellen");
+    await press("Teilnehmer verringern");
+    await press("Runden verringern");
+    await press("Min. je Runde verringern");
+    expect(screen.getByText(/^Nicht alle spielen gleich oft/)).toBeTruthy();
+    expect(screen.getByText("2:24 Std. Spielzeit")).toBeTruthy();
+    expect(screen.getByText("mit Pausen ca. 2:49 Std.")).toBeTruthy();
+    await press(/^Weiter/);
+    await screen.findByText("Noch 13 Namen");
+    expect(body).toMatchObject({
+      plannedRoundCount: 6,
+      durationMinutes: 24,
+      courts: 3,
+    });
+  });
   it("uses key login by default and opens the assigned tournament without requesting global data", async () => {
     const normal = handler;
     handler = (path, init) => {
