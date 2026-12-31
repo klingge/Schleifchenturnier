@@ -245,6 +245,43 @@ describe("Runde", () => {
     expect((await button("Losen")).hasAttribute("disabled")).toBe(true);
     expect(writes()[0].body).toEqual({ action: "end" });
   });
+  it("rings once when the time runs out, also on another page", async () => {
+    const starts = vi.fn();
+    const silenced = vi.fn();
+    const node = () => ({
+      connect: () => {},
+      disconnect: silenced,
+      start: starts,
+      stop: () => {},
+      frequency: { value: 0 },
+      gain: {
+        value: 0,
+        setValueAtTime: () => {},
+        linearRampToValueAtTime: () => {},
+      },
+    });
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "running";
+        currentTime = 0;
+        createOscillator = node;
+        createGain = node;
+      },
+    );
+    setRound({
+      ...roundOf(1, "running"),
+      expires_at: new Date(Date.now() + 700).toISOString(),
+    });
+    open("/leute");
+    fireEvent.click(await screen.findByRole("heading", { name: /Leute/ }));
+    await vi.waitFor(() => expect(starts).toHaveBeenCalled(), 3000);
+    // Four beeps in each of eight seconds.
+    expect(starts).toHaveBeenCalledTimes(32);
+    expect(silenced).not.toHaveBeenCalled();
+    fireEvent.click(document.body);
+    expect(silenced).toHaveBeenCalledTimes(1);
+  });
   it("shows the round somebody else has drawn instead of drawing another", async () => {
     open();
     await button("Losen");

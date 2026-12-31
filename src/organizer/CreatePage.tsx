@@ -6,7 +6,7 @@ import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
 import { expectPeople } from "./expected-people";
 import { Board, MainButton, Notice, QuietButton, Sheet } from "./parts";
-import { counted, halfHours, planCost, roughTime } from "./plan-text";
+import { bothTimes, counted, halfHours, planCost } from "./plan-text";
 import { Stepper } from "./Stepper";
 
 const today = () =>
@@ -83,6 +83,8 @@ export function CreatePage({
     }
   }
 
+  const times = plan && bothTimes(plan);
+
   return (
     <Board>
       <Sheet title={<h1 className="titel">Neues Turnier</h1>}>
@@ -95,7 +97,7 @@ export function CreatePage({
           onChange={(courts) => change({ courts })}
         />
         <Stepper
-          label="Leute"
+          label="Teilnehmer"
           value={input.players}
           min={4}
           max={60}
@@ -103,7 +105,7 @@ export function CreatePage({
           onChange={(players) => change({ players })}
         />
         <Stepper
-          label="Dauer etwa"
+          label="Spielzeit"
           value={input.totalMinutes}
           text={halfHours(input.totalMinutes)}
           width={90}
@@ -174,22 +176,21 @@ export function CreatePage({
           })}
           {!plan && (
             <p className="text">
-              Bei dieser Dauer kommen nicht alle gleich oft dran. Plane mehr
-              Zeit ein oder ändere die Zahl der Leute.
+              Bei dieser Spielzeit kommen nicht alle gleich oft dran. Plane mehr
+              Zeit ein oder ändere die Zahl der Teilnehmer.
             </p>
           )}
         </div>
       </Sheet>
       <div className="unten">
-        <MainButton
-          disabled={!plan || pending}
-          onClick={() => void create()}
-          sub={
-            plan &&
-            `${counted(plan.rounds, "Runde", "Runden")}, ${plan.players} Leute, ${roughTime(plan.totalMinutes)}`
-          }
-        >
-          {pending ? "Moment …" : "Weiter"}
+        <MainButton disabled={!plan || pending} onClick={() => void create()}>
+          <span>{pending ? "Moment …" : "Weiter"}</span>
+          {times && (
+            <span className="zeiten">
+              <b>{times.playing} Spielzeit</b>
+              <small>mit Pausen ca. {times.overall}</small>
+            </span>
+          )}
         </MainButton>
         <div className="zweit">
           {refreshSession ? (

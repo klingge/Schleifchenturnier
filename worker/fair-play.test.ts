@@ -85,22 +85,22 @@ describe("suggestPlans", () => {
   it("offers three plans without changing the number of 23 people on 5 courts", () => {
     const plans = suggestPlans({ courts: 5, players: 23, totalMinutes: 180 });
     expect(plans.map(({ fit, rounds }) => [fit, rounds])).toEqual([
-      ["duration", 10],
-      ["exact", 6],
+      ["exact", 10],
+      ["duration", 14],
       ["duration", 5],
     ]);
     expect(plans[0]).toMatchObject({
       gamesPerPlayer: 8,
       sitOutsPerPlayer: 2,
-      roundMinutes: 15,
-      totalMinutes: 195,
-      tradeoffs: { durationDelta: 15, playersDelta: 0, idleMatches: 4 },
+      roundMinutes: 18,
+      totalMinutes: 180,
+      tradeoffs: { durationDelta: 0, playersDelta: 0, idleMatches: 4 },
     });
   });
 
   it("never lets anybody sit out with perfect numbers", () => {
     const plans = suggestPlans({ courts: 3, players: 12, totalMinutes: 180 });
-    expect(plans.map((plan) => plan.rounds)).toEqual([7, 8, 6]);
+    expect(plans.map((plan) => plan.rounds)).toEqual([9, 8, 10]);
     expect(plans.every((plan) => plan.fit === "exact")).toBe(true);
     expect(plans.every((plan) => plan.sitOutsPerPlayer === 0)).toBe(true);
   });
@@ -114,9 +114,9 @@ describe("suggestPlans", () => {
         totalMinutes,
       ]),
     ).toEqual([
-      ["duration", 5, 95],
-      ["players", 4, 58],
-      ["players", 6, 58],
+      ["duration", 5, 75],
+      ["players", 4, 60],
+      ["players", 6, 60],
     ]);
   });
 
@@ -131,8 +131,7 @@ describe("suggestPlans", () => {
   });
 
   it("keeps its promise in the real draw for every common size", () => {
-    const { changeoverMinutes, minRoundMinutes, maxRoundMinutes } =
-      defaultPlanOptions;
+    const { minRoundMinutes, maxRoundMinutes } = defaultPlanOptions;
     for (let courts = 1; courts <= 8; courts += 1)
       for (let players = 4; players <= 40; players += 1)
         for (const totalMinutes of [60, 120, 180, 240])
@@ -148,8 +147,7 @@ describe("suggestPlans", () => {
               new Set([plan.gamesPerPlayer]),
             );
             expect(plan.totalMinutes, label).toBe(
-              plan.rounds * (plan.roundMinutes + changeoverMinutes) -
-                changeoverMinutes,
+              plan.rounds * plan.roundMinutes,
             );
             expect(plan.roundMinutes, label).toBeGreaterThanOrEqual(
               minRoundMinutes,

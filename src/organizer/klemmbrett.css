@@ -510,6 +510,21 @@ body {
   font-size: 17px;
   font-weight: 700;
 }
+/* Next to the word: playing time large, with breaks small below */
+.brett .etikett:has(.zeiten) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.zeiten {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+.zeiten b {
+  font-size: 21px;
+}
 .brett .etikett:active:not(:disabled) {
   transform: translateY(8px);
   box-shadow: none;
