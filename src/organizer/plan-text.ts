@@ -38,7 +38,8 @@ export function planCost(plan: TournamentPlan, input: PlanInput) {
   const several = plan.courtsPerRound.some((used) => used < full - 1);
   return (
     [
-      playersDelta && `geht mit ${plan.players} statt ${input.players} Leuten`,
+      playersDelta &&
+        `geht mit ${plan.players} statt ${input.players} Teilnehmern`,
       durationDelta &&
         `${playingTime(Math.abs(durationDelta))} ${durationDelta > 0 ? "länger" : "kürzer"}`,
       idle &&

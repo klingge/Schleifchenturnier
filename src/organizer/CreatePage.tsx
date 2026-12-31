@@ -97,7 +97,7 @@ export function CreatePage({
           onChange={(courts) => change({ courts })}
         />
         <Stepper
-          label="Leute"
+          label="Teilnehmer"
           value={input.players}
           min={4}
           max={60}
@@ -177,7 +177,7 @@ export function CreatePage({
           {!plan && (
             <p className="text">
               Bei dieser Spielzeit kommen nicht alle gleich oft dran. Plane mehr
-              Zeit ein oder ändere die Zahl der Leute.
+              Zeit ein oder ändere die Zahl der Teilnehmer.
             </p>
           )}
         </div>
