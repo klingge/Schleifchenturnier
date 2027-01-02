@@ -30,6 +30,7 @@ export function SlipPicker({
   done = "Fertig",
   doneDisabled = false,
   extra,
+  offer,
   onDone,
   onAdd,
   onToggle,
@@ -50,6 +51,8 @@ export function SlipPicker({
   doneDisabled?: boolean;
   /** Another quiet button next to the one for renaming. */
   extra?: ReactNode;
+  /** Takes the place of the notes while there is something to offer. */
+  offer?: ReactNode;
   onDone(): void;
   onAdd(name: string): Promise<boolean>;
   onToggle(slip: Slip): void;
@@ -166,9 +169,15 @@ export function SlipPicker({
         >
           {done}
         </MainButton>
-        <p className="notiz" aria-live="polite">
-          {renaming ? "Zettel antippen und neu beschriften." : notes}
-        </p>
+        <div aria-live="polite">
+          {offer && !renaming ? (
+            offer
+          ) : (
+            <p className="notiz">
+              {renaming ? "Zettel antippen und neu beschriften." : notes}
+            </p>
+          )}
+        </div>
         <div className="zweit">
           {!locked && slips.length > 0 && (
             <QuietButton

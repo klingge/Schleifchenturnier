@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import type { Player } from "@/domain/tournament";
 import { useApp } from "./app-context";
-import { fairnessNote, roundStatus } from "./round-status";
+import { timeChange } from "./plan-text";
+import { QuietButton } from "./parts";
+import { betterRoundCount, fairnessNote, roundStatus } from "./round-status";
 import { SlipPicker } from "./SlipPicker";
 
 /** Everybody in the tournament; tapping a slip means having a longer break. */
@@ -40,13 +42,46 @@ export function PeoplePage() {
   const second = round
     ? policy.finalRound
       ? ""
-      : `Gilt ab Runde ${round.round_number + 1}.`
+      : `Gilt ab Runde ${round.round_number + 1}. ${event.planned_round_count === null ? "" : fairnessNote(data)}`
     : active < 4
       ? ""
       : fairnessNote(data);
 
+  const planned = event.planned_round_count;
+  const better = betterRoundCount(data);
+  const adjust = (plannedRoundCount: number) =>
+    change({
+      path: `/admin/events/${event.id}`,
+      method: "PATCH",
+      body: { plannedRoundCount },
+      patch: (current) => ({
+        ...current,
+        event: { ...current.event, planned_round_count: plannedRoundCount },
+      }),
+    });
+
   return (
     <SlipPicker
+      offer={
+        planned !== null &&
+        better !== null && (
+          <div className="angebot">
+            <p>
+              Mit <b>{better} Runden</b> ist es wieder fair.
+              <small>
+                {timeChange(
+                  planned,
+                  better,
+                  event.default_round_duration_seconds / 60,
+                )}
+              </small>
+            </p>
+            <QuietButton onClick={() => void adjust(better)}>
+              Anpassen
+            </QuietButton>
+          </div>
+        )
+      }
       title="Teilnehmer"
       slips={players.map((player) => ({
         id: player.id,

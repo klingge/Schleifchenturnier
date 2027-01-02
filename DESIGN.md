@@ -32,6 +32,7 @@ Die Organisator-App unter `/admin` steht in `src/organizer/klemmbrett.css`; dort
 - **Zeit:** Während der Runde rieselt Aschesand ins Glas. Volles Glas bedeutet Abpfiff, dazu piept es wie ein Wecker, bis jemand tippt, höchstens acht Sekunden. Solange die Zeit läuft, bleibt der Bildschirm an. In der letzten Minute wird die Zeit gelb und der Strahl dicker. Es gibt keine Uhrzeiten, und nur die Turnierleitung sieht die Zeit.
 - **Auswahl:** Ausgewählt wird mit dem Kuli: Plätze und Spielzeiten werden im Kästchen angekreuzt, Namenszettel zum Tauschen oder Umbenennen eingekringelt. Blaue Rahmen gibt es nur als Fokusring für die Tastatur.
 - **Empfehlung:** In der Liste der Rundenzahlen steht von Hand „empfohlen“, wo immer alle Plätze besetzt sind, sonst dort, wo am wenigsten leer bleibt. Wählbar bleibt alles.
+- **Angebot bei Zu- und Abgängen:** Geht es mit der geplanten Rundenzahl nicht mehr auf, klebt auf der Teilnehmerseite ein Zettel mit der nächstgelegenen fairen Rundenzahl und dem Unterschied in der Spielzeit. Wer ihn nicht beachtet, ändert nichts.
 - **Auslosung:** Die Zettel fliegen in unter zwei Sekunden ins Glas, werden geschüttelt und verteilen sich. Ein Tipp überspringt das. Bei `prefers-reduced-motion: reduce` und in versteckten Tabs entfällt jede Bewegung.
 - **Schleifchen:** Die rote Schleife steht nur für einen Sieg.
 - **Schrift:** Archivo für Gedrucktes, Patrick Hand für alles von Hand. Namen werden kleiner statt abgeschnitten.
