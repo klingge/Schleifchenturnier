@@ -149,7 +149,7 @@ describe("participant app", () => {
     render(<ParticipantApp slug="demo" />);
     await settle();
     fireEvent.click(button("Nur die Rangliste ansehen"));
-    expect(screen.getByText("4 Leute spielen mit.")).toBeTruthy();
+    expect(screen.getByText("4 Teilnehmer spielen mit.")).toBeTruthy();
     fireEvent.click(button("Namen wählen"));
     expect(screen.getByText("Wer bist du?")).toBeTruthy();
   });

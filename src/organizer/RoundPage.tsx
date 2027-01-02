@@ -182,7 +182,7 @@ export function RoundPage() {
           Rangliste
         </Link>
         <Link className="knopf" to={`${base}/leute`}>
-          Leute
+          Teilnehmer
         </Link>
         <Link className="knopf ist-umriss" to={`${base}/mehr`}>
           Mehr

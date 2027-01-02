@@ -130,7 +130,13 @@ afterEach(() => {
 
 /** Leads through the creation with names that are already written down. */
 async function finishDraft() {
-  for (const name of ["Weiter", "Weiter", /^Fertig/])
+  for (const name of [
+    "Weiter",
+    "Platz 1",
+    "Weiter",
+    "6 Runden mit 20 Minuten",
+    /^Fertig/,
+  ])
     fireEvent.click(await screen.findByRole("button", { name }));
 }
 const writeDraft = () =>
@@ -142,6 +148,7 @@ const writeDraft = () =>
         name,
         active: true,
       })),
+      courts: [],
     }),
   );
 
@@ -171,7 +178,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       };
     });
 
-    it("asks for names, courts and time and creates the chosen suggestion", async () => {
+    it("asks for names, courts and time and creates the chosen number of rounds", async () => {
       const router = open();
       for (const name of [...names, "Uwe", "Petra"]) await write(name);
       expect(screen.getByText("Petra ist schon da")).toBeTruthy();
@@ -180,30 +187,44 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       });
       await press("Uwe, spielt mit");
       await press("Weiter");
-      expect(screen.getByText("8 Teilnehmer füllen 2 Plätze.")).toBeTruthy();
       expect(
-        screen
-          .getByRole("button", { name: "2 Plätze" })
-          .getAttribute("aria-pressed"),
-      ).toBe("true");
-      await press("1 Platz");
+        screen.getByRole("button", { name: "Weiter" }).hasAttribute("disabled"),
+      ).toBe(true);
+      // The numbers on the real courts, in any order.
+      await press("Platz 5");
+      await press("Platz 4");
+      expect(screen.getByText("Platz 4 und 5.")).toBeTruthy();
+      await press("Platz 5");
+      expect(
+        screen.getByText("Platz 4. 8 Teilnehmer füllen 2 Plätze."),
+      ).toBeTruthy();
       await press("Weiter");
-      const plans = within(
-        screen.getByRole("group", { name: /spielen gleich oft/ }),
-      ).getAllByRole("button");
-      expect(plans[0].getAttribute("aria-pressed")).toBe("true");
-      fireEvent.click(plans[1]);
-      const [, rounds, minutes] = /(\d+) Runden? mit (\d+) Min/.exec(
-        plans[1].textContent,
-      )!;
+      const done = screen.getByRole("button", { name: "Fertig" });
+      expect(done.hasAttribute("disabled")).toBe(true);
+      // Four of eight play in each round, so two rounds are one game each.
+      const row = within(screen.getByRole("group", { name: "6 Runden" }));
+      expect(row.getByText("3 Spiele, 3 Pausen")).toBeTruthy();
+      expect(row.getByText("immer alle Plätze besetzt")).toBeTruthy();
+      expect(row.getByText("empfohlen")).toBeTruthy();
+      expect(screen.queryByRole("group", { name: "5 Runden" })).toBeNull();
+      // Only playing times between one and four hours are offered.
+      expect(
+        screen.queryByRole("button", { name: "14 Runden mit 20 Minuten" }),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "14 Runden mit 15 Minuten" }),
+      ).toBeTruthy();
+      await press("6 Runden mit 20 Minuten");
+      expect(screen.getByText("2:00 Std. Spielzeit")).toBeTruthy();
+      expect(screen.getByText("mit Pausen ca. 2:25 Std.")).toBeTruthy();
       await press(/^Fertig/);
       await waitFor(() =>
         expect(router.state.location.pathname).toBe("/admin/events/own"),
       );
       expect(body).toMatchObject({
-        plannedRoundCount: Number(rounds),
-        durationMinutes: Number(minutes),
-        courts: 1,
+        plannedRoundCount: 6,
+        durationMinutes: 20,
+        courts: [4],
         players: names,
       });
       expect(localStorage.length).toBe(0);
@@ -213,6 +234,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       open();
       for (const name of names.slice(0, 6)) await write(name);
       await press("Weiter");
+      await press("Platz 1");
       await press("Weiter");
       await press("Selbst einstellen");
       const value = (label: string) =>
@@ -233,7 +255,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
         expect(body).toMatchObject({
           plannedRoundCount: 4,
           durationMinutes: 14,
-          courts: 1,
+          courts: [1],
         }),
       );
     });

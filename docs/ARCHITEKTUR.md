@@ -139,7 +139,7 @@ Nach einer konkurrierenden Erstellung oder einer verlorenen Antwort wird die akt
 
 Wer bisher am häufigsten gespielt hat, setzt aus. Gezählt werden Einsätze statt Pausen, damit Nachzügler nicht zusätzlich warten; eine veröffentlichte Runde, die neu ausgelost wird, zählt nicht mit. Bei fester Rundenzahl plant `courtsForNextRound` die Plätze so, dass am Ende alle gleich oft gespielt haben, und lässt dafür einzelne Plätze frei. Höchstens ein Viertel der möglichen Matches darf so entfallen, sonst bleiben alle Plätze belegt und der Unterschied beträgt bei gleichbleibendem Feld höchstens ein Spiel.
 
-`suggestPlans({ courts, players, totalMinutes })` liefert bis zu drei Pläne. `totalMinutes` ist die reine Spielzeit, also Runden mal Rundenlänge; die Oberfläche nennt daneben die geschätzte Dauer mit 5 Minuten Wechsel zwischen den Runden. Eine Runde hat glatte 15, 20 oder 25 Minuten, als Option änderbar; lieber weicht die Spielzeit etwas ab, als dass eine Runde 21 Minuten dauert. Plätze und Leute gelten als gesetzt, die Spielzeit ist ein Wunsch. Bewertet werden vier Einbußen: Abweichung von der Spielzeit, freie Plätze, Leute, die man nicht treffen kann, und eine Rundenlänge abseits von 20 Minuten. `tradeoffs` nennt die Abweichungen. Unter „Selbst einstellen“ legt man Rundenzahl und Rundenlänge ohne Vorschlag fest; die Seite sagt dann nur, ob alle gleich oft spielen.
+`fairRounds(players, courts, minRounds, maxRounds)` nennt beim Erstellen alle Rundenzahlen, nach denen alle gleich oft gespielt und ausgesetzt haben, dazu Spiele je Person und in wie vielen Runden dafür Plätze frei bleiben. Die Oberfläche zeigt die reine Spielzeit bei 15 und 20 Minuten je Runde, soweit sie zwischen 1 und 4 Stunden liegt; auf dem Knopf steht daneben die geschätzte Dauer mit 5 Minuten Wechsel zwischen den Runden. Unter „Selbst einstellen“ legt man Rundenzahl und Rundenlänge frei fest; die Seite sagt dann nur, ob alle gleich oft spielen.
 
 ## Rundenstatus
 
@@ -169,7 +169,7 @@ flowchart LR
 
 ## Turnierabschluss und Rundenplanung
 
-Erstellen und Einstellungen akzeptieren `plannedRoundCount` als positive Ganzzahl oder `null`. Fehlende Angaben beim Erstellen bleiben für bestehende Aufrufer unbegrenzt. Beim Erstellen legt `players` (bis zu 100 Namen) gleich alle Leute an, und `courts` (0 bis 13) legt „Platz 1“ bis „Platz n“ an. Die Oberfläche fragt nacheinander nach Namen, Plätzen und Spielzeit; bis zum Anlegen liegt der Entwurf nur im Browser. Planung und Standarddauer sind bis zum Turnierende änderbar; die Gesamtzahl darf die offene Runde einschließen, muss aber oberhalb der abgeschlossenen Rundenzahl liegen (`minRounds`).
+Erstellen und Einstellungen akzeptieren `plannedRoundCount` als positive Ganzzahl oder `null`. Fehlende Angaben beim Erstellen bleiben für bestehende Aufrufer unbegrenzt. Beim Erstellen legt `players` (bis zu 100 Namen) gleich alle Leute an, und `courts` legt Plätze nach ihren echten Nummern an: `[4, 5]` ergibt „Platz 4“ und „Platz 5“ (höchstens 13). Die Oberfläche fragt nacheinander nach Namen, Plätzen und Runden; bis zum Anlegen liegt der Entwurf nur im Browser. Planung und Standarddauer sind bis zum Turnierende änderbar; die Gesamtzahl darf die offene Runde einschließen, muss aber oberhalb der abgeschlossenen Rundenzahl liegen (`minRounds`).
 
 Der Abschluss der letzten geplanten Runde schreibt Rundenzustand und `finished_at` gemeinsam. Zeitablauf und das Speichern eines Ergebnisses beenden das Turnier nicht. `/finish` erlaubt den vorzeitigen Abschluss nach mindestens einer gewerteten Runde, solange keine Runde läuft. Eine ausgeloste, noch nicht gestartete Runde wird dabei verworfen. `/resume` verlangt eine neue gültige Planung und entfernt den Abschlusszeitpunkt; archivierte Turniere bleiben davon ausgeschlossen.
 
@@ -181,7 +181,7 @@ Ergebnisänderungen erhöhen diese Version bewusst nicht, damit parallele Ergebn
 
 ## Manuelle Rundenaufstellung
 
-Eine ausgeloste, noch nicht gestartete Runde lässt sich unter „Leute tauschen“ von Hand ändern: Zwei angetippte Zettel tauschen den Platz, auch mit der Pause. Der Entwurf bleibt lokal, bis er mit „So spielen“ gespeichert wird, und ersetzt dann die Runde unter derselben Nummer.
+Eine ausgeloste, noch nicht gestartete Runde lässt sich unter „Teilnehmer tauschen“ von Hand ändern: Zwei angetippte Zettel tauschen den Platz, auch mit der Pause. Der Entwurf bleibt lokal, bis er mit „So spielen“ gespeichert wird, und ersetzt dann die Runde unter derselben Nummer.
 
 `POST /api/admin/events/:id/rounds/manual` erhält Platz-IDs und je zwei Spieler-IDs für beide Teams sowie die angezeigte `expectedRevision`. Der Worker prüft jede ID gegen aktive Plätze und Spieler der Veranstaltung, vollständige Vierergruppen sowie eindeutige Belegung. Die übrigen aktiven Spieler schreibt er selbst als Aussetzende. Ein ungültiger Entwurf verändert die veröffentlichte Runde nicht.
 

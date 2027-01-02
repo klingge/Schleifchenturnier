@@ -367,9 +367,22 @@ body {
 .brett button.platzzettel {
   pointer-events: auto;
 }
-.platzzettel.ist-gewaehlt .zettel,
-.person.ist-gewaehlt .zettel {
-  outline: 3px solid var(--kuli);
+/* Chosen: circled by pen */
+.brett .kringel {
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: calc(100% + 10px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  pointer-events: none;
+}
+.kringel path {
+  fill: none;
+  stroke: var(--kuli);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 /* Sideways and upwards run at different speeds, so slips fly in an arc. */
 .ist-back .platzzettel {
@@ -654,7 +667,7 @@ body {
   animation: kleben 0.42s ease-in;
 }
 
-/* Choosing the number of courts */
+/* Choosing the courts by their numbers */
 .platzzahlen {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -663,17 +676,19 @@ body {
   padding: 10px 8px;
 }
 .brett .platzzahl {
+  position: relative;
   display: grid;
   place-items: center;
 }
 .platzzahl .zettel {
-  width: 62px;
-  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 82px;
+  height: 54px;
   font-size: 34px;
-  line-height: 56px;
-}
-.platzzahl.ist-gewaehlt .zettel {
-  outline: 3px solid var(--kuli);
+  line-height: 54px;
 }
 
 /* Ranking */
@@ -783,47 +798,67 @@ body {
 .balken + .liste {
   border-top: 0;
 }
-.brett .vorschlag {
-  width: 100%;
-  height: 86px;
-  display: flex;
+.fair-kopf,
+.fair {
+  display: grid;
+  grid-template-columns: 1fr 78px 78px;
   align-items: center;
-  border-bottom: var(--linie) solid var(--tinte);
-  text-align: left;
 }
-.vorschlag > span:last-child {
+.brett .fair-kopf {
+  padding-right: 8px;
+}
+.fair-kopf > span + span {
+  text-align: center;
+}
+.fair {
+  height: 78px;
+  padding: 0 8px 0 16px;
+  border-bottom: var(--linie) solid var(--tinte);
+}
+.empfohlen {
+  display: inline-block;
+  margin-left: 7px;
+  color: var(--kuli);
+  font: 400 20px/24px var(--font-hand);
+  transform: rotate(-3deg);
+}
+.fair b {
   display: block;
-  min-width: 0;
+  font: 800 19px/24px var(--font-druck);
+}
+.fair i {
+  display: block;
+  font: 500 16px/19px var(--font-druck);
+  white-space: nowrap;
+}
+.fair em {
+  display: block;
+  font: 400 19px/23px var(--font-hand);
+  color: var(--kuli);
+  white-space: nowrap;
+}
+.brett .fair-zeit {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: 800 19px/22px var(--font-druck);
 }
 .kasten {
   position: relative;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  margin: 0 14px 0 16px;
+  width: 28px;
+  height: 28px;
   border: 2px solid var(--tinte);
 }
 .kasten svg {
   position: absolute;
-  left: -7px;
-  top: -10px;
+  left: -9px;
+  top: -11px;
 }
 .kasten .strich + .strich {
   animation-delay: 0.12s;
-}
-.vorschlag b {
-  display: block;
-  font: 800 19px/24px var(--font-druck);
-}
-.vorschlag i {
-  display: block;
-  font: 500 16px/20px var(--font-druck);
-}
-.vorschlag em {
-  display: block;
-  font: 400 20px/24px var(--font-hand);
-  color: var(--kuli);
-  white-space: nowrap;
 }
 .text {
   padding: 20px;
@@ -873,9 +908,9 @@ body {
   flex: none;
   font-size: 16px;
 }
-.zeile[aria-pressed="true"] {
-  outline: 3px solid var(--kuli);
-  outline-offset: -3px;
+.zeile[aria-pressed="true"] b {
+  text-decoration: underline wavy var(--kuli) 2px;
+  text-underline-offset: 4px;
 }
 .ausgabe {
   display: flex;

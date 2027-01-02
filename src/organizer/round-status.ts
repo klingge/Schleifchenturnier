@@ -75,7 +75,7 @@ export function statusText(
   if (policy.finished) return "Endstand";
   if (step === "over") return "Zeit ist um!";
   if (step === "start") return "Auf die Plätze!";
-  if (step === "people") return "Erst die Leute";
+  if (step === "people") return "Erst die Teilnehmer";
   if (step === "courts") return "Erst die Plätze";
   if (step === "ranking") return "Geschafft!";
   if (step === "draw") return round ? "Alles fertig" : "Alle im Glas";

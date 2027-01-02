@@ -7,8 +7,8 @@ type NewEvent = {
   eventDate?: string;
   durationMinutes: number;
   plannedRoundCount: number | null;
-  /** Creates "Platz 1" to "Platz n" together with the event. */
-  courts: number;
+  /** The numbers on the real courts: 4 and 5 create "Platz 4" and "Platz 5". */
+  courts: number[];
   /** Names of the people who are already there. */
   players: string[];
 };
@@ -36,7 +36,7 @@ export async function createEvent(
     default_round_duration_seconds, default_court_count, created_at, updated_at,
     planned_round_count)`;
   // Selecting from the new event adds no courts when its creation was refused.
-  const courts = Array.from({ length: input.courts }, (_, index) =>
+  const courts = input.courts.map((number, index) =>
     db
       .prepare(
         `INSERT INTO courts (id, event_id, name, position, active, created_at, updated_at)
@@ -44,7 +44,7 @@ export async function createEvent(
       )
       .bind(
         crypto.randomUUID(),
-        `Platz ${index + 1}`,
+        `Platz ${number}`,
         index + 1,
         timestamp,
         timestamp,

@@ -54,7 +54,11 @@ const eventInput = z.object({
     .optional(),
   durationMinutes: z.coerce.number().int().min(1).max(240),
   plannedRoundCount: plannedRoundCount.default(null),
-  courts: z.number().int().min(0).max(13).default(0),
+  courts: z
+    .array(z.number().int().min(1).max(99))
+    .max(13)
+    .refine((numbers) => new Set(numbers).size === numbers.length)
+    .default([]),
   players: z.array(playerName).max(100).default([]),
 });
 const courtSkinInput = z.enum(["green", "clay", "hard"]);

@@ -292,13 +292,13 @@ describe("Turnierdauer und Abschluss mit D1", () => {
       await ok("/events", {
         name: "Mit Plätzen",
         durationMinutes: 20,
-        courts: 3,
+        courts: [4, 5, 12],
       })
     ).json<EventData>();
     expect(created.courts.map((court) => court.name)).toEqual([
-      "Platz 1",
-      "Platz 2",
-      "Platz 3",
+      "Platz 4",
+      "Platz 5",
+      "Platz 12",
     ]);
     await ok(`/events/${created.event.id}`, { name: "Sommerfest" }, "PATCH");
     expect((await data(created.event.id)).event).toMatchObject({
@@ -306,8 +306,13 @@ describe("Turnierdauer und Abschluss mit D1", () => {
       default_round_duration_seconds: 1200,
     });
     expect(
-      (await request("/events", { name: "X", durationMinutes: 20, courts: 14 }))
-        .status,
+      (
+        await request("/events", {
+          name: "X",
+          durationMinutes: 20,
+          courts: [4, 4],
+        })
+      ).status,
     ).toBe(400);
   });
 
