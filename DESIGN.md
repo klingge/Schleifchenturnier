@@ -30,6 +30,7 @@ Die Organisator-App unter `/admin` steht in `src/organizer/klemmbrett.css`; dort
 - **Bild:** Ein grünes Klemmbrett mit einem Blatt Papier. Oben steht, was gilt, unten liegt alles, was man drückt. Namen sind Zettel, Rundennummern werden überklebt, Siege gestempelt, Abwesende durchgestrichen.
 - **Losglas:** Der eine große Knopf der Hauptseite nennt immer den nächsten Schritt: Losen, Starten, Anhalten, Abpfiff, Losen. Ist noch etwas offen, liegt der Deckel auf dem Glas. Es gibt keinen zweiten hervorgehobenen Knopf.
 - **Zeit:** Während der Runde rieselt Aschesand ins Glas. Volles Glas bedeutet Abpfiff, dazu piept es wie ein Wecker, bis jemand tippt, höchstens acht Sekunden. Solange die Zeit läuft, bleibt der Bildschirm an. In der letzten Minute wird die Zeit gelb und der Strahl dicker. Es gibt keine Uhrzeiten, und nur die Turnierleitung sieht die Zeit.
+- **Auswahl:** Ausgewählt wird mit dem Kuli: Plätze und Spielzeiten werden im Kästchen angekreuzt, Namenszettel zum Tauschen oder Umbenennen eingekringelt. Blaue Rahmen gibt es nur als Fokusring für die Tastatur.
 - **Auslosung:** Die Zettel fliegen in unter zwei Sekunden ins Glas, werden geschüttelt und verteilen sich. Ein Tipp überspringt das. Bei `prefers-reduced-motion: reduce` und in versteckten Tabs entfällt jede Bewegung.
 - **Schleifchen:** Die rote Schleife steht nur für einen Sieg.
 - **Schrift:** Archivo für Gedrucktes, Patrick Hand für alles von Hand. Namen werden kleiner statt abgeschnitten.
@@ -41,7 +42,7 @@ Die Organisator-App unter `/admin` steht in `src/organizer/klemmbrett.css`; dort
 Anmeldung, Turnierübersicht und Schlüsselverwaltung liegen auf demselben Klemmbrett und nutzen dieselben Bausteine und dasselbe Stylesheet.
 
 - **Listen:** Turniere und Schlüssel stehen als Zeilen auf dem Blatt: fett der Name, darunter von Hand die Einzelheiten, rechts der Zustand als Wort. Lange Namen brechen um.
-- **Auswahl:** Eine angetippte Zeile bekommt einen blauen Rahmen, die passenden Knöpfe erscheinen unten.
+- **Auswahl:** Eine angetippte Zeile wird mit dem Kuli unterstrichen, die passenden Knöpfe erscheinen unten.
 - **Löschen:** Erst „Löschen“, dann das Turnier antippen, dann bestätigen. Beim normalen Antippen öffnet sich ein Turnier immer nur.
 - **Neuer Schlüssel:** Er steht genau einmal auf dem Blatt, in Vierergruppen und einer Schrift, in der sich I, l, 0 und O unterscheiden. Der gelbe Knopf kopiert ihn.
 - **Unklare Antwort:** Ist nicht sicher, ob eine Änderung angekommen ist, sind alle Schlüssel gesperrt, bis „Neu prüfen“ den Stand bestätigt.

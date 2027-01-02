@@ -6,7 +6,15 @@ import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
 import { tilt } from "./board-layout";
 import { clearDraft, loadDraft, saveDraft, type Draft } from "./draft";
-import { Board, cx, MainButton, Notice, QuietButton, Sheet } from "./parts";
+import {
+  Board,
+  cx,
+  MainButton,
+  TickBox,
+  Notice,
+  QuietButton,
+  Sheet,
+} from "./parts";
 import {
   bothTimes,
   chosenCourtsText,
@@ -209,10 +217,7 @@ export function CreatePage({
                 <button
                   key={number}
                   type="button"
-                  className={cx(
-                    "platzzahl",
-                    draft.courts.includes(number) && "ist-gewaehlt",
-                  )}
+                  className="platzzahl"
                   aria-label={`Platz ${number}`}
                   aria-pressed={draft.courts.includes(number)}
                   onClick={() => toggleCourt(number)}
@@ -222,6 +227,7 @@ export function CreatePage({
                     style={{ transform: `rotate(${tilt(number)}deg)` }}
                   >
                     {number}
+                    <TickBox ticked={draft.courts.includes(number)} />
                   </span>
                 </button>
               ),
@@ -311,7 +317,7 @@ export function CreatePage({
                     </i>
                     <em>{courtsText(option)}</em>
                   </span>
-                  {LISTED_MINUTES.map((roundMinutes, index) => {
+                  {LISTED_MINUTES.map((roundMinutes) => {
                     const total = option.rounds * roundMinutes;
                     if (total < SHORTEST || total > LONGEST)
                       return <span key={roundMinutes} />;
@@ -322,7 +328,7 @@ export function CreatePage({
                       <button
                         key={roundMinutes}
                         type="button"
-                        className={cx("fair-zeit", picked && "ist-gewaehlt")}
+                        className="fair-zeit"
                         aria-label={`${option.rounds} Runden mit ${roundMinutes} Minuten`}
                         aria-pressed={picked}
                         disabled={pending}
@@ -330,14 +336,8 @@ export function CreatePage({
                           setChosen({ rounds: option.rounds, roundMinutes })
                         }
                       >
-                        <span
-                          className="zettel"
-                          style={{
-                            transform: `rotate(${tilt(option.rounds + index * 4)}deg)`,
-                          }}
-                        >
-                          {hours(total)}
-                        </span>
+                        {hours(total)}
+                        <TickBox ticked={picked} />
                       </button>
                     );
                   })}

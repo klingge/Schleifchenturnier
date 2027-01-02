@@ -11,7 +11,7 @@ import {
   nameSize,
   type SlipPlace,
 } from "./board-layout";
-import { BlankBow, cx, Stamp } from "./parts";
+import { BlankBow, cx, PenCircle, Stamp } from "./parts";
 import { SHEET, useStage } from "./stage";
 import type { DrawPhase } from "./use-draw";
 
@@ -183,11 +183,11 @@ export function CourtBoard({
                 >
                   {name}
                 </span>
+                {picked === place.playerId && <PenCircle />}
               </span>
             );
             const className = cx(
               "platzzettel",
-              picked === place.playerId && "ist-gewaehlt",
               flying && place.y + place.height > visible && "ist-verdeckt",
             );
             return onSlip ? (

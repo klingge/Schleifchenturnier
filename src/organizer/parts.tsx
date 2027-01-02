@@ -269,6 +269,34 @@ export function TapedNumber({
   });
 }
 
+/** Chosen things are circled by pen, slightly askew like by hand. */
+export function PenCircle() {
+  return (
+    <svg
+      className="kringel"
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+    >
+      <path d="M62 7C38 -1 9 8 4 40C-1 76 24 97 54 96C84 95 99 72 96 42C93 14 70 3 41 9" />
+    </svg>
+  );
+}
+
+/** A box to tick on a form. */
+export function TickBox({ ticked }: { ticked: boolean }) {
+  return (
+    <span className="kasten">
+      {ticked && (
+        <svg aria-hidden="true" width="42" height="44" viewBox="0 0 42 44">
+          <path className="strich" pathLength="1" d="M7 9C15 17 26 29 36 38" />
+          <path className="strich" pathLength="1" d="M36 5C27 15 14 29 5 39" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 /** A name on a piece of paper, struck through when it does not take part. */
 export function NameSlip({
   name,
@@ -294,7 +322,7 @@ export function NameSlip({
   return (
     <button
       type="button"
-      className={cx("person", picked && "ist-gewaehlt")}
+      className="person"
       aria-label={label}
       aria-pressed={pressed}
       disabled={disabled}
@@ -311,6 +339,7 @@ export function NameSlip({
           {name}
         </span>
       </span>
+      {picked && <PenCircle />}
       {crossed && (
         <svg aria-hidden="true" width="104" height="46" viewBox="0 0 100 46">
           <path className="strich" pathLength="1" d="M6 27C28 21 48 26 94 18" />
