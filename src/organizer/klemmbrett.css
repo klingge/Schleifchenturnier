@@ -783,47 +783,54 @@ body {
 .balken + .liste {
   border-top: 0;
 }
-.brett .vorschlag {
-  width: 100%;
-  height: 86px;
-  display: flex;
+.fair-kopf,
+.fair {
+  display: grid;
+  grid-template-columns: 1fr 78px 78px;
   align-items: center;
+}
+.brett .fair-kopf {
+  padding-right: 8px;
+}
+.fair-kopf > span + span {
+  text-align: center;
+}
+.fair {
+  height: 78px;
+  padding: 0 8px 0 16px;
   border-bottom: var(--linie) solid var(--tinte);
-  text-align: left;
 }
-.vorschlag > span:last-child {
-  display: block;
-  min-width: 0;
+.fair.ist-voll {
+  background: var(--papier-rand);
 }
-.kasten {
-  position: relative;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  margin: 0 14px 0 16px;
-  border: 2px solid var(--tinte);
-}
-.kasten svg {
-  position: absolute;
-  left: -7px;
-  top: -10px;
-}
-.kasten .strich + .strich {
-  animation-delay: 0.12s;
-}
-.vorschlag b {
+.fair b {
   display: block;
   font: 800 19px/24px var(--font-druck);
 }
-.vorschlag i {
+.fair i {
   display: block;
-  font: 500 16px/20px var(--font-druck);
+  font: 500 15px/19px var(--font-druck);
+  white-space: nowrap;
 }
-.vorschlag em {
+.fair em {
   display: block;
-  font: 400 20px/24px var(--font-hand);
+  font: 400 19px/23px var(--font-hand);
   color: var(--kuli);
   white-space: nowrap;
+}
+.brett .fair-zeit {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.fair-zeit .zettel {
+  width: 66px;
+  height: 46px;
+  font-size: 25px;
+  line-height: 46px;
+}
+.fair-zeit.ist-gewaehlt .zettel {
+  outline: 3px solid var(--kuli);
 }
 .text {
   padding: 20px;

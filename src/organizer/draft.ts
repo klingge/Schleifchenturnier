@@ -5,14 +5,12 @@ export type Draft = {
   people: Slip[];
   /** Null until chosen: then as many as the people can fill. */
   courts: number | null;
-  totalMinutes: number;
 };
 
 const KEY = "neues-turnier";
 export const emptyDraft: Draft = {
   people: [],
   courts: null,
-  totalMinutes: 180,
 };
 
 /** Survives a reload, because writing down all the names takes a while. */

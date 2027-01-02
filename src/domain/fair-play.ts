@@ -18,43 +18,12 @@ export type FairSchedule = {
   gamesPerPlayer: number;
 };
 
-export type PlanInput = {
-  courts: number;
-  players: number;
-  /** Gewünschte reine Spielzeit in Minuten, ohne die Wechsel zwischen den Runden. */
-  totalMinutes: number;
-};
-
-export type PlanOptions = {
-  /** Grenzen der reinen Spielzeit je Runde. */
-  minRoundMinutes: number;
-  maxRoundMinutes: number;
-  /** Rundenlängen sind Vielfache davon, damit sie sich gut merken lassen. */
-  roundMinutesStep: number;
-};
-
-export const defaultPlanOptions: PlanOptions = {
-  minRoundMinutes: 15,
-  maxRoundMinutes: 25,
-  roundMinutesStep: 5,
-};
-
-export type TournamentPlan = {
+export type FairRounds = FairSchedule & {
   rounds: number;
-  /** Reine Spielzeit je Runde. */
-  roundMinutes: number;
-  /** Runden mal Spielzeit je Runde. */
-  totalMinutes: number;
-  courtsPerRound: number[];
-  gamesPerPlayer: number;
-  sitOutsPerPlayer: number;
-  /** Was der Plan gegenüber den Wünschen kostet. */
-  tradeoffs: {
-    /** Minuten länger (positiv) oder kürzer (negativ) als gewünscht. */
-    durationDelta: number;
-    /** Matches, die entfallen, damit alle gleich oft spielen. */
-    idleMatches: number;
-  };
+  /** Runden, in denen Plätze frei bleiben, damit alle gleich oft spielen. */
+  roundsWithIdleCourts: number;
+  /** Höchstens so viele Plätze bleiben in einer Runde frei. */
+  mostIdleCourts: number;
 };
 
 export const usableCourts = (players: number, courts: number) =>
@@ -191,106 +160,26 @@ export function countPlays(playerIds: string[], rounds: PlayedRound[]) {
   return counts;
 }
 
-/** Einbußen eines Plans, jeweils 0 (keine) bis etwa 1. */
-type Losses = {
-  duration: number;
-  idleCourts: number;
-  /** Anteil der anderen, die man im besten Fall nicht trifft. */
-  unmet: number;
-  /** Abstand der Rundenlänge von der Mitte des erlaubten Bereichs. */
-  roundLength: number;
-};
-
-const lossWeights: Losses = {
-  duration: 1,
-  idleCourts: 1,
-  unmet: 0.5,
-  roundLength: 0.5,
-};
-
-const lossKeys = Object.keys(lossWeights) as (keyof Losses)[];
-
-type Candidate = { plan: TournamentPlan; losses: Losses };
-
-/** Gleich viele Spiele, aber weiter weg von der Wunschdauer oder mit mehr freien Plätzen. */
-const isPointless = (own: Candidate, other: Candidate) =>
-  own.plan.gamesPerPlayer === other.plan.gamesPerPlayer &&
-  other.losses.duration <= own.losses.duration &&
-  other.losses.idleCourts <= own.losses.idleCourts &&
-  (other.losses.duration < own.losses.duration ||
-    other.losses.idleCourts < own.losses.idleCourts);
-
-/** Alle fairen Pläne für genau diese Personenzahl, der mit den kleinsten Einbußen zuerst. */
-function plansFor(
-  { courts, players, totalMinutes }: PlanInput,
-  options: PlanOptions,
-): TournamentPlan[] {
-  const middle = (options.minRoundMinutes + options.maxRoundMinutes) / 2;
-  const maxDeviation = Math.max(45, Math.floor(totalMinutes / 3));
-  const maxRounds = Math.floor(
-    (totalMinutes + maxDeviation) / options.minRoundMinutes,
-  );
-  const candidates: Candidate[] = [];
-  for (let rounds = 1; rounds <= maxRounds; rounds += 1) {
-    // Die glatte Rundenlänge, die der Wunschdauer am nächsten kommt.
-    const { roundMinutesStep: step } = options;
-    const nearest = Math.ceil(totalMinutes / rounds / step - 0.5) * step;
-    const roundMinutes = Math.min(
-      options.maxRoundMinutes,
-      Math.max(options.minRoundMinutes, nearest),
-    );
-    const total = rounds * roundMinutes;
-    const durationDelta = total - totalMinutes;
-    if (Math.abs(durationDelta) > maxDeviation) continue;
-    const schedule = fairSchedule(Array(players).fill(0), courts, rounds);
+/** Alle Rundenzahlen, nach denen alle gleich oft gespielt und ausgesetzt haben. */
+export function fairRounds(
+  players: number,
+  courts: number,
+  minRounds: number,
+  maxRounds: number,
+): FairRounds[] {
+  const plays = Array<number>(players).fill(0);
+  const full = usableCourts(players, courts);
+  const found: FairRounds[] = [];
+  for (let rounds = minRounds; rounds <= maxRounds; rounds += 1) {
+    const schedule = fairSchedule(plays, courts, rounds);
     if (!schedule) continue;
-
-    const slots = rounds * usableCourts(players, courts);
-    const idleMatches =
-      slots - schedule.courtsPerRound.reduce((sum, used) => sum + used);
-    candidates.push({
-      plan: {
-        rounds,
-        roundMinutes,
-        totalMinutes: total,
-        courtsPerRound: schedule.courtsPerRound,
-        gamesPerPlayer: schedule.gamesPerPlayer,
-        sitOutsPerPlayer: rounds - schedule.gamesPerPlayer,
-        tradeoffs: { durationDelta, idleMatches },
-      },
-      losses: {
-        duration: Math.abs(durationDelta) / totalMinutes,
-        idleCourts: idleMatches / slots,
-        // Jedes Spiel bringt höchstens drei neue Leute.
-        unmet: Math.max(0, 1 - (3 * schedule.gamesPerPlayer) / (players - 1)),
-        roundLength: Math.abs(roundMinutes - middle) / middle,
-      },
+    const idle = schedule.courtsPerRound.map((used) => full - used);
+    found.push({
+      ...schedule,
+      rounds,
+      roundsWithIdleCourts: idle.filter((count) => count > 0).length,
+      mostIdleCourts: Math.max(...idle),
     });
   }
-  const score = (losses: Losses) =>
-    lossKeys.reduce((sum, key) => sum + lossWeights[key] * losses[key], 0);
-  return candidates
-    .filter((own) => !candidates.some((other) => isPointless(own, other)))
-    .sort((a, b) => score(a.losses) - score(b.losses))
-    .map(({ plan }) => plan);
-}
-
-/**
- * Bis zu drei Turnierpläne, bei denen alle gleich oft spielen, der mit den
- * kleinsten Einbußen zuerst. Plätze und Leute gelten als gesetzt, die
- * Spielzeit ist ein Wunsch. `tradeoffs` nennt die Einbußen.
- */
-export function suggestPlans(
-  input: PlanInput,
-  overrides: Partial<PlanOptions> = {},
-): TournamentPlan[] {
-  const { courts, players, totalMinutes } = input;
-  if (
-    ![courts, players, totalMinutes].every(Number.isSafeInteger) ||
-    courts < 1 ||
-    players < 4 ||
-    totalMinutes < 1
-  )
-    return [];
-  return plansFor(input, { ...defaultPlanOptions, ...overrides }).slice(0, 3);
+  return found;
 }

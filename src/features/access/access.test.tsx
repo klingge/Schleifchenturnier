@@ -130,7 +130,7 @@ afterEach(() => {
 
 /** Leads through the creation with names that are already written down. */
 async function finishDraft() {
-  for (const name of ["Weiter", "Weiter", /^Fertig/])
+  for (const name of ["Weiter", "Weiter", "6 Runden mit 20 Minuten", /^Fertig/])
     fireEvent.click(await screen.findByRole("button", { name }));
 }
 const writeDraft = () =>
@@ -171,7 +171,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       };
     });
 
-    it("asks for names, courts and time and creates the chosen suggestion", async () => {
+    it("asks for names, courts and time and creates the chosen number of rounds", async () => {
       const router = open();
       for (const name of [...names, "Uwe", "Petra"]) await write(name);
       expect(screen.getByText("Petra ist schon da")).toBeTruthy();
@@ -188,21 +188,23 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       ).toBe("true");
       await press("1 Platz");
       await press("Weiter");
-      const plans = within(
-        screen.getByRole("group", { name: /spielen gleich oft/ }),
-      ).getAllByRole("button");
-      expect(plans[0].getAttribute("aria-pressed")).toBe("true");
-      fireEvent.click(plans[1]);
-      const [, rounds, minutes] = /(\d+) Runden? mit (\d+) Min/.exec(
-        plans[1].textContent,
-      )!;
+      const done = screen.getByRole("button", { name: "Fertig" });
+      expect(done.hasAttribute("disabled")).toBe(true);
+      // Four of eight play in each round, so two rounds are one game each.
+      const row = within(screen.getByRole("group", { name: "6 Runden" }));
+      expect(row.getByText("3 Spiele, 3 Pausen")).toBeTruthy();
+      expect(row.getByText("Plätze immer voll")).toBeTruthy();
+      expect(screen.queryByRole("group", { name: "5 Runden" })).toBeNull();
+      await press("6 Runden mit 20 Minuten");
+      expect(screen.getByText("2:00 Std. Spielzeit")).toBeTruthy();
+      expect(screen.getByText("mit Pausen ca. 2:25 Std.")).toBeTruthy();
       await press(/^Fertig/);
       await waitFor(() =>
         expect(router.state.location.pathname).toBe("/admin/events/own"),
       );
       expect(body).toMatchObject({
-        plannedRoundCount: Number(rounds),
-        durationMinutes: Number(minutes),
+        plannedRoundCount: 6,
+        durationMinutes: 20,
         courts: 1,
         players: names,
       });

@@ -3,11 +3,10 @@ import { generateMatches } from "./matchmaker";
 import {
   countPlays,
   courtsForNextRound,
-  defaultPlanOptions,
+  fairRounds,
   fairRoundTotals,
   fairSchedule,
   fairStops,
-  suggestPlans,
   usableCourts,
 } from "../src/domain/fair-play";
 
@@ -81,76 +80,56 @@ describe("dynamic round count", () => {
   });
 });
 
-describe("suggestPlans", () => {
-  it("offers three plans for 23 people on 5 courts", () => {
-    const plans = suggestPlans({ courts: 5, players: 23, totalMinutes: 180 });
-    expect(plans.map((plan) => plan.rounds)).toEqual([10, 14, 12]);
-    expect(plans[0]).toMatchObject({
-      gamesPerPlayer: 8,
-      sitOutsPerPlayer: 2,
-      roundMinutes: 20,
-      totalMinutes: 200,
-      tradeoffs: { durationDelta: 20, idleMatches: 4 },
-    });
-  });
+describe("fairRounds", () => {
+  const list = (players: number, courts: number) =>
+    fairRounds(players, courts, 3, 20);
 
-  it("never lets anybody sit out with perfect numbers", () => {
-    const plans = suggestPlans({ courts: 3, players: 12, totalMinutes: 180 });
-    expect(plans.map((plan) => plan.rounds)).toEqual([9, 8, 10]);
-    expect(plans.every((plan) => plan.roundMinutes === 20)).toBe(true);
-    expect(plans.map((plan) => plan.tradeoffs.durationDelta)).toEqual([
-      0, -20, 20,
+  it("lists every fair number of rounds for 14 people on 3 courts", () => {
+    const rounds = list(14, 3);
+    expect(rounds.map((option) => option.rounds)).toEqual([
+      3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ]);
-    expect(plans.every((plan) => plan.sitOutsPerPlayer === 0)).toBe(true);
+    // Always full courts: two people pause in each round, so 7 rounds do it.
+    expect(
+      rounds
+        .filter((option) => option.roundsWithIdleCourts === 0)
+        .map(({ rounds, gamesPerPlayer }) => [rounds, gamesPerPlayer]),
+    ).toEqual([
+      [7, 6],
+      [14, 12],
+    ]);
   });
 
-  it("offers only what is fair to exactly these people", () => {
-    const plans = (players: number, totalMinutes: number) =>
-      suggestPlans({ courts: 1, players, totalMinutes }).map((plan) => [
-        plan.rounds,
-        plan.tradeoffs.durationDelta,
-      ]);
-    expect(plans(5, 60)).toEqual([[5, 15]]);
-    expect(plans(9, 60)).toEqual([]);
+  it("says when courts stay empty for 23 people on 5 courts", () => {
+    const rounds = list(23, 5);
+    expect(rounds[0]).toMatchObject({
+      rounds: 5,
+      gamesPerPlayer: 4,
+      roundsWithIdleCourts: 2,
+      mostIdleCourts: 1,
+    });
+    expect(rounds.every((option) => option.roundsWithIdleCourts > 0)).toBe(
+      true,
+    );
   });
 
-  it("rejects unusable input", () => {
-    for (const input of [
-      { courts: 0, players: 12, totalMinutes: 120 },
-      { courts: 3, players: 3, totalMinutes: 120 },
-      { courts: 3, players: NaN, totalMinutes: 120 },
-      { courts: 3, players: 12, totalMinutes: 0 },
-    ])
-      expect(suggestPlans(input)).toEqual([]);
+  it("finds nothing when it cannot come out even or nobody can play", () => {
+    expect(list(29, 1)).toEqual([]);
+    expect(list(3, 2)).toEqual([]);
+    expect(list(0, 1)).toEqual([]);
   });
 
   it("keeps its promise in the real draw for every common size", () => {
-    const { minRoundMinutes, maxRoundMinutes } = defaultPlanOptions;
     for (let courts = 1; courts <= 8; courts += 1)
       for (let players = 4; players <= 40; players += 1)
-        for (const totalMinutes of [60, 120, 180, 240])
-          for (const plan of suggestPlans({ courts, players, totalMinutes })) {
-            const label = `${courts}/${players}/${totalMinutes}/${plan.rounds}`;
-            const drawn = drawTournament(fresh(players), courts, plan.rounds);
-            expect(drawn.used, label).toEqual(plan.courtsPerRound);
-            expect(new Set(drawn.counts), label).toEqual(
-              new Set([plan.gamesPerPlayer]),
-            );
-            expect(plan.totalMinutes, label).toBe(
-              plan.rounds * plan.roundMinutes,
-            );
-            expect(plan.roundMinutes, label).toBeGreaterThanOrEqual(
-              minRoundMinutes,
-            );
-            expect(plan.roundMinutes, label).toBeLessThanOrEqual(
-              maxRoundMinutes,
-            );
-            expect(plan.roundMinutes % 5, label).toBe(0);
-            expect(
-              plan.totalMinutes - plan.tradeoffs.durationDelta,
-              label,
-            ).toBe(totalMinutes);
-          }
+        for (const option of list(players, courts)) {
+          const label = `${courts}/${players}/${option.rounds}`;
+          const drawn = drawTournament(fresh(players), courts, option.rounds);
+          expect(drawn.used, label).toEqual(option.courtsPerRound);
+          expect(new Set(drawn.counts), label).toEqual(
+            new Set([option.gamesPerPlayer]),
+          );
+        }
   });
 });
 

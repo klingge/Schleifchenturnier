@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { suggestPlans, usableCourts } from "@/domain/fair-play";
+import { fairRounds, usableCourts } from "@/domain/fair-play";
 import type { EventData } from "@/domain/tournament";
 import type { RefreshSession } from "@/features/access/types";
 import { api } from "@/lib/api";
@@ -10,10 +10,10 @@ import { Board, cx, MainButton, Notice, QuietButton, Sheet } from "./parts";
 import {
   bothTimes,
   counted,
+  courtsText,
   gamesText,
-  halfHours,
+  hours,
   ownPlanText,
-  planCost,
   type RoundsAndTime,
 } from "./plan-text";
 import { SlipPicker } from "./SlipPicker";
@@ -23,6 +23,9 @@ const today = () =>
   new Intl.DateTimeFormat("de-DE", { dateStyle: "long" }).format(new Date());
 
 const MAX_ROUNDS = 30;
+/** What the list of fair numbers of rounds covers. */
+const LISTED_ROUNDS = [3, 20] as const;
+const LISTED_MINUTES = [15, 20];
 const MAX_COURTS = 13;
 const MAX_PEOPLE = 100;
 
@@ -30,8 +33,8 @@ type Step = "people" | "courts" | "time";
 
 /**
  * A new tournament, one question after the other: who is there, how many
- * courts, how long. The last page suggests plans that are fair to all, or one
- * sets rounds and minutes by hand.
+ * courts, how long. The last page lists every number of rounds that is fair to
+ * all, or one sets rounds and minutes by hand.
  */
 export function CreatePage({
   refreshSession,
@@ -44,33 +47,29 @@ export function CreatePage({
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(loadDraft);
   const [step, setStep] = useState<Step>("people");
-  const [choice, setChoice] = useState(0);
-  /** Set by hand instead of choosing a plan. */
-  const [own, setOwn] = useState<RoundsAndTime | null>(null);
+  const [chosen, setChosen] = useState<RoundsAndTime | null>(null);
+  /** Set by hand instead of choosing from the list. */
+  const [byHand, setByHand] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const people = draft.people.filter((slip) => slip.active);
   const fillable = Math.max(1, usableCourts(people.length, MAX_COURTS));
-  const input = useMemo(
-    () => ({
-      courts: draft.courts ?? fillable,
-      players: people.length,
-      totalMinutes: draft.totalMinutes,
-    }),
-    [draft.courts, draft.totalMinutes, fillable, people.length],
+  const courts = draft.courts ?? fillable;
+  const fair = useMemo(
+    () => fairRounds(people.length, courts, ...LISTED_ROUNDS),
+    [people.length, courts],
   );
-  const plans = useMemo(() => suggestPlans(input), [input]);
-  const plan = plans[choice] ?? plans[0];
-  const chosen = own ?? plan;
 
   useEffect(() => saveDraft(draft), [draft]);
 
-  const change = (values: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...values }));
-    setChoice(0);
+  const change = (values: (current: Draft) => Partial<Draft>) => {
+    setDraft((current) => ({ ...current, ...values(current) }));
+    // Other people or courts make other numbers of rounds fair.
+    setChosen(null);
+    setByHand(false);
   };
   const changePeople = (update: (slips: Draft["people"]) => Draft["people"]) =>
-    setDraft((current) => ({ ...current, people: update(current.people) }));
+    change((current) => ({ people: update(current.people) }));
 
   async function create() {
     if (pending || !chosen) return;
@@ -83,7 +82,7 @@ export function CreatePage({
           name: `Schleifchenturnier, ${today()}`,
           durationMinutes: chosen.roundMinutes,
           plannedRoundCount: chosen.rounds,
-          courts: input.courts,
+          courts,
           players: people.map((slip) => slip.name),
         }),
       });
@@ -195,11 +194,11 @@ export function CreatePage({
                   type="button"
                   className={cx(
                     "platzzahl",
-                    count === input.courts && "ist-gewaehlt",
+                    count === courts && "ist-gewaehlt",
                   )}
                   aria-label={counted(count, "Platz", "Plätze")}
-                  aria-pressed={count === input.courts}
-                  onClick={() => change({ courts: count })}
+                  aria-pressed={count === courts}
+                  onClick={() => change(() => ({ courts: count }))}
                 >
                   <span
                     className="zettel"
@@ -229,104 +228,102 @@ export function CreatePage({
     <Board>
       <Sheet
         title={
-          <h1 className="titel">{own ? "Selbst einstellen" : "Wie lange?"}</h1>
+          <h1 className="titel">
+            {byHand ? "Selbst einstellen" : "Wie viele Runden?"}
+          </h1>
         }
       >
-        {own ? (
+        {byHand && chosen ? (
           <>
             <Stepper
               label="Runden"
-              value={own.rounds}
+              value={chosen.rounds}
               min={1}
               max={MAX_ROUNDS}
               disabled={pending}
-              onChange={(rounds) => setOwn({ ...own, rounds })}
+              onChange={(rounds) => setChosen({ ...chosen, rounds })}
             />
             <Stepper
               label="Min. je Runde"
-              value={own.roundMinutes}
+              value={chosen.roundMinutes}
               min={1}
               max={240}
               disabled={pending}
-              onChange={(roundMinutes) => setOwn({ ...own, roundMinutes })}
+              onChange={(roundMinutes) =>
+                setChosen({ ...chosen, roundMinutes })
+              }
             />
             <p className="liste text" aria-live="polite">
-              {ownPlanText(input, own.rounds, MAX_ROUNDS)}
+              {ownPlanText(
+                { courts, players: people.length },
+                chosen.rounds,
+                MAX_ROUNDS,
+              )}
             </p>
           </>
         ) : (
           <>
-            <Stepper
-              label="Spielzeit"
-              value={input.totalMinutes}
-              text={halfHours(input.totalMinutes)}
-              width={90}
-              step={30}
-              min={60}
-              max={480}
-              disabled={pending}
-              onChange={(totalMinutes) => change({ totalMinutes })}
-            />
-            <h2 className="balken" id="vorschlaege">
-              {plan
-                ? "Alle spielen gleich oft: ankreuzen"
-                : "Das geht nicht auf"}
+            <h2 className="balken fair-kopf">
+              <span>Alle spielen gleich oft</span>
+              {LISTED_MINUTES.map((minutes) => (
+                <span key={minutes}>{minutes} Min.</span>
+              ))}
             </h2>
-            <div className="liste" role="group" aria-labelledby="vorschlaege">
-              {plans.map((option, index) => {
-                const cost = planCost(option, input);
-                return (
-                  <button
-                    key={option.rounds}
-                    type="button"
-                    className="vorschlag"
-                    aria-pressed={option === plan}
-                    disabled={pending}
-                    onClick={() => setChoice(index)}
-                  >
-                    <span className="kasten">
-                      {option === plan && (
-                        <svg
-                          aria-hidden="true"
-                          width="42"
-                          height="44"
-                          viewBox="0 0 42 44"
-                        >
-                          <path
-                            className="strich"
-                            pathLength="1"
-                            d="M7 9C15 17 26 29 36 38"
-                          />
-                          <path
-                            className="strich"
-                            pathLength="1"
-                            d="M36 5C27 15 14 29 5 39"
-                          />
-                        </svg>
+            <div className="liste">
+              {fair.map((option) => (
+                <div
+                  key={option.rounds}
+                  className={cx(
+                    "fair",
+                    option.roundsWithIdleCourts === 0 && "ist-voll",
+                  )}
+                  role="group"
+                  aria-label={counted(option.rounds, "Runde", "Runden")}
+                >
+                  <span>
+                    <b>{counted(option.rounds, "Runde", "Runden")}</b>
+                    <i>
+                      {gamesText(
+                        option.gamesPerPlayer,
+                        option.rounds - option.gamesPerPlayer,
                       )}
-                    </span>
-                    <span>
-                      <b>
-                        {counted(option.rounds, "Runde", "Runden")} mit{" "}
-                        {option.roundMinutes} Min.
-                      </b>
-                      <i>
-                        {gamesText(
-                          option.gamesPerPlayer,
-                          option.sitOutsPerPlayer,
-                        )}
-                      </i>
-                      <em style={{ fontSize: Math.min(20, 760 / cost.length) }}>
-                        {cost}
-                      </em>
-                    </span>
-                  </button>
-                );
-              })}
-              {!plan && (
+                    </i>
+                    <em>{courtsText(option)}</em>
+                  </span>
+                  {LISTED_MINUTES.map((roundMinutes, index) => {
+                    const picked =
+                      chosen?.rounds === option.rounds &&
+                      chosen.roundMinutes === roundMinutes;
+                    return (
+                      <button
+                        key={roundMinutes}
+                        type="button"
+                        className={cx("fair-zeit", picked && "ist-gewaehlt")}
+                        aria-label={`${option.rounds} Runden mit ${roundMinutes} Minuten`}
+                        aria-pressed={picked}
+                        disabled={pending}
+                        onClick={() =>
+                          setChosen({ rounds: option.rounds, roundMinutes })
+                        }
+                      >
+                        <span
+                          className="zettel"
+                          style={{
+                            transform: `rotate(${tilt(option.rounds + index * 4)}deg)`,
+                          }}
+                        >
+                          {hours(option.rounds * roundMinutes)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+              {fair.length === 0 && (
                 <p className="text">
-                  In dieser Zeit kommen nicht alle gleich oft dran. Plane mehr
-                  Zeit ein oder stell Runden und Minuten selbst ein.
+                  Bis {LISTED_ROUNDS[1]} Runden geht es mit {people.length}{" "}
+                  Teilnehmern auf {counted(courts, "Platz", "Plätzen")} nicht
+                  auf. Ändere die Plätze oder stell die Runden selbst ein.
                 </p>
               )}
             </div>
@@ -344,16 +341,22 @@ export function CreatePage({
           )}
         </MainButton>
         <p className="notiz">
-          {`${people.length} Teilnehmer, ${counted(input.courts, "Platz", "Plätze")}`}
+          {chosen || !fair.length
+            ? `${people.length} Teilnehmer, ${counted(courts, "Platz", "Plätze")}`
+            : "Tippe die Spielzeit an, die dir passt."}
         </p>
         <div className="zweit">
           <QuietButton
             disabled={pending}
-            onClick={() =>
-              setOwn(own ? null : (plan ?? { rounds: 6, roundMinutes: 20 }))
-            }
+            onClick={() => {
+              setByHand(!byHand);
+              // Back in the list nothing is chosen that it does not show.
+              setChosen(
+                byHand ? null : (chosen ?? { rounds: 6, roundMinutes: 20 }),
+              );
+            }}
           >
-            {own ? "Vorschläge" : "Selbst einstellen"}
+            {byHand ? "Zur Liste" : "Selbst einstellen"}
           </QuietButton>
           <QuietButton disabled={pending} onClick={() => setStep("courts")}>
             Zurück
