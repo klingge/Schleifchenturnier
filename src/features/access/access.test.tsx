@@ -195,6 +195,13 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       expect(row.getByText("3 Spiele, 3 Pausen")).toBeTruthy();
       expect(row.getByText("Plätze immer voll")).toBeTruthy();
       expect(screen.queryByRole("group", { name: "5 Runden" })).toBeNull();
+      // Only playing times between one and four hours are offered.
+      expect(
+        screen.queryByRole("button", { name: "14 Runden mit 20 Minuten" }),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "14 Runden mit 15 Minuten" }),
+      ).toBeTruthy();
       await press("6 Runden mit 20 Minuten");
       expect(screen.getByText("2:00 Std. Spielzeit")).toBeTruthy();
       expect(screen.getByText("mit Pausen ca. 2:25 Std.")).toBeTruthy();

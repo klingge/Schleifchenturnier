@@ -24,8 +24,10 @@ const today = () =>
 
 const MAX_ROUNDS = 30;
 /** What the list of fair numbers of rounds covers. */
-const LISTED_ROUNDS = [3, 20] as const;
 const LISTED_MINUTES = [15, 20];
+/** Shortest and longest playing time in the list, without the breaks. */
+const SHORTEST = 60;
+const LONGEST = 240;
 const MAX_COURTS = 13;
 const MAX_PEOPLE = 100;
 
@@ -56,7 +58,13 @@ export function CreatePage({
   const fillable = Math.max(1, usableCourts(people.length, MAX_COURTS));
   const courts = draft.courts ?? fillable;
   const fair = useMemo(
-    () => fairRounds(people.length, courts, ...LISTED_ROUNDS),
+    () =>
+      fairRounds(
+        people.length,
+        courts,
+        Math.ceil(SHORTEST / Math.max(...LISTED_MINUTES)),
+        Math.floor(LONGEST / Math.min(...LISTED_MINUTES)),
+      ),
     [people.length, courts],
   );
 
@@ -291,6 +299,9 @@ export function CreatePage({
                     <em>{courtsText(option)}</em>
                   </span>
                   {LISTED_MINUTES.map((roundMinutes, index) => {
+                    const total = option.rounds * roundMinutes;
+                    if (total < SHORTEST || total > LONGEST)
+                      return <span key={roundMinutes} />;
                     const picked =
                       chosen?.rounds === option.rounds &&
                       chosen.roundMinutes === roundMinutes;
@@ -312,7 +323,7 @@ export function CreatePage({
                             transform: `rotate(${tilt(option.rounds + index * 4)}deg)`,
                           }}
                         >
-                          {hours(option.rounds * roundMinutes)}
+                          {hours(total)}
                         </span>
                       </button>
                     );
@@ -321,7 +332,7 @@ export function CreatePage({
               ))}
               {fair.length === 0 && (
                 <p className="text">
-                  Bis {LISTED_ROUNDS[1]} Runden geht es mit {people.length}{" "}
+                  Zwischen 1 und 4 Stunden geht es mit {people.length}{" "}
                   Teilnehmern auf {counted(courts, "Platz", "Plätzen")} nicht
                   auf. Ändere die Plätze oder stell die Runden selbst ein.
                 </p>

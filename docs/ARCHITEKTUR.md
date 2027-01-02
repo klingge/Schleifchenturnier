@@ -139,7 +139,7 @@ Nach einer konkurrierenden Erstellung oder einer verlorenen Antwort wird die akt
 
 Wer bisher am häufigsten gespielt hat, setzt aus. Gezählt werden Einsätze statt Pausen, damit Nachzügler nicht zusätzlich warten; eine veröffentlichte Runde, die neu ausgelost wird, zählt nicht mit. Bei fester Rundenzahl plant `courtsForNextRound` die Plätze so, dass am Ende alle gleich oft gespielt haben, und lässt dafür einzelne Plätze frei. Höchstens ein Viertel der möglichen Matches darf so entfallen, sonst bleiben alle Plätze belegt und der Unterschied beträgt bei gleichbleibendem Feld höchstens ein Spiel.
 
-`fairRounds(players, courts, minRounds, maxRounds)` nennt beim Erstellen alle Rundenzahlen, nach denen alle gleich oft gespielt und ausgesetzt haben, dazu Spiele je Person und in wie vielen Runden dafür Plätze frei bleiben. Die Oberfläche zeigt 3 bis 20 Runden mit der reinen Spielzeit bei 15 und 20 Minuten je Runde; auf dem Knopf steht daneben die geschätzte Dauer mit 5 Minuten Wechsel zwischen den Runden. Unter „Selbst einstellen“ legt man Rundenzahl und Rundenlänge frei fest; die Seite sagt dann nur, ob alle gleich oft spielen.
+`fairRounds(players, courts, minRounds, maxRounds)` nennt beim Erstellen alle Rundenzahlen, nach denen alle gleich oft gespielt und ausgesetzt haben, dazu Spiele je Person und in wie vielen Runden dafür Plätze frei bleiben. Die Oberfläche zeigt die reine Spielzeit bei 15 und 20 Minuten je Runde, soweit sie zwischen 1 und 4 Stunden liegt; auf dem Knopf steht daneben die geschätzte Dauer mit 5 Minuten Wechsel zwischen den Runden. Unter „Selbst einstellen“ legt man Rundenzahl und Rundenlänge frei fest; die Seite sagt dann nur, ob alle gleich oft spielen.
 
 ## Rundenstatus
 
