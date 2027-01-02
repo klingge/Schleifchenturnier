@@ -211,7 +211,8 @@ body {
 .liste::-webkit-scrollbar {
   display: none;
 }
-.eingabe + .liste {
+.eingabe + .liste,
+.eingabe + .wert-reihe {
   border-top: 0;
 }
 .knoepfe,
