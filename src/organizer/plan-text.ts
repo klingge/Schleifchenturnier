@@ -17,6 +17,12 @@ const clock = (minutes: number) => `${hours(minutes)} Std.`;
 
 export type RoundsAndTime = { rounds: number; roundMinutes: number };
 
+/** How much pure playing time a different number of rounds adds or saves. */
+export function timeChange(from: number, to: number, roundMinutes: number) {
+  const minutes = Math.abs(to - from) * roundMinutes;
+  return `${to > from ? "+" : "−"}${minutes < 60 ? `${minutes} Min.` : clock(minutes)} Spielzeit`;
+}
+
 /** Pure playing time and the estimated time including the breaks. */
 export const bothTimes = ({ rounds, roundMinutes }: RoundsAndTime) => ({
   playing: clock(rounds * roundMinutes),

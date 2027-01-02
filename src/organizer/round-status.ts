@@ -88,12 +88,13 @@ const either = new Intl.ListFormat("de", { type: "disjunction" });
 const list = (rounds: number[]) =>
   either.format(rounds.slice(0, 2).map(String));
 
-/** Says in one short line whether everybody will have played equally often. */
-export function fairnessNote(
-  data: EventData,
-  plannedRounds = data.event.planned_round_count,
-) {
-  const rounds = data.rounds.filter((round) => round.state !== "published");
+/**
+ * Whether everybody will have played equally often, and if not, with how many
+ * rounds they would. Null while there are too few people or courts.
+ */
+function fairness(data: EventData, plannedRounds: number | null) {
+  // A drawn round counts as played: changes only apply from the next one.
+  const { rounds } = data;
   const active = data.players.filter((player) => player.active);
   const courts = data.courts.filter((court) => court.active).length;
   const plays = [
@@ -103,20 +104,46 @@ export function fairnessNote(
     ).values(),
   ];
   const usable = usableCourts(plays.length, courts);
-  if (usable < 1) return "";
+  if (usable < 1) return null;
   const even = plays.every((count) => count === plays[0]);
-  if (even && usable * 4 === plays.length) return "Alle spielen gleich oft.";
-  if (plannedRounds === null) {
-    const stops = fairStops(plays, courts, rounds.length);
-    return stops.length
-      ? `Gleich oft gespielt: nach Runde ${list(stops)}.`
-      : "Nicht alle spielen gleich oft.";
-  }
+  if (even && usable * 4 === plays.length) return { fair: true, totals: [] };
+  if (plannedRounds === null)
+    return { fair: false, totals: fairStops(plays, courts, rounds.length) };
   const left = plannedRounds - rounds.length;
-  if (left < 1 ? even : fairSchedule(plays, courts, left, plannedRounds))
-    return "Alle spielen gleich oft.";
-  const totals = fairRoundTotals(plays, courts, rounds.length);
-  return totals.length
-    ? `Gleich oft geht es mit ${list(totals)} Runden auf.`
-    : "Nicht alle spielen gleich oft.";
+  const fair =
+    left < 1 ? even : fairSchedule(plays, courts, left, plannedRounds) !== null;
+  return {
+    fair,
+    totals: fair ? [] : fairRoundTotals(plays, courts, rounds.length),
+  };
+}
+
+/** Says in one short line whether everybody will have played equally often. */
+export function fairnessNote(
+  data: EventData,
+  plannedRounds = data.event.planned_round_count,
+) {
+  const result = fairness(data, plannedRounds);
+  if (!result) return "";
+  if (result.fair) return "Alle spielen gleich oft.";
+  if (!result.totals.length) return "Nicht alle spielen gleich oft.";
+  return plannedRounds === null
+    ? `Gleich oft gespielt: nach Runde ${list(result.totals)}.`
+    : `Gleich oft geht es mit ${list(result.totals)} Runden auf.`;
+}
+
+/**
+ * The number of rounds closest to the plan with which everybody plays equally
+ * often again, or null if the plan is fine or nothing helps.
+ */
+export function betterRoundCount(data: EventData) {
+  const planned = data.event.planned_round_count;
+  if (planned === null || roundStatus(data, 0).policy.configurationLocked)
+    return null;
+  const distance = (total: number) => Math.abs(total - planned);
+  return (fairness(data, planned)?.totals ?? []).reduce<number | null>(
+    (best, total) =>
+      best === null || distance(total) < distance(best) ? total : best,
+    null,
+  );
 }

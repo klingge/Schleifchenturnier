@@ -96,6 +96,11 @@ function serve(path: string, method: string, body: Record<string, unknown>) {
     data.event = { ...data.event, finished_at: "2026-10-10T12:00:00Z" };
   else if (path.endsWith("/players"))
     data = { ...data, players: [...data.players, player(String(body.name))] };
+  else if ("plannedRoundCount" in body)
+    data.event = {
+      ...data.event,
+      planned_round_count: body.plannedRoundCount as number,
+    };
   else if (path.includes("/players/"))
     data = {
       ...data,
@@ -308,6 +313,24 @@ describe("Teilnehmer", () => {
         { active: true },
       ]),
     );
+  });
+  it("offers the closest fair number of rounds after somebody joined", async () => {
+    // Five people on one court are even after five rounds, six after six.
+    data.event = { ...data.event, planned_round_count: 5 };
+    open("/leute");
+    const field = await screen.findByLabelText("Name");
+    expect(screen.queryByRole("button", { name: "Anpassen" })).toBeNull();
+    fireEvent.change(field, { target: { value: "Moni" } });
+    await press("Dazu");
+    await button("Anpassen");
+    expect(screen.getByText("6 Runden")).toBeTruthy();
+    expect(screen.getByText("+18 Min. Spielzeit")).toBeTruthy();
+    await press("Anpassen");
+    await waitFor(() =>
+      expect(writes().at(-1)?.body).toEqual({ plannedRoundCount: 6 }),
+    );
+    expect(screen.queryByRole("button", { name: "Anpassen" })).toBeNull();
+    await screen.findByText(/Alle spielen gleich oft/);
   });
   it("adds, renames and refuses names that are already there", async () => {
     open("/leute");

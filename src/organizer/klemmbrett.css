@@ -560,6 +560,34 @@ body {
   font-size: 19px;
   line-height: 21px;
 }
+/* An offer on a slip stuck to the board; ignoring it is fine */
+.angebot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px 5px 12px;
+  background: var(--papier);
+  box-shadow: var(--schatten-geklebt);
+  animation: kleben 0.42s ease-in;
+}
+.angebot p {
+  flex: 1;
+  font-size: 19px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.angebot b {
+  color: var(--kuli);
+}
+.angebot small {
+  display: block;
+  font-size: 18px;
+}
+.unten .angebot .knopf {
+  flex: none;
+  width: 104px;
+  height: 44px;
+}
 .meldung {
   position: absolute;
   left: 12px;
