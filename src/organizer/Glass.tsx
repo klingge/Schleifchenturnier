@@ -12,7 +12,7 @@ const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 const LABELS: Record<Step, string> = {
-  people: "Leute",
+  people: "Teilnehmer",
   courts: "Plätze",
   draw: "Losen",
   start: "Starten",

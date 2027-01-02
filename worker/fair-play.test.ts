@@ -122,7 +122,7 @@ describe("fairRounds", () => {
   it("keeps its promise in the real draw for every common size", () => {
     for (let courts = 1; courts <= 8; courts += 1)
       for (let players = 4; players <= 40; players += 1)
-        for (const option of list(players, courts)) {
+        for (const option of fairRounds(players, courts, 3, 12)) {
           const label = `${courts}/${players}/${option.rounds}`;
           const drawn = drawTournament(fresh(players), courts, option.rounds);
           expect(drawn.used, label).toEqual(option.courtsPerRound);

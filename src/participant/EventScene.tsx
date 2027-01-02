@@ -252,7 +252,7 @@ export function EventScene({
   const current = entries.at(-1);
   const sentence = player
     ? rankSentence(data.leaderboard, playerId)
-    : `${data.leaderboard.length} Leute spielen mit.`;
+    : `${data.leaderboard.length} Teilnehmer spielen mit.`;
 
   const onBandScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
     setPosition(event.currentTarget.scrollTop / STEP);

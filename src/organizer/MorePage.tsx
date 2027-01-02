@@ -56,7 +56,7 @@ export function MorePage() {
       },
     },
     archive: {
-      text: "Danach sehen die Leute das Turnier auf dem Handy nicht mehr.",
+      text: "Danach sehen die Teilnehmer das Turnier auf dem Handy nicht mehr.",
       yes: "Ja, archivieren",
       run: () =>
         tournament.change({
@@ -105,7 +105,7 @@ export function MorePage() {
             row("Ton beim Abpfiff", "anhören", () => void ring(3))}
           {published && !policy.configurationLocked && (
             <>
-              {row("Leute tauschen", "von Hand", "mehr/tauschen")}
+              {row("Teilnehmer tauschen", "von Hand", "mehr/tauschen")}
               {row("Neu losen", "noch einmal mischen", () =>
                 setQuestion("redraw"),
               )}

@@ -3,14 +3,14 @@ import type { Slip } from "./SlipPicker";
 /** What one has entered so far for a tournament that does not exist yet. */
 export type Draft = {
   people: Slip[];
-  /** Null until chosen: then as many as the people can fill. */
-  courts: number | null;
+  /** The numbers on the real courts, in ascending order. */
+  courts: number[];
 };
 
 const KEY = "neues-turnier";
 export const emptyDraft: Draft = {
   people: [],
-  courts: null,
+  courts: [],
 };
 
 /** Survives a reload, because writing down all the names takes a while. */
@@ -19,7 +19,7 @@ export function loadDraft(): Draft {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? "null",
     ) as Draft | null;
-    return saved && Array.isArray(saved.people)
+    return saved && Array.isArray(saved.people) && Array.isArray(saved.courts)
       ? { ...emptyDraft, ...saved }
       : emptyDraft;
   } catch {

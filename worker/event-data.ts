@@ -4,7 +4,7 @@ export type DbRow = Record<string, unknown>;
 
 export const eventClosedBody = {
   error:
-    "Das Turnier ist beendet. Leute und Plätze lassen sich nicht mehr ändern.",
+    "Das Turnier ist beendet. Teilnehmer und Plätze lassen sich nicht mehr ändern.",
   code: "event_closed",
 };
 

@@ -130,7 +130,13 @@ afterEach(() => {
 
 /** Leads through the creation with names that are already written down. */
 async function finishDraft() {
-  for (const name of ["Weiter", "Weiter", "6 Runden mit 20 Minuten", /^Fertig/])
+  for (const name of [
+    "Weiter",
+    "Platz 1",
+    "Weiter",
+    "6 Runden mit 20 Minuten",
+    /^Fertig/,
+  ])
     fireEvent.click(await screen.findByRole("button", { name }));
 }
 const writeDraft = () =>
@@ -142,6 +148,7 @@ const writeDraft = () =>
         name,
         active: true,
       })),
+      courts: [],
     }),
   );
 
@@ -180,20 +187,24 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       });
       await press("Uwe, spielt mit");
       await press("Weiter");
-      expect(screen.getByText("8 Teilnehmer füllen 2 Plätze.")).toBeTruthy();
       expect(
-        screen
-          .getByRole("button", { name: "2 Plätze" })
-          .getAttribute("aria-pressed"),
-      ).toBe("true");
-      await press("1 Platz");
+        screen.getByRole("button", { name: "Weiter" }).hasAttribute("disabled"),
+      ).toBe(true);
+      // The numbers on the real courts, in any order.
+      await press("Platz 5");
+      await press("Platz 4");
+      expect(screen.getByText("Platz 4 und 5.")).toBeTruthy();
+      await press("Platz 5");
+      expect(
+        screen.getByText("Platz 4. 8 Teilnehmer füllen 2 Plätze."),
+      ).toBeTruthy();
       await press("Weiter");
       const done = screen.getByRole("button", { name: "Fertig" });
       expect(done.hasAttribute("disabled")).toBe(true);
       // Four of eight play in each round, so two rounds are one game each.
       const row = within(screen.getByRole("group", { name: "6 Runden" }));
       expect(row.getByText("3 Spiele, 3 Pausen")).toBeTruthy();
-      expect(row.getByText("Plätze immer voll")).toBeTruthy();
+      expect(row.getByText("immer alle Plätze besetzt")).toBeTruthy();
       expect(screen.queryByRole("group", { name: "5 Runden" })).toBeNull();
       // Only playing times between one and four hours are offered.
       expect(
@@ -212,7 +223,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       expect(body).toMatchObject({
         plannedRoundCount: 6,
         durationMinutes: 20,
-        courts: 1,
+        courts: [4],
         players: names,
       });
       expect(localStorage.length).toBe(0);
@@ -222,6 +233,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       open();
       for (const name of names.slice(0, 6)) await write(name);
       await press("Weiter");
+      await press("Platz 1");
       await press("Weiter");
       await press("Selbst einstellen");
       const value = (label: string) =>
@@ -242,7 +254,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
         expect(body).toMatchObject({
           plannedRoundCount: 4,
           durationMinutes: 14,
-          courts: 1,
+          courts: [1],
         }),
       );
     });

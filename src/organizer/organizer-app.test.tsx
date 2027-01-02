@@ -274,7 +274,7 @@ describe("Runde", () => {
       expires_at: new Date(Date.now() + 700).toISOString(),
     });
     open("/leute");
-    fireEvent.click(await screen.findByRole("heading", { name: /Leute/ }));
+    fireEvent.click(await screen.findByRole("heading", { name: /Teilnehmer/ }));
     await vi.waitFor(() => expect(starts).toHaveBeenCalled(), 3000);
     // Four beeps in each of eight seconds.
     expect(starts).toHaveBeenCalledTimes(32);
@@ -292,11 +292,11 @@ describe("Runde", () => {
   });
 });
 
-describe("Leute", () => {
+describe("Teilnehmer", () => {
   it("can be struck through and brought back while a round is running", async () => {
     setRound(roundOf(1, "running"));
     open();
-    fireEvent.click(await screen.findByRole("link", { name: "Leute" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Teilnehmer" }));
     await press("Tom, spielt mit");
     await button("Tom, setzt aus");
     await screen.findByText(/Gilt ab Runde 2/);

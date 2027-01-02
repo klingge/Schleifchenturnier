@@ -416,7 +416,7 @@ describe("Genau ein Turnier pro Schlüssel", () => {
             name,
             durationMinutes: 15,
             plannedRoundCount: null,
-            courts: 1,
+            courts: [1],
             players: ["Petra"],
           },
         ),
@@ -436,7 +436,7 @@ describe("Genau ein Turnier pro Schlüssel", () => {
     const response = await request("/admin/events", {
       name: "Mit Namen",
       durationMinutes: 20,
-      courts: 13,
+      courts: Array.from({ length: 13 }, (_, index) => index + 1),
       players: ["  Petra ", 'O\'Neill "Jo"', ...names],
     });
     expect(response.status).toBe(201);
@@ -483,7 +483,7 @@ describe("Genau ein Turnier pro Schlüssel", () => {
             name,
             durationMinutes: 15,
             plannedRoundCount: null,
-            courts: 1,
+            courts: [1],
             players: ["Petra"],
           },
         ),

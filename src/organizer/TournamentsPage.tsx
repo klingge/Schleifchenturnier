@@ -85,7 +85,7 @@ export function TournamentsPage({ logout }: { logout(): void }) {
             {busy ? "Moment …" : "Ja, löschen"}
           </MainButton>
           <p className="notiz" role="status">
-            Leute, Runden und Siege sind dann für immer weg.
+            Teilnehmer, Runden und Siege sind dann für immer weg.
           </p>
           <div className="zweit">
             <QuietButton disabled={busy} onClick={() => setChosen(null)}>

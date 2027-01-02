@@ -4,8 +4,6 @@ import { useApp } from "./app-context";
 import { fairnessNote, roundStatus } from "./round-status";
 import { SlipPicker } from "./SlipPicker";
 
-const people = (count: number) => (count === 1 ? "1 Person" : `${count} Leute`);
-
 /** Everybody in the tournament; tapping a slip means having a longer break. */
 export function PeoplePage() {
   const { tournament, base } = useApp();
@@ -34,9 +32,9 @@ export function PeoplePage() {
 
   const first =
     active < 4
-      ? "Ab vier Leuten kann es losgehen."
+      ? "Ab vier Teilnehmern kann es losgehen."
       : away
-        ? `${people(away)} ${away === 1 ? "setzt" : "setzen"} aus.`
+        ? `${away} Teilnehmer ${away === 1 ? "setzt" : "setzen"} aus.`
         : "Wer aussetzt: Zettel antippen.";
   // Changes never touch slips that already lie on a court.
   const second = round
@@ -49,7 +47,7 @@ export function PeoplePage() {
 
   return (
     <SlipPicker
-      title="Leute"
+      title="Teilnehmer"
       slips={players.map((player) => ({
         id: player.id,
         name: player.display_name,

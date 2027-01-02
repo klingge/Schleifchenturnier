@@ -9,7 +9,9 @@ import { clearDraft, loadDraft, saveDraft, type Draft } from "./draft";
 import { Board, cx, MainButton, Notice, QuietButton, Sheet } from "./parts";
 import {
   bothTimes,
+  chosenCourtsText,
   counted,
+  courtsReason,
   courtsText,
   gamesText,
   hours,
@@ -56,7 +58,7 @@ export function CreatePage({
   const [error, setError] = useState("");
   const people = draft.people.filter((slip) => slip.active);
   const fillable = Math.max(1, usableCourts(people.length, MAX_COURTS));
-  const courts = draft.courts ?? fillable;
+  const courts = draft.courts.length;
   const fair = useMemo(
     () =>
       fairRounds(
@@ -79,6 +81,13 @@ export function CreatePage({
   const changePeople = (update: (slips: Draft["people"]) => Draft["people"]) =>
     change((current) => ({ people: update(current.people) }));
 
+  const toggleCourt = (number: number) =>
+    change(({ courts: numbers }) => ({
+      courts: numbers.includes(number)
+        ? numbers.filter((item) => item !== number)
+        : [...numbers, number].sort((a, b) => a - b),
+    }));
+
   async function create() {
     if (pending || !chosen) return;
     setPending(true);
@@ -90,7 +99,7 @@ export function CreatePage({
           name: `Schleifchenturnier, ${today()}`,
           durationMinutes: chosen.roundMinutes,
           plannedRoundCount: chosen.rounds,
-          courts,
+          courts: draft.courts,
           players: people.map((slip) => slip.name),
         }),
       });
@@ -193,26 +202,26 @@ export function CreatePage({
   if (step === "courts")
     return (
       <Board>
-        <Sheet title={<h1 className="titel">Wie viele Plätze?</h1>}>
+        <Sheet title={<h1 className="titel">Welche Plätze?</h1>}>
           <div className="liste platzzahlen" role="group" aria-label="Plätze">
             {Array.from({ length: MAX_COURTS }, (_, index) => index + 1).map(
-              (count) => (
+              (number) => (
                 <button
-                  key={count}
+                  key={number}
                   type="button"
                   className={cx(
                     "platzzahl",
-                    count === courts && "ist-gewaehlt",
+                    draft.courts.includes(number) && "ist-gewaehlt",
                   )}
-                  aria-label={counted(count, "Platz", "Plätze")}
-                  aria-pressed={count === courts}
-                  onClick={() => change(() => ({ courts: count }))}
+                  aria-label={`Platz ${number}`}
+                  aria-pressed={draft.courts.includes(number)}
+                  onClick={() => toggleCourt(number)}
                 >
                   <span
                     className="zettel"
-                    style={{ transform: `rotate(${tilt(count)}deg)` }}
+                    style={{ transform: `rotate(${tilt(number)}deg)` }}
                   >
-                    {count}
+                    {number}
                   </span>
                 </button>
               ),
@@ -220,9 +229,11 @@ export function CreatePage({
           </div>
         </Sheet>
         <div className="unten">
-          <MainButton onClick={() => setStep("time")}>Weiter</MainButton>
+          <MainButton disabled={!courts} onClick={() => setStep("time")}>
+            Weiter
+          </MainButton>
           <p className="notiz" aria-live="polite">
-            {`${people.length} Teilnehmer füllen ${counted(fillable, "Platz", "Plätze")}.`}
+            {chosenCourtsText(draft.courts, people.length, fillable)}
           </p>
           <div className="zweit">
             <QuietButton onClick={() => setStep("people")}>Zurück</QuietButton>
@@ -232,6 +243,8 @@ export function CreatePage({
     );
 
   const times = chosen && bothTimes(chosen);
+  const listed =
+    !byHand && fair.find((option) => option.rounds === chosen?.rounds);
   return (
     <Board>
       <Sheet
@@ -352,9 +365,11 @@ export function CreatePage({
           )}
         </MainButton>
         <p className="notiz">
-          {chosen || !fair.length
-            ? `${people.length} Teilnehmer, ${counted(courts, "Platz", "Plätze")}`
-            : "Tippe die Spielzeit an, die dir passt."}
+          {listed
+            ? courtsReason(listed)
+            : chosen || !fair.length
+              ? `${people.length} Teilnehmer, ${counted(courts, "Platz", "Plätze")}`
+              : "Tippe die Spielzeit an, die dir passt."}
         </p>
         <div className="zweit">
           <QuietButton

@@ -55,5 +55,30 @@ export const courtsText = ({
   mostIdleCourts: idle,
 }: FairRounds) =>
   rounds
-    ? `${rounds}-mal ${idle > 1 ? "Plätze" : "1 Platz"} frei`
-    : "Plätze immer voll";
+    ? `in ${counted(rounds, "Runde", "Runden")} ${idle > 1 ? "Plätze" : "1 Platz"} leer`
+    : "immer alle Plätze besetzt";
+
+/** The same in a whole sentence, once somebody has chosen it. */
+export const courtsReason = ({
+  roundsWithIdleCourts: rounds,
+  mostIdleCourts: idle,
+}: FairRounds) =>
+  rounds
+    ? `Damit alle gleich oft spielen, ${idle > 1 ? "bleiben" : "bleibt"} in ${counted(rounds, "Runde", "Runden")} ${idle > 1 ? "Plätze" : "ein Platz"} leer.`
+    : "Alle spielen gleich oft, und kein Platz bleibt leer.";
+
+const all = new Intl.ListFormat("de", { type: "conjunction" });
+
+/** Names the chosen courts and says how many the people can fill. */
+export function chosenCourtsText(
+  courts: number[],
+  people: number,
+  fillable: number,
+) {
+  if (!courts.length) return "Tippe alle Plätze an, auf denen ihr spielt.";
+  const chosen = `Platz ${all.format(courts.map(String))}.`;
+  const places = counted(fillable, "Platz", "Plätze");
+  return courts.length === fillable
+    ? chosen
+    : `${chosen} ${people} Teilnehmer füllen ${courts.length > fillable ? "nur " : ""}${places}.`;
+}
