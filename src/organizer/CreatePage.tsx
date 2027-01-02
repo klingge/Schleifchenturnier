@@ -32,6 +32,8 @@ import { Stepper } from "./Stepper";
 const today = () =>
   new Intl.DateTimeFormat("de-DE", { dateStyle: "long" }).format(new Date());
 
+const suggestedName = () => `Schleifchenturnier, ${today()}`;
+
 const MAX_ROUNDS = 30;
 /** What the list of fair numbers of rounds covers. */
 const LISTED_MINUTES = [15, 20];
@@ -104,7 +106,7 @@ export function CreatePage({
       const { event } = await api<EventData>("/admin/events", {
         method: "POST",
         body: JSON.stringify({
-          name: `Schleifchenturnier, ${today()}`,
+          name: draft.name?.trim() || suggestedName(),
           durationMinutes: chosen.roundMinutes,
           plannedRoundCount: chosen.rounds,
           courts: draft.courts,
@@ -261,6 +263,24 @@ export function CreatePage({
           </h1>
         }
       >
+        <div className="eingabe">
+          <input
+            className="feld"
+            aria-label="Name des Turniers"
+            placeholder="Wie heißt das Turnier?"
+            value={draft.name ?? suggestedName()}
+            maxLength={100}
+            autoComplete="off"
+            enterKeyHint="done"
+            disabled={pending}
+            onChange={({ target }) =>
+              setDraft((current) => ({ ...current, name: target.value }))
+            }
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+        </div>
         {byHand && chosen ? (
           <>
             <Stepper

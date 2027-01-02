@@ -214,7 +214,11 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       expect(
         screen.getByRole("button", { name: "14 Runden mit 15 Minuten" }),
       ).toBeTruthy();
+      const title =
+        screen.getByLabelText<HTMLInputElement>("Name des Turniers");
+      expect(title.value).toMatch(/^Schleifchenturnier, /);
       await press("6 Runden mit 20 Minuten");
+      fireEvent.change(title, { target: { value: " Neujahrsturnier " } });
       expect(screen.getByText("2:00 Std. Spielzeit")).toBeTruthy();
       expect(screen.getByText("mit Pausen ca. 2:25 Std.")).toBeTruthy();
       await press(/^Fertig/);
@@ -222,6 +226,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
         expect(router.state.location.pathname).toBe("/admin/events/own"),
       );
       expect(body).toMatchObject({
+        name: "Neujahrsturnier",
         plannedRoundCount: 6,
         durationMinutes: 20,
         courts: [4],
@@ -253,6 +258,8 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       await press(/^Fertig/);
       await waitFor(() =>
         expect(body).toMatchObject({
+          // Nobody has touched the suggested name.
+          name: expect.stringMatching(/^Schleifchenturnier, /) as string,
           plannedRoundCount: 4,
           durationMinutes: 14,
           courts: [1],

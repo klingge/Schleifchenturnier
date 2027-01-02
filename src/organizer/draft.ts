@@ -5,12 +5,15 @@ export type Draft = {
   people: Slip[];
   /** The numbers on the real courts, in ascending order. */
   courts: number[];
+  /** Null until somebody changes the suggested name. */
+  name: string | null;
 };
 
 const KEY = "neues-turnier";
 export const emptyDraft: Draft = {
   people: [],
   courts: [],
+  name: null,
 };
 
 /** Survives a reload, because writing down all the names takes a while. */
