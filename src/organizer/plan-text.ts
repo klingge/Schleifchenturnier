@@ -58,6 +58,19 @@ export const courtsText = ({
     ? `in ${counted(rounds, "Runde", "Runden")} ${idle > 1 ? "Plätze" : "1 Platz"} leer`
     : "immer alle Plätze besetzt";
 
+/**
+ * The options that make the best use of the courts: those that always fill
+ * them, or else those that leave the smallest share empty.
+ */
+export function recommendedRounds(options: FairRounds[]) {
+  const used = ({ courtsPerRound, rounds }: FairRounds) =>
+    courtsPerRound.reduce((sum, courts) => sum + courts, 0) / rounds;
+  const best = Math.max(...options.map(used));
+  return new Set(
+    options.filter((option) => used(option) === best).map((o) => o.rounds),
+  );
+}
+
 /** The same in a whole sentence, once somebody has chosen it. */
 export const courtsReason = ({
   roundsWithIdleCourts: rounds,

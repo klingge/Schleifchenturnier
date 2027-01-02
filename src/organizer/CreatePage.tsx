@@ -8,7 +8,6 @@ import { tilt } from "./board-layout";
 import { clearDraft, loadDraft, saveDraft, type Draft } from "./draft";
 import {
   Board,
-  cx,
   MainButton,
   TickBox,
   Notice,
@@ -24,6 +23,7 @@ import {
   gamesText,
   hours,
   ownPlanText,
+  recommendedRounds,
   type RoundsAndTime,
 } from "./plan-text";
 import { SlipPicker } from "./SlipPicker";
@@ -249,6 +249,7 @@ export function CreatePage({
     );
 
   const times = chosen && bothTimes(chosen);
+  const recommended = recommendedRounds(fair);
   const listed =
     !byHand && fair.find((option) => option.rounds === chosen?.rounds);
   return (
@@ -300,15 +301,17 @@ export function CreatePage({
               {fair.map((option) => (
                 <div
                   key={option.rounds}
-                  className={cx(
-                    "fair",
-                    option.roundsWithIdleCourts === 0 && "ist-voll",
-                  )}
+                  className="fair"
                   role="group"
                   aria-label={counted(option.rounds, "Runde", "Runden")}
                 >
                   <span>
-                    <b>{counted(option.rounds, "Runde", "Runden")}</b>
+                    <b>
+                      {counted(option.rounds, "Runde", "Runden")}
+                      {recommended.has(option.rounds) && (
+                        <span className="empfohlen">empfohlen</span>
+                      )}
+                    </b>
                     <i>
                       {gamesText(
                         option.gamesPerPlayer,

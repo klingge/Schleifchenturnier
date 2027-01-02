@@ -205,6 +205,7 @@ describe("Zugang und rollenbezogene Oberfläche", () => {
       const row = within(screen.getByRole("group", { name: "6 Runden" }));
       expect(row.getByText("3 Spiele, 3 Pausen")).toBeTruthy();
       expect(row.getByText("immer alle Plätze besetzt")).toBeTruthy();
+      expect(row.getByText("empfohlen")).toBeTruthy();
       expect(screen.queryByRole("group", { name: "5 Runden" })).toBeNull();
       // Only playing times between one and four hours are offered.
       expect(

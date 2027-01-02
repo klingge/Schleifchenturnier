@@ -815,9 +815,12 @@ body {
   padding: 0 8px 0 16px;
   border-bottom: var(--linie) solid var(--tinte);
 }
-.fair.ist-voll em {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.empfohlen {
+  display: inline-block;
+  margin-left: 7px;
+  color: var(--kuli);
+  font: 400 20px/24px var(--font-hand);
+  transform: rotate(-3deg);
 }
 .fair b {
   display: block;
